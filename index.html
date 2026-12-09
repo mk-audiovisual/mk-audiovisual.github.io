@@ -812,8 +812,7 @@
             <button class="btn small" type="button" data-ai-sug="moldura de princesa rosa e roxa pra festa de 15 anos">15 anos / princesa</button>
             <button class="btn small" type="button" data-ai-sug="moldura de futebol verde e preto">Futebol</button>
           </div>
-          <p class="meta" style="margin:0">A ajudante entende tema, nome, idade e cores, monta as faixas e os textos, e você ajusta tudo livremente nos controles abaixo. Se quiser uma arte desenhada à mão, toque em "Pedir pro Claudinho criar" que eu copio seu pedido pra você mandar no WhatsApp.</p>
-          <div><button class="btn" id="btnAskMuse" type="button">Pedir pro Claudinho criar</button></div>
+          <p class="meta" style="margin:0">A ajudante entende tema, nome, idade e cores, monta as faixas e os textos, e você ajusta tudo livremente nos controles abaixo. Tudo aqui dentro do sistema, sem sair do aplicativo: é só falar, criar e baixar o PNG 720x1280 pra usar no vídeo do 360.</p>
         </div>
 
         <div class="moldura-layout mt">
@@ -3085,13 +3084,6 @@
       $("btnAI").addEventListener("click", aiSend);
       $("aiPrompt").addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); aiSend(); } });
       document.querySelectorAll("[data-ai-sug]").forEach(function (b) { b.addEventListener("click", function () { $("aiPrompt").value = b.getAttribute("data-ai-sug"); aiSend(); }); });
-      var askBtn = $("btnAskMuse");
-      if (askBtn) askBtn.addEventListener("click", function () {
-        var txt = "Oi Claudinho, cria uma moldura 360 pra mim em 720x1280 com o meio transparente: " + ($("fTitle").value || "") + " - " + ($("aiPrompt").value || "tema a combinar");
-        if (navigator.clipboard) navigator.clipboard.writeText(txt);
-        aiSay("Copiei seu pedido. Cola ele no WhatsApp pro Claudinho que ele cria a arte pra você e te manda o PNG pronto.", "bot");
-        toast("Pedido copiado. Cole no WhatsApp pro Claudinho.");
-      });
       $("btnExportFrame").addEventListener("click", function () {
         drawFrame();
         var a = document.createElement("a");
