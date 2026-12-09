@@ -391,8 +391,13 @@
       }
       /* Página de assinatura do cliente (?contrato=): aba isolada — só o contrato.
          Esconde navegação, abas, menus e todos os dados do sistema da MK. */
-      body.client-sign-mode .topbar, body.client-sign-mode .wrap, body.client-sign-mode #toast { display: none !important; }
+      body.client-sign-mode .topbar, body.client-sign-mode > .wrap, body.client-sign-mode #toast { display: none !important; }
       body.client-sign-mode #signPage { display: block !important; }
+      /* O conteúdo da página de assinatura fica dentro de um .wrap próprio
+         (dentro de #signPage): ele NÃO pode ser escondido pela regra acima,
+         que só esconde o .wrap principal do sistema (filho direto do body).
+         Sem esta linha, a página abria com o título e o corpo em branco. */
+      body.client-sign-mode #signPage .wrap { display: block !important; }
     </style>
   </head>
   <body>
@@ -3396,8 +3401,16 @@
           return true;
         }
         signPageData = { contract: c, event: sev, payload: payload };
-        $("signPageMeta").textContent = "Contrato de " + (sev.client || "") + " · " + fmtDate(sev.date) + (sev.time ? " às " + sev.time : "") + " · Total " + money(Number(sev.value) || 0) + ". A assinatura da MK já vai fixa; assine só a sua parte.";
-        $("signPaper").innerHTML = contractHtml(sev);
+        /* Qualquer erro ao montar o contrato mostra uma mensagem na página,
+           em vez de deixar a tela em branco. */
+        try {
+          $("signPageMeta").textContent = "Contrato de " + (sev.client || "") + " · " + fmtDate(sev.date) + (sev.time ? " às " + sev.time : "") + " · Total " + money(Number(sev.value) || 0) + ". A assinatura da MK já vai fixa; assine só a sua parte.";
+          $("signPaper").innerHTML = contractHtml(sev);
+        } catch (e) {
+          $("signPageMeta").textContent = "";
+          $("signPaper").innerHTML = '<p class="meta">Não foi possível mostrar este contrato neste aparelho. Peça à MK para enviar o link de assinatura novamente.</p>';
+          return true;
+        }
         $("signClientName").value = sev.client || "";
         setupClientSigCanvas();
         return true;
