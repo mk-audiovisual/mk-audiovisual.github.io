@@ -389,9 +389,39 @@
         background: var(--green-soft); color: var(--green); border-radius: 10px;
         padding: 12px 14px; font-weight: 700;
       }
+      /* Página de assinatura do cliente (?contrato=): aba isolada — só o contrato.
+         Esconde navegação, abas, menus e todos os dados do sistema da MK. */
+      body.client-sign-mode .topbar, body.client-sign-mode .wrap, body.client-sign-mode #toast { display: none !important; }
+      body.client-sign-mode #signPage { display: block !important; }
     </style>
   </head>
   <body>
+    <div id="signPage" hidden>
+      <div class="wrap" style="max-width:760px;margin:0 auto;padding:16px">
+        <div class="card stack">
+          <h2 style="margin:0">Assinar contrato — MK Audiovisual</h2>
+          <p class="meta" id="signPageMeta" style="margin:0"></p>
+          <div class="contract-paper" id="signPaper"></div>
+          <div>
+            <label for="signClientName">Seu nome completo (quem assina)</label>
+            <input id="signClientName" />
+          </div>
+          <div>
+            <label>Assine aqui com o dedo ou o mouse</label>
+            <canvas class="sig" id="clientSigCanvas" width="900" height="340"></canvas>
+            <div class="btnrow mt"><button class="btn" id="btnClearClientSig" type="button">Limpar assinatura</button></div>
+          </div>
+          <div class="btnrow">
+            <button class="btn primary" id="btnClientSignPdf" type="button">Assinar e baixar PDF</button>
+            <button class="btn green" id="btnClientSendWa" type="button">Enviar o contrato assinado para a MK</button>
+          </div>
+          <p id="signPageMsg" style="margin:0"></p>
+          <p class="meta" style="margin:0">Depois de baixar o PDF, toque em “Enviar o contrato assinado para a MK”: abre o WhatsApp da MK com a mensagem de confirmação pronta — anexe o PDF que você baixou nesta conversa, porque o WhatsApp não deixa o link anexar o arquivo sozinho.</p>
+          <p class="meta" id="signDriveMsg" style="margin:0"></p>
+          <p class="meta" style="margin:0">Você está vendo só o seu contrato, numa aba separada do sistema da MK — não dá para ver nenhum outro dado da MK por aqui. Atenção: o envio automático da cópia assinada para o Google Drive da MK só funciona quando este celular já está conectado à conta Google da MK; no celular do cliente, normalmente, não está — por isso, depois de assinar, envie o PDF pelo WhatsApp para a MK, que a equipe confirma o assinado no sistema e guarda a cópia na pasta Contratos do Drive.</p>
+        </div>
+      </div>
+    </div>
     <div class="topbar">
       <div class="topbar-inner">
         <div class="brandrow">
@@ -603,13 +633,55 @@
               <button class="btn primary" id="btnPdfContract" type="button">Baixar contrato em PDF (pronto para assinar)</button>
               <button class="btn" id="btnDownloadContract" type="button">Baixar contrato (arquivo HTML)</button>
               <a class="btn green" id="btnWaClient" href="#" target="_blank" rel="noopener">Enviar texto ao cliente no WhatsApp</a>
+              <button class="btn" id="btnCopySignLink" type="button">Copiar link de assinatura</button>
             </div>
             <p id="contractMsg" style="margin:0"></p>
           </div>
         </div>
 
+        <div class="card mt stack" id="contractEditCard" hidden>
+          <h3>Editar contrato</h3>
+          <p class="meta" id="contractEditTitle" style="margin:0"></p>
+          <div class="row">
+            <div><label for="ecCliente">Nome do cliente *</label><input id="ecCliente" /></div>
+            <div><label for="ecTel">WhatsApp do cliente</label><input id="ecTel" inputmode="tel" /></div>
+          </div>
+          <div class="row">
+            <div><label for="ecData">Data do evento *</label><input type="date" id="ecData" /></div>
+            <div><label for="ecHora">Horário</label><input type="time" id="ecHora" /></div>
+            <div><label for="ecHoraFim">Horário de término</label><input type="time" id="ecHoraFim" /></div>
+          </div>
+          <div class="row">
+            <div><label for="ecValor">Valor total (R$)</label><input type="number" id="ecValor" min="0" step="0.01" /></div>
+            <div><label for="ecSinal">Sinal já recebido (R$)</label><input type="number" id="ecSinal" min="0" step="0.01" /></div>
+            <div><label for="ecSinalForma">Forma do sinal</label><select id="ecSinalForma"><option>Pix</option><option>Dinheiro</option><option>Cartão</option><option>Transferência</option><option>Boleto</option></select></div>
+          </div>
+          <div class="row">
+            <div><label for="ecLocal">Local do evento</label><input id="ecLocal" placeholder="Rua, número, bairro, cidade…" /></div>
+            <div><label for="ecTipo">Tipo de festa</label><select id="ecTipo"><option>Aniversário</option><option>Casamento</option><option>15 anos</option><option>Formatura</option><option>Corporativo</option><option>Outro</option></select></div>
+          </div>
+          <div>
+            <label>Serviços contratados</label>
+            <div class="chips" id="ecServiceChips"></div>
+          </div>
+          <div id="ec360Wrap" hidden>
+            <label for="ec360Horas">Quantas horas de Plataforma 360</label>
+            <input type="number" id="ec360Horas" min="0" step="0.5" />
+          </div>
+          <div>
+            <label for="ecObs">Observações</label>
+            <textarea id="ecObs" rows="2"></textarea>
+          </div>
+          <div class="btnrow">
+            <button class="btn primary" id="btnSaveContractEdit" type="button">Salvar alterações do contrato</button>
+            <button class="btn" id="btnCancelContractEdit" type="button">Cancelar</button>
+          </div>
+          <p id="contractEditMsg" style="margin:0"></p>
+        </div>
+
         <div class="card mt">
           <h3>Contratos gerados</h3>
+          <div class="btnrow"><button class="btn small" id="btnDriveContracts" type="button">Salvar contratos no Drive</button><span class="meta" id="driveContractsMsg" style="margin:0">Cada contrato fica na pasta “Contratos” do Drive, numa subpasta com o nome do evento.</span></div>
           <div id="contractsList" class="stack mt"></div>
         </div>
 
@@ -1177,7 +1249,7 @@
           </details>
           <details class="setup-box">
             <summary>Enviar o contrato ao cliente</summary>
-            <p style="margin:.6rem 0 0">Na aba Contratos, gere o contrato do evento e toque em <strong>“Baixar contrato em PDF (pronto para assinar)”</strong>. Depois anexe esse arquivo na conversa do WhatsApp do cliente. É um PDF já pronto, com os dados da MK, o valor e as 11 cláusulas — o cliente assina no PDF ou no papel e reenvia o contrato assinado para a MK. O envio é do <strong>arquivo</strong>, não de um link. A assinatura da MK já vai fixa no contrato; o cliente assina só a parte dele. Ao confirmar a assinatura, a data do evento fica travada como confirmada.</p>
+            <p style="margin:.6rem 0 0">Na aba Contratos, gere o contrato do evento e toque em <strong>“Baixar contrato em PDF (pronto para assinar)”</strong>. Ou toque em <strong>“Link de assinatura”</strong> no cartão do contrato e envie o link ao cliente no WhatsApp: ele abre uma página isolada, só com o contrato dele — sem nenhuma outra aba ou dado do sistema da MK — confere o contrato, assina com o dedo na tela e baixa o PDF já assinado. Ao assinar, o aplicativo tenta guardar sozinho a cópia assinada na pasta <strong>“Contratos”</strong> do Drive; se o celular do cliente não estiver conectado à conta Google da MK (o normal), a cópia fica na fila e o cliente devolve o PDF para a MK pelo WhatsApp, e a equipe confirma o assinado no sistema. Também dá para baixar o PDF pronto e anexar na conversa — o cliente assina no PDF ou no papel e reenvia o contrato assinado para a MK. Cada contrato fica guardado na pasta <strong>“Contratos”</strong> do Drive, numa subpasta com o nome do evento. A assinatura da MK já vai fixa no contrato; o cliente assina só a parte dele. Ao confirmar a assinatura, a data do evento fica travada como confirmada.</p>
           </details>
           <details class="setup-box">
             <summary>Agenda: calendário e consulta de disponibilidade</summary>
@@ -1830,9 +1902,18 @@
             var evC = findEventAnywhere(c.eventId);
             var servTxt = evC && evC.services && evC.services.length ? esc(servicesText(evC)) : "";
             var localTxt = evC && evC.place ? " · Local: " + esc(evC.place) : "";
-            return '<div class="card event-item"><div class="top"><h3>'+esc(c.label)+'</h3><span class="badge warn">Gerado · aguardando assinatura</span></div><p class="meta" style="margin:0">Valor: <strong>'+money(c.value)+'</strong>' + (servTxt ? " · " + servTxt : "") + localTxt + '</p><div class="btnrow"><button class="btn primary small" type="button" data-pdf-contract="'+c.eventId+'">Baixar PDF assinável</button></div></div>';
+            var signedC = evC && state.signed[evC.id];
+            var editTxt = c.lastEditedAt ? " · Última edição: " + new Date(c.lastEditedAt).toLocaleString("pt-BR") : "";
+            var driveTxt = " · Pasta: " + esc(contractDrivePath(c, evC));
+            if (c.drivePending) driveTxt += " (na fila para o Drive)";
+            else if (c.driveSavedAt) driveTxt += " · salvo no Drive em " + new Date(c.driveSavedAt).toLocaleDateString("pt-BR");
+            var badgeC = signedC ? '<span class="badge ok">Assinado em ' + new Date(signedC.at).toLocaleDateString("pt-BR") + '</span>' : '<span class="badge warn">Gerado · aguardando assinatura</span>';
+            return '<div class="card event-item"><div class="top"><h3>'+esc(c.label)+'</h3>' + badgeC + '</div><p class="meta" style="margin:0">Valor: <strong>'+money(c.value)+'</strong>' + (servTxt ? " · " + servTxt : "") + localTxt + editTxt + driveTxt + '</p><div class="btnrow"><button class="btn primary small" type="button" data-pdf-contract="'+c.eventId+'">Baixar PDF assinável</button><button class="btn small" type="button" data-edit-contract="'+esc(String(c.id))+'">Editar contrato</button><button class="btn small" type="button" data-signlink-contract="'+esc(String(c.id))+'">Link de assinatura</button><button class="btn green small" type="button" data-walink-contract="'+esc(String(c.id))+'">Enviar link no WhatsApp</button></div></div>';
           }).join("") : '<div class="empty">Nenhum contrato gerado ainda. Cadastre um evento e toque em “Gerar contrato” acima — o contrato só é preenchido quando você cria um novo.</div>';
           $("contractsList").querySelectorAll("[data-pdf-contract]").forEach(function(b){ b.addEventListener("click", function(){ var ev2 = state.events.filter(function(e){return String(e.id)===String(b.getAttribute("data-pdf-contract"));})[0]; if(ev2) downloadPdf("contrato-mk-" + ev2.client.replace(/[^\w]+/g, "-").toLowerCase() + ".pdf", "", contractText(ev2), undefined, { sigAnchor: "Assinatura da CONTRATADA" }); }); });
+          $("contractsList").querySelectorAll("[data-edit-contract]").forEach(function(b){ b.addEventListener("click", function(){ var cc = (state.contracts||[]).filter(function(x){ return String(x.id)===String(b.getAttribute("data-edit-contract")); })[0]; if (cc) openContractEdit(cc); }); });
+          $("contractsList").querySelectorAll("[data-signlink-contract]").forEach(function(b){ b.addEventListener("click", function(){ var cc = (state.contracts||[]).filter(function(x){ return String(x.id)===String(b.getAttribute("data-signlink-contract")); })[0]; if (cc) copyContractSignLink(cc); }); });
+          $("contractsList").querySelectorAll("[data-walink-contract]").forEach(function(b){ b.addEventListener("click", function(){ var cc = (state.contracts||[]).filter(function(x){ return String(x.id)===String(b.getAttribute("data-walink-contract")); })[0]; if (cc) sendContractSignLinkWa(cc); }); });
         }
         renderReceipts();
         renderArchived();
@@ -2707,6 +2788,19 @@
         return out;
       }
       function pdfEsc(s) { return String(s).replace(/\\/g, "\\\\").replace(/\(/g, "\\(").replace(/\)/g, "\\)"); }
+      /* Rasteriza a assinatura desenhada pelo cliente para embutir no PDF:
+         fundo branco, largura máxima de 600 px, RGB sem compressão. */
+      function rasterizeSigCanvas(cv) {
+        var w = 600, h = Math.max(1, Math.round(600 * cv.height / cv.width));
+        var oc = document.createElement("canvas"); oc.width = w; oc.height = h;
+        var ox = oc.getContext("2d");
+        ox.fillStyle = "#ffffff"; ox.fillRect(0, 0, w, h);
+        ox.drawImage(cv, 0, 0, w, h);
+        var idata = ox.getImageData(0, 0, w, h).data;
+        var raw = new Uint8Array(w * h * 3), i, j;
+        for (i = 0, j = 0; i < idata.length; i += 4, j += 3) { raw[j] = idata[i]; raw[j + 1] = idata[i + 1]; raw[j + 2] = idata[i + 2]; }
+        return { bin: u8ToBinStr(raw), w: w, h: h };
+      }
       function downloadPdf(filename, title, bodyText, toastText, opts) {
         /* A assinatura fixa da MK entra desenhada no PDF: se a imagem dela
            ainda está carregando, espera ela ficar pronta antes de gerar —
@@ -2741,7 +2835,15 @@
           }
         }
         var imgId = sigPage >= 0 ? fontId + 1 : 0;
-        var lastId = imgId || fontId;
+        var cliPage = -1, cliLineOnPage = 0, cliImg = null, cliImgId = 0;
+        if (opts && opts.clientSigCanvas && opts.clientSigAnchor) {
+          for (var li2 = 0; li2 < lines.length; li2++) {
+            if (lines[li2].indexOf(opts.clientSigAnchor) === 0) { cliPage = Math.floor(li2 / perPage); cliLineOnPage = li2 % perPage; break; }
+          }
+          if (cliPage >= 0) { try { cliImg = rasterizeSigCanvas(opts.clientSigCanvas); } catch (e) { cliImg = null; } if (!cliImg) cliPage = -1; }
+        }
+        if (cliPage >= 0) cliImgId = imgId ? imgId + 1 : fontId + 1;
+        var lastId = cliImgId || imgId || fontId;
         function obj(id, body) { return id + " 0 obj\n" + body + "\nendobj\n"; }
         var kids = contentIds.map(function (cid) { return (cid + 1) + " 0 R"; }).join(" ");
         var all = "";
@@ -2758,12 +2860,23 @@
             var imH = 22, imW = Math.round(imH * MK_SIG.w / MK_SIG.h);
             stream += " q " + imW + " 0 0 " + imH + " " + Math.round(56 + lblW) + " " + (baseY + 1) + " cm /ImSig Do Q";
           }
+          if (idx === cliPage && cliImgId) {
+            var cBaseY = 760 - 15 * cliLineOnPage;
+            var cLblW = 205;
+            try { var mcCli = document.createElement("canvas").getContext("2d"); mcCli.font = "11px Helvetica, Arial, sans-serif"; cLblW = mcCli.measureText("Assinatura do CONTRATANTE: ").width; } catch (eCli) {}
+            var cImH = 22, cImW = Math.round(cImH * cliImg.w / cliImg.h);
+            stream += " q " + cImW + " 0 0 " + cImH + " " + Math.round(56 + cLblW) + " " + (cBaseY + 1) + " cm /ImCli Do Q";
+          }
           all += obj(cid, "<< /Length " + stream.length + " >>\nstream\n" + stream + "\nendstream");
-          var res = "<< /Font << /F1 " + fontId + " 0 R >>" + (idx === sigPage && imgId ? " /XObject << /ImSig " + imgId + " 0 R >>" : "") + " >>";
+          var xoParts = [];
+          if (idx === sigPage && imgId) xoParts.push("/ImSig " + imgId + " 0 R");
+          if (idx === cliPage && cliImgId) xoParts.push("/ImCli " + cliImgId + " 0 R");
+          var res = "<< /Font << /F1 " + fontId + " 0 R >>" + (xoParts.length ? " /XObject << " + xoParts.join(" ") + " >>" : "") + " >>";
           all += obj(cid + 1, "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources " + res + " /Contents " + cid + " 0 R >>");
         });
         all += obj(fontId, "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>");
         if (imgId) all += obj(imgId, "<< /Type /XObject /Subtype /Image /Width " + MK_SIG.w + " /Height " + MK_SIG.h + " /ColorSpace /DeviceRGB /BitsPerComponent 8" + (MK_SIG.filter ? " /Filter /FlateDecode" : "") + " /Length " + MK_SIG.bin.length + " >>\nstream\n" + MK_SIG.bin + "\nendstream");
+        if (cliImgId) all += obj(cliImgId, "<< /Type /XObject /Subtype /Image /Width " + cliImg.w + " /Height " + cliImg.h + " /ColorSpace /DeviceRGB /BitsPerComponent 8 /Length " + cliImg.bin.length + " >>\nstream\n" + cliImg.bin + "\nendstream");
         var header = "%PDF-1.4\n";
         var full = header + all;
         var xrefPos = full.length;
@@ -2937,8 +3050,10 @@
         currentContractEventId = ev.id;
         if (!state.contracts.some(function (c) { return String(c.eventId) === String(ev.id); })) {
           var contractId = newSyncId("CTR").toUpperCase();
-          state.contracts.push(stampRecord({ id: contractId, syncId: contractId, eventId: ev.id, client: ev.client, date: ev.date, value: ev.value, status: "gerado", label: "Contrato — " + ev.client + " · " + (ev.partyType || "Evento") + " · " + fmtDate(ev.date) }, true));
+          var newContract = stampRecord({ id: contractId, syncId: contractId, eventId: ev.id, client: ev.client, date: ev.date, value: ev.value, status: "gerado", label: "Contrato — " + ev.client + " · " + (ev.partyType || "Evento") + " · " + fmtDate(ev.date) }, true);
+          state.contracts.push(newContract);
           markDirty();
+          queueContractDriveSave(newContract);
         }
         sigDrawn = false;
         var ctx = $("sigCanvas").getContext("2d");
@@ -2950,6 +3065,388 @@
         $("btnWaClient").href = "https://wa.me/" + waNum + "?text=" + encodeURIComponent(
           "Olá, " + ev.client + "! Segue o contrato do seu evento com a " + company().name + ":\n\n" + contractText(ev));
         $("contractMsg").textContent = "";
+        if ($("btnCopySignLink")) $("btnCopySignLink").onclick = function () { var cc = (state.contracts || []).filter(function (x) { return String(x.eventId) === String(ev.id); })[0]; if (cc) copyContractSignLink(cc); };
+      });
+
+      /* ================= Editar contrato + link de assinatura + pasta Contratos no Drive =================
+         1) Editar contrato: abre o formulário preenchido com os dados atuais,
+            salva a correção no contrato E no evento ligado, e registra a data
+            da última edição (c.lastEditedAt).
+         2) Link de assinatura: o link leva o contrato (dados no #d da URL) para
+            a página de assinatura, onde o cliente assina com o dedo na tela,
+            baixa o PDF já assinado e devolve para a MK no WhatsApp.
+         3) Pasta Contratos: cada contrato é guardado no Drive em
+            "Contratos / <Cliente — dd-mm-aaaa>", com os dados e o texto do
+            contrato. Sem Drive conectado, fica na fila (c.drivePending). */
+      var CONTRACTS_FOLDER_NAME = "Contratos";
+      var editingContractId = null;
+      var editServices = {};
+      function contractFolderName(ev) {
+        var who = String((ev && ev.client) || "Cliente").replace(/[\/\\?%*:|"<>]/g, "").trim() || "Cliente";
+        var when = ev && ev.date ? fmtDate(ev.date).replace(/\//g, "-") : "";
+        return who + (when ? " — " + when : "");
+      }
+      function contractDrivePath(c, ev) {
+        ev = ev || findEventAnywhere(c.eventId);
+        return CONTRACTS_FOLDER_NAME + " / " + contractFolderName(ev || { client: c.client, date: c.date });
+      }
+      function buildEditServiceChips() {
+        var box = $("ecServiceChips"); if (!box) return;
+        box.innerHTML = "";
+        allServiceNames().forEach(function (name) {
+          var b = document.createElement("button");
+          b.type = "button"; b.className = "chip"; b.textContent = name;
+          b.setAttribute("aria-pressed", editServices[name] ? "true" : "false");
+          b.addEventListener("click", function () {
+            var on = b.getAttribute("aria-pressed") === "true";
+            b.setAttribute("aria-pressed", String(!on));
+            editServices[name] = !on;
+            var w = $("ec360Wrap"); if (w) w.hidden = !editServices["Plataforma 360"];
+          });
+          box.appendChild(b);
+        });
+        var w = $("ec360Wrap"); if (w) w.hidden = !editServices["Plataforma 360"];
+      }
+      function openContractEdit(c) {
+        var ev = findEventAnywhere(c.eventId);
+        if (!ev) { toast("Não achei o evento deste contrato."); return; }
+        editingContractId = c.id;
+        editServices = {};
+        (ev.services || []).forEach(function (s) { editServices[s] = true; });
+        buildEditServiceChips();
+        $("ecCliente").value = ev.client || "";
+        $("ecTel").value = ev.phone || "";
+        $("ecData").value = ev.date || "";
+        $("ecHora").value = ev.time || "";
+        $("ecHoraFim").value = ev.endTime || "";
+        $("ecValor").value = Number(ev.value) || 0;
+        $("ecSinal").value = Number(ev.deposit) || 0;
+        $("ecSinalForma").value = ev.depositMethod || "Pix";
+        $("ecLocal").value = ev.place || "";
+        $("ecTipo").value = ev.partyType || "Outro";
+        $("ec360Horas").value = Number(ev.hours360) || 0;
+        $("ecObs").value = ev.obs || "";
+        $("contractEditTitle").textContent = "Contrato de " + (ev.client || "") + " · " + fmtDate(ev.date) + (state.signed[ev.id] ? " · já assinado em " + new Date(state.signed[ev.id].at).toLocaleDateString("pt-BR") + " — ao salvar, confirme a correção com o cliente." : "");
+        $("contractEditMsg").textContent = "";
+        $("contractEditCard").hidden = false;
+        $("contractEditCard").scrollIntoView({ block: "start", behavior: "smooth" });
+      }
+      function saveContractEdit() {
+        var c = (state.contracts || []).filter(function (x) { return String(x.id) === String(editingContractId); })[0];
+        if (!c) return;
+        var ev = findEventAnywhere(c.eventId);
+        if (!ev) { toast("Não achei o evento deste contrato."); return; }
+        var client = $("ecCliente").value.trim();
+        var date = $("ecData").value;
+        if (!client || !date) { $("contractEditMsg").innerHTML = '<span class="badge bad">Preencha o nome do cliente e a data do evento.</span>'; return; }
+        var services = Object.keys(editServices).filter(function (k) { return editServices[k]; });
+        ev.client = client; ev.phone = $("ecTel").value.trim(); ev.date = date; ev.time = $("ecHora").value; ev.endTime = $("ecHoraFim").value;
+        ev.value = Number($("ecValor").value) || 0; ev.deposit = Number($("ecSinal").value) || 0; ev.depositMethod = $("ecSinalForma").value;
+        ev.place = $("ecLocal").value.trim(); ev.partyType = $("ecTipo").value; ev.services = services;
+        ev.hours360 = services.indexOf("Plataforma 360") >= 0 ? (Number($("ec360Horas").value) || 0) : 0;
+        ev.obs = $("ecObs").value.trim();
+        stampRecord(ev, false);
+        c.client = client; c.date = date; c.value = ev.value;
+        c.label = "Contrato — " + client + " · " + (ev.partyType || "Evento") + " · " + fmtDate(date);
+        c.lastEditedAt = new Date().toISOString();
+        stampRecord(c, false);
+        if (state.signed[ev.id]) c.signedAt = state.signed[ev.id].at;
+        markDirty(); renderAll();
+        $("contractEditCard").hidden = true;
+        editingContractId = null;
+        queueContractDriveSave(c);
+        toast("Contrato corrigido e salvo. O evento e o contrato foram atualizados.");
+      }
+      if ($("btnSaveContractEdit")) $("btnSaveContractEdit").addEventListener("click", saveContractEdit);
+      if ($("btnCancelContractEdit")) $("btnCancelContractEdit").addEventListener("click", function () { $("contractEditCard").hidden = true; editingContractId = null; });
+      if ($("btnDriveContracts")) $("btnDriveContracts").addEventListener("click", function () {
+        if (!driveConnected()) { toast("Conecte o Google Drive nas Configurações para salvar os contratos na pasta Contratos."); return; }
+        (state.contracts || []).forEach(function (cc) { driveUploadContract(cc); });
+        toast("Enviando os contratos para a pasta Contratos no Drive…");
+      });
+      /* ---- Link de assinatura: os dados do contrato viajam no #d da URL,
+         então a página de assinatura abre mesmo no celular do cliente,
+         que não tem os dados da MK. ---- */
+      function encodeSignPayload(obj) {
+        var b64 = btoa(unescape(encodeURIComponent(JSON.stringify(obj))));
+        return b64.replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+      }
+      function decodeSignPayload(str) {
+        var b64 = String(str || "").replace(/-/g, "+").replace(/_/g, "/");
+        while (b64.length % 4) b64 += "=";
+        return JSON.parse(decodeURIComponent(escape(atob(b64))));
+      }
+      function signPayloadFor(c, ev) {
+        var co = company();
+        return { id: c.id, client: ev.client, phone: ev.phone || "", date: ev.date, time: ev.time || "", endTime: ev.endTime || "", value: Number(ev.value) || 0, deposit: Number(ev.deposit) || 0, depositMethod: ev.depositMethod || "", place: ev.place || "", partyType: ev.partyType || "", services: ev.services || [], hours360: Number(ev.hours360) || 0, obs: ev.obs || "", co: co };
+      }
+      function contractSignLink(c, ev) {
+        ev = ev || findEventAnywhere(c.eventId);
+        if (!ev) return "";
+        var base = (location.origin && location.origin !== "null") ? location.origin : "";
+        return base + location.pathname + "?contrato=" + encodeURIComponent(c.id) + "#d=" + encodeSignPayload(signPayloadFor(c, ev));
+      }
+      function copyContractSignLink(c) {
+        var ev = findEventAnywhere(c.eventId);
+        var link = contractSignLink(c, ev);
+        if (!link) { toast("Não achei o evento deste contrato."); return; }
+        function done() { toast("Link de assinatura copiado. Envie ao cliente no WhatsApp."); }
+        if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(link).then(done, function () { window.prompt("Copie o link de assinatura:", link); }); }
+        else { window.prompt("Copie o link de assinatura:", link); }
+      }
+      function sendContractSignLinkWa(c) {
+        var ev = findEventAnywhere(c.eventId);
+        var link = contractSignLink(c, ev);
+        if (!link) { toast("Não achei o evento deste contrato."); return; }
+        var phone = (ev && ev.phone ? String(ev.phone).replace(/\D/g, "") : "");
+        var num = phone ? (phone.length <= 11 ? "55" + phone : phone) : "";
+        var text = "Olá, " + (ev ? ev.client : "") + "! Aqui está o link para assinar o contrato do seu evento com a MK Audiovisual (" + fmtDate(ev.date) + (ev.time ? " às " + ev.time : "") + "): " + link + "\n\nAbra o link, confira o contrato, assine com o dedo na tela e baixe o PDF já assinado. Depois envie o PDF de volta para a MK aqui no WhatsApp.";
+        window.open("https://wa.me/" + num + "?text=" + encodeURIComponent(text), "_blank");
+      }
+      /* ---- Pasta Contratos no Drive ---- */
+      function driveUploadContract(c) {
+        var ev = findEventAnywhere(c.eventId);
+        if (!ev) return Promise.resolve(false);
+        var folderName = contractFolderName(ev);
+        var fileName = "contrato-" + String(ev.client || "cliente").replace(/[^\w]+/g, "-").toLowerCase() + "-" + String(ev.date || "") + ".json";
+        var body = JSON.stringify({ app: "mk-audiovisual", kind: "mk-audiovisual-contrato", contrato: c, evento: ev, texto: contractText(ev), geradoEm: new Date().toISOString() }, null, 2);
+        function create(folderId) {
+          var boundary = "mkcontrato" + Date.now().toString(36);
+          var meta = JSON.stringify({ name: fileName, parents: [folderId], mimeType: "application/json" });
+          var multipart = "--" + boundary + "\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n" + meta +
+            "\r\n--" + boundary + "\r\nContent-Type: application/json\r\n\r\n" + body + "\r\n--" + boundary + "--";
+          return driveEnsureToken(false).then(function (token) {
+            return fetch("https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id", {
+              method: "POST",
+              headers: { Authorization: "Bearer " + token, "Content-Type": "multipart/related; boundary=" + boundary },
+              body: multipart
+            });
+          }).then(function (r) { if (!r.ok) throw driveApiError(r.status, "Não foi possível salvar o contrato no Drive."); return r.json(); });
+        }
+        function updateExisting(fileId) {
+          return driveEnsureToken(false).then(function (token) {
+            return fetch("https://www.googleapis.com/upload/drive/v3/files/" + encodeURIComponent(fileId) + "?uploadType=media", {
+              method: "PATCH",
+              headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" },
+              body: body
+            });
+          }).then(function (r) {
+            if (r.status === 404) { c.driveFileId = ""; return create(folderIdCtx).then(function (f) { return { id: f.id }; }); }
+            if (!r.ok) throw driveApiError(r.status, "Não foi possível atualizar o contrato no Drive.");
+            return r.json().catch(function () { return {}; }).then(function () { return { id: fileId }; });
+          });
+        }
+        var folderIdCtx = "";
+        return driveEnsureToken(false)
+          .then(function () { return driveFindFolder(); })
+          .then(function (rootId) { return driveFindOrCreateSubfolder(rootId, CONTRACTS_FOLDER_NAME); })
+          .then(function (contractsId) { return driveFindOrCreateSubfolder(contractsId, folderName); })
+          .then(function (folderId) {
+            folderIdCtx = folderId;
+            var fileId = (c.driveFileId || "").trim();
+            if (fileId) return updateExisting(fileId);
+            return create(folderId);
+          })
+          .then(function (f) {
+            c.driveFolderPath = CONTRACTS_FOLDER_NAME + " / " + folderName;
+            c.driveSavedAt = new Date().toISOString();
+            c.drivePending = false;
+            if (f && f.id) c.driveFileId = f.id;
+            stampRecord(c, false);
+            if (typeof persistState === "function") persistState();
+            return true;
+          })
+          .catch(function () {
+            c.drivePending = true;
+            if (typeof persistState === "function") persistState();
+            return false;
+          });
+      }
+      function queueContractDriveSave(c) {
+        if (!c) return;
+        if (driveConnected() && navigator.onLine) { driveUploadContract(c); }
+        else { c.drivePending = true; if (typeof persistState === "function") persistState(); }
+      }
+      function processPendingContractUploads() {
+        if (!driveConnected() || !navigator.onLine) return;
+        (state.contracts || []).forEach(function (c) { if (c.drivePending) driveUploadContract(c); });
+      }
+      /* ---- Assinatura do cliente: envio automático ao Drive + fila ----
+         Ao assinar, o aplicativo tenta guardar sozinho a cópia assinada na
+         pasta "Contratos / <Cliente — dd-mm-aaaa>" do Google Drive da MK,
+         usando a conexão do Drive já existente neste aparelho (token válido).
+         LIMITE HONESTO: isso só funciona se este aparelho já estiver
+         conectado à conta Google da MK. No celular do cliente, normalmente,
+         não está — o Google não deixa um site qualquer escrever no Drive da
+         MK sem a conta da MK autorizada. Nesse caso, a assinatura fica
+         guardada na fila deste aparelho (mk-audiovisual-signed-outbox) e a
+         página pede para o cliente enviar o PDF pelo WhatsApp para a MK;
+         quando a equipe recebe o PDF e confirma o assinado no sistema, o
+         status viaja na sincronização e a cópia vai para a pasta Contratos.
+         Se este mesmo aparelho for conectado ao Drive depois, a fila é
+         enviada sozinha por processSignedOutbox(). */
+      var SIGNED_OUTBOX_KEY = "mk-audiovisual-signed-outbox";
+      function loadSignedOutbox() {
+        try { var raw = localStorage.getItem(SIGNED_OUTBOX_KEY); var arr = raw ? JSON.parse(raw) : []; return Array.isArray(arr) ? arr : []; }
+        catch (e) { return []; }
+      }
+      function saveSignedOutbox(list) {
+        try { localStorage.setItem(SIGNED_OUTBOX_KEY, JSON.stringify(list || [])); } catch (e) {}
+      }
+      function queueSignedContract(rec) {
+        var list = loadSignedOutbox();
+        list = list.filter(function (r) { return String(r.contractId || "") !== String(rec.contractId || "") || String(r.signedAt || "") !== String(rec.signedAt || ""); });
+        list.push(rec);
+        saveSignedOutbox(list);
+        return rec;
+      }
+      function driveUploadSignedContract(rec) {
+        if (!driveConnected() || !navigator.onLine) return Promise.resolve(false);
+        var ev = { client: rec.client, date: rec.date };
+        var folderName = contractFolderName(ev);
+        var fileName = "contrato-assinado-" + String(rec.client || "cliente").replace(/[^\w]+/g, "-").toLowerCase() + "-" + String(rec.date || "") + ".json";
+        var body = JSON.stringify({ app: "mk-audiovisual", kind: "mk-audiovisual-contrato-assinado", contratoId: rec.contractId, cliente: rec.client, data: rec.date, assinadoEm: rec.signedAt, assinadoPor: rec.signerName, assinaturaImagem: rec.sig || "", texto: rec.texto || "", pasta: CONTRACTS_FOLDER_NAME + " / " + folderName }, null, 2);
+        var folderIdCtx = "";
+        function create(folderId) {
+          var boundary = "mkassinado" + Date.now().toString(36);
+          var meta = JSON.stringify({ name: fileName, parents: [folderId], mimeType: "application/json" });
+          var multipart = "--" + boundary + "\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n" + meta +
+            "\r\n--" + boundary + "\r\nContent-Type: application/json\r\n\r\n" + body + "\r\n--" + boundary + "--";
+          return driveEnsureToken(false).then(function (token) {
+            return fetch("https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id", {
+              method: "POST",
+              headers: { Authorization: "Bearer " + token, "Content-Type": "multipart/related; boundary=" + boundary },
+              body: multipart
+            });
+          }).then(function (r) { if (!r.ok) throw driveApiError(r.status, "Não foi possível salvar o contrato assinado no Drive."); return r.json(); });
+        }
+        return driveEnsureToken(false)
+          .then(function () { return driveFindFolder(); })
+          .then(function (rootId) { return driveFindOrCreateSubfolder(rootId, CONTRACTS_FOLDER_NAME); })
+          .then(function (contractsId) { return driveFindOrCreateSubfolder(contractsId, folderName); })
+          .then(function (folderId) { folderIdCtx = folderId; return create(folderId); })
+          .then(function () {
+            var list = loadSignedOutbox();
+            list.forEach(function (r) { if (String(r.contractId || "") === String(rec.contractId || "") && String(r.signedAt || "") === String(rec.signedAt || "")) { r.uploaded = true; r.pending = false; } });
+            saveSignedOutbox(list);
+            rec.uploaded = true; rec.pending = false;
+            return true;
+          })
+          .catch(function () { return false; });
+      }
+      function processSignedOutbox() {
+        if (!driveConnected() || !navigator.onLine) return;
+        loadSignedOutbox().forEach(function (r) { if (!r.uploaded) driveUploadSignedContract(r); });
+      }
+      /* ---- Página de assinatura do cliente (?contrato=ID) ---- */
+      var signPageData = null;
+      var clientSigDrawn = false;
+      var clientSignedDone = false;
+      var clientSigBound = false;
+      function setupClientSigCanvas() {
+        if (clientSigBound) return;
+        clientSigBound = true;
+        var cv = $("clientSigCanvas"); if (!cv) return;
+        var ctx = cv.getContext("2d"), drawing = false, last = null;
+        ctx.lineWidth = 3; ctx.lineCap = "round"; ctx.strokeStyle = "#14213d";
+        function pos(e) {
+          var r = cv.getBoundingClientRect();
+          return { x: (e.clientX - r.left) * (cv.width / r.width), y: (e.clientY - r.top) * (cv.height / r.height) };
+        }
+        cv.addEventListener("pointerdown", function (e) { drawing = true; last = pos(e); cv.setPointerCapture(e.pointerId); });
+        cv.addEventListener("pointermove", function (e) {
+          if (!drawing) return;
+          var p = pos(e);
+          ctx.beginPath(); ctx.moveTo(last.x, last.y); ctx.lineTo(p.x, p.y); ctx.stroke();
+          last = p; clientSigDrawn = true;
+        });
+        ["pointerup", "pointercancel", "pointerleave"].forEach(function (t) {
+          cv.addEventListener(t, function () { drawing = false; });
+        });
+      }
+      function openSignPageFromLink() {
+        var m = location.search.match(/[?&]contrato=([^&#]+)/);
+        if (!m) return false;
+        var cid = decodeURIComponent(m[1]);
+        var payload = null;
+        try { var hm = location.hash.match(/#d=([A-Za-z0-9\-_]+)/); if (hm) payload = decodeSignPayload(hm[1]); } catch (e) { payload = null; }
+        var c = (state.contracts || []).filter(function (x) { return String(x.id) === String(cid) || String(x.syncId) === String(cid); })[0] || null;
+        var ev = c ? findEventAnywhere(c.eventId) : null;
+        var sev = null;
+        if (payload) {
+          sev = { id: ev ? ev.id : ("link-" + cid), client: payload.client, phone: payload.phone, date: payload.date, time: payload.time, endTime: payload.endTime, value: payload.value, deposit: payload.deposit, depositMethod: payload.depositMethod, place: payload.place, partyType: payload.partyType, services: payload.services, hours360: payload.hours360, obs: payload.obs };
+          if (payload.co) {
+            if ($("coNome")) $("coNome").value = payload.co.name || "";
+            if ($("coResp")) $("coResp").value = payload.co.resp || "";
+            if ($("coCpfResp")) $("coCpfResp").value = payload.co.cpfResp || "";
+            if ($("coCnpj")) $("coCnpj").value = payload.co.cnpj || "";
+            if ($("coTel")) $("coTel").value = payload.co.tel || "";
+            if ($("coEmail")) $("coEmail").value = payload.co.email || "";
+            if ($("coEnd")) $("coEnd").value = payload.co.end || "";
+          }
+        } else if (ev) { sev = ev; }
+        /* Aba isolada: esconde navegação, abas, menus e todos os dados da MK. */
+        document.body.classList.add("client-sign-mode");
+        var page = $("signPage"); if (!page) return false;
+        page.hidden = false;
+        document.title = "Assinar contrato — MK Audiovisual";
+        if (!sev) {
+          $("signPaper").innerHTML = '<p class="meta">Não foi possível abrir este contrato neste aparelho. Peça à MK para enviar o link de assinatura novamente.</p>';
+          $("signPageMeta").textContent = "";
+          return true;
+        }
+        signPageData = { contract: c, event: sev, payload: payload };
+        $("signPageMeta").textContent = "Contrato de " + (sev.client || "") + " · " + fmtDate(sev.date) + (sev.time ? " às " + sev.time : "") + " · Total " + money(Number(sev.value) || 0) + ". A assinatura da MK já vai fixa; assine só a sua parte.";
+        $("signPaper").innerHTML = contractHtml(sev);
+        $("signClientName").value = sev.client || "";
+        setupClientSigCanvas();
+        return true;
+      }
+      if ($("btnClearClientSig")) $("btnClearClientSig").addEventListener("click", function () { var cv = $("clientSigCanvas"); cv.getContext("2d").clearRect(0, 0, cv.width, cv.height); clientSigDrawn = false; });
+      if ($("btnClientSignPdf")) $("btnClientSignPdf").addEventListener("click", function () {
+        var d = signPageData; if (!d) return;
+        var name = $("signClientName").value.trim();
+        if (!name) { $("signPageMsg").innerHTML = '<span class="badge bad">Escreva seu nome completo antes de assinar.</span>'; return; }
+        if (!clientSigDrawn) { $("signPageMsg").innerHTML = '<span class="badge bad">Desenhe sua assinatura no quadro antes de baixar o PDF.</span>'; return; }
+        var sev = d.event;
+        var now = new Date();
+        var signedText = contractText(sev).replace(/Assinatura do CONTRATANTE: _+/, "Assinatura do CONTRATANTE: " + name + " — assinado em " + now.toLocaleDateString("pt-BR") + " às " + now.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }));
+        downloadPdf("contrato-assinado-" + String(sev.client || "cliente").replace(/[^\w]+/g, "-").toLowerCase() + ".pdf", "", signedText, "PDF do contrato assinado baixado.", { sigAnchor: "Assinatura da CONTRATADA", clientSigCanvas: $("clientSigCanvas"), clientSigAnchor: "Assinatura do CONTRATANTE" });
+        clientSignedDone = true;
+        var sigData = "";
+        try { sigData = $("clientSigCanvas").toDataURL("image/png"); } catch (e) { sigData = ""; }
+        var signedRec = { contractId: d.contract ? d.contract.id : (d.payload ? d.payload.id : ""), client: sev.client || "", date: sev.date || "", signedAt: now.toISOString(), signerName: name, sig: sigData, texto: signedText, driveFolder: CONTRACTS_FOLDER_NAME + " / " + contractFolderName(sev), uploaded: false, pending: true };
+        queueSignedContract(signedRec);
+        if (d.contract) {
+          var evReal = findEventAnywhere(d.contract.eventId);
+          if (evReal) { state.signed[evReal.id] = { at: now.toISOString(), sig: sigData, updatedBy: name }; }
+          d.contract.status = "assinado"; d.contract.signedAt = now.toISOString(); stampRecord(d.contract, false);
+          markDirty(); queueContractDriveSave(d.contract);
+        }
+        /* Envio automático ao Drive: só funciona se este aparelho já tem a
+           conta Google da MK conectada (token válido). No celular do cliente,
+           normalmente não tem — aí a cópia fica na fila e o PDF vai pelo WhatsApp. */
+        var driveMsg = $("signDriveMsg");
+        if (driveConnected()) {
+          if (driveMsg) driveMsg.textContent = "Enviando a cópia assinada para a pasta Contratos do Google Drive…";
+          driveUploadSignedContract(signedRec).then(function (ok) {
+            if (ok) { if (driveMsg) driveMsg.innerHTML = '<span class="badge ok">Cópia assinada salva no Drive</span> A cópia do contrato assinado foi guardada na pasta “Contratos / ' + esc(contractFolderName(sev)) + '” do Google Drive da MK.'; }
+            else { if (driveMsg) driveMsg.textContent = "Não foi possível enviar a cópia ao Drive agora (a autorização do Google venceu neste aparelho). A assinatura está salva e o PDF foi baixado — envie o PDF pelo WhatsApp para a MK."; }
+          });
+        } else {
+          if (driveMsg) driveMsg.textContent = "Este celular não está conectado à conta Google da MK, então a cópia assinada não vai sozinha para o Drive daqui. A assinatura está salva neste aparelho e o PDF foi baixado — envie o PDF pelo WhatsApp para a MK, que a equipe confirma o assinado no sistema e guarda a cópia na pasta Contratos do Drive.";
+        }
+        $("signPageMsg").innerHTML = '<span class="badge ok">Contrato assinado</span> O PDF já assinado foi baixado. Agora toque em “Enviar o contrato assinado para a MK” e anexe o PDF na conversa do WhatsApp.';
+      });
+      if ($("btnClientSendWa")) $("btnClientSendWa").addEventListener("click", function () {
+        var d = signPageData; if (!d) return;
+        if (!clientSignedDone) { $("signPageMsg").innerHTML = '<span class="badge bad">Primeiro toque em “Assinar e baixar PDF”.</span>'; return; }
+        var mkTel = (d.payload && d.payload.co && d.payload.co.tel) ? String(d.payload.co.tel).replace(/\D/g, "") : String(company().tel || "").replace(/\D/g, "");
+        var num = mkTel ? (mkTel.length <= 11 ? "55" + mkTel : mkTel) : "";
+        var name = $("signClientName").value.trim() || (d.event.client || "");
+        var text = "Olá, MK Audiovisual! Eu, " + name + ", assinei o contrato do evento de " + (d.event.client || "") + " (" + fmtDate(d.event.date) + "). Acabei de baixar o PDF já assinado e estou enviando ele aqui em anexo.";
+        window.open("https://wa.me/" + num + "?text=" + encodeURIComponent(text), "_blank");
+        $("signPageMsg").textContent = "O WhatsApp da MK abriu com a mensagem pronta. Anexe o PDF que você baixou nesta conversa — o WhatsApp não deixa o link anexar o arquivo sozinho.";
       });
 
       /* Assinatura desenhada */
@@ -2984,6 +3481,8 @@
         if (!ev) return;
         if (!sigDrawn) { $("contractMsg").innerHTML = '<span class="badge bad">Peça ao cliente para desenhar a assinatura antes de confirmar.</span>'; return; }
         state.signed[ev.id] = { at: new Date().toISOString(), sig: $("sigCanvas").toDataURL("image/png"), updatedBy: syncUserName() };
+        var signedContract = (state.contracts || []).filter(function (cc) { return String(cc.eventId) === String(ev.id); })[0];
+        if (signedContract) { signedContract.status = "assinado"; signedContract.signedAt = state.signed[ev.id].at; stampRecord(signedContract, false); queueContractDriveSave(signedContract); }
         markDirty(); renderAll();
         $("contractPaper").innerHTML = contractHtml(ev);
         $("contractMsg").innerHTML = '<span class="badge ok">Contrato assinado</span> A data ' + fmtDate(ev.date) +
@@ -4548,6 +5047,7 @@
             /* Junto com a sincronização, gera o backup semanal se já passou
                mais de 7 dias do último. */
             maybeWeeklyBackup("sincronizacao");
+            if (typeof processPendingContractUploads === "function") processPendingContractUploads();
             return true;
           })
           .catch(function (err) {
@@ -4786,6 +5286,8 @@
       renderConfig();
       renderAll();
       openEventFromLink();
+      openSignPageFromLink();
+      processSignedOutbox();
       drawFrame();
       renderReceiptPreview();
       updateInstallUI();
