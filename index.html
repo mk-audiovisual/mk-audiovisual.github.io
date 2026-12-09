@@ -395,8 +395,6 @@
           <span class="brand">MK <b>Audiovisual</b></span>
           <span class="badge warn" id="pendingBadge" hidden>Alterações aguardando compartilhamento</span>
           <span class="conn on" id="connBadge">● Online</span>
-          <span class="conn" id="centralBadge" title="Estado da sincronização automática com o arquivo central da equipe (mk-audiovisual-dados.json) no Google Drive">Automático: em dia</span>
-          <button class="syncbtn" id="btnSyncTop" type="button" title="Sincronizar agora: buscar o arquivo central no Google Drive e mesclar as novidades da equipe neste aparelho">Sincronizar</button>
         </div>
         <nav class="tabs" role="tablist" aria-label="Seções do sistema">
           <button role="tab" aria-selected="true" data-tab="inicio">Início</button>
@@ -417,8 +415,7 @@
       <section class="panel active" id="panel-inicio">
         <div class="panel-head">
           <h2>Visão geral</h2>
-          <p>Eventos, contratos e financeiro da MK Audiovisual neste aparelho. Plataforma 360, Pista Paris, DJ, som e iluminação.</p>
-        </div>
+                  </div>
         <div class="grid stats">
           <div class="card stat"><div class="lbl">Eventos confirmados</div><div class="num" id="stEventos">0</div></div>
           <div class="card stat green"><div class="lbl">Receita dos eventos</div><div class="num" id="stReceita">R$ 0</div></div>
@@ -431,17 +428,6 @@
           <div id="alertas" class="stack mt"></div>
         </div>
 
-        <div class="card mt stack" id="homeSyncCard">
-          <h3>Sincronização automática — Google Drive</h3>
-          <p style="margin:0" id="homeAutoStatus"><strong>Sincronização automática ligada.</strong> O sistema busca sozinho, de tempos em tempos, o arquivo central no Google Drive e mescla as novidades da equipe neste aparelho — sem precisar tocar em nenhum botão.</p>
-          <p class="meta" style="margin:0" id="homeCentralStatus">Arquivo central: mk-audiovisual-dados.json · Pasta “MK Audiovisual — Backup” no Google Drive (audiovisualmk3@gmail.com).</p>
-          <p class="meta" style="margin:0" id="homeSyncCounts">Dados neste aparelho: 0 eventos · 0 contratos · 0 lançamentos · 0 recibos. Tudo fica salvo neste aparelho — pode fechar e reabrir o app que continua aqui.</p>
-          <p class="meta" style="margin:0" id="homeCentralMeta">Claudinho, Mikael Lucas, Micaele e Mayara Freitas usam o mesmo arquivo central: tudo que um colocar aparece sozinho no aparelho dos outros. Os botões manuais ficaram só como reserva, nas Configurações.</p>
-          <div class="btnrow">
-            <button class="btn primary" type="button" id="btnAutoSyncHome">Sincronizar agora</button>
-            <button class="btn" type="button" onclick="document.querySelector('[data-tab=config]').click()">Ver status e passo a passo</button>
-          </div>
-        </div>
 
         <div class="card mt">
           <h3>Próximos eventos</h3>
@@ -453,8 +439,7 @@
       <section class="panel" id="panel-agenda">
         <div class="panel-head">
           <h2>Agenda e disponibilidade</h2>
-          <p>Consulte se uma data está livre antes de fechar com o cliente. Evento com contrato assinado trava a data como ocupada.</p>
-        </div>
+                  </div>
         <div class="card">
           <h3>Calendário de eventos</h3>
           <div class="cal-head">
@@ -467,7 +452,6 @@
           </div>
           <div class="cal-dow" aria-hidden="true"><span>Dom</span><span>Seg</span><span>Ter</span><span>Qua</span><span>Qui</span><span>Sex</span><span>Sáb</span></div>
           <div class="cal-grid" id="calGrid"></div>
-          <p class="meta" style="margin:12px 0 0"><span class="badge warn">Dourado</span> dia com evento agendado · <span class="badge ok">Verde</span> contrato assinado, data travada · a bolinha no canto do dia é a quantidade de eventos daquele dia.</p>
           <div id="calDayDetail" class="stack mt"></div>
         </div>
         <div class="card mt">
@@ -497,18 +481,15 @@
       <section class="panel" id="panel-arquivados">
         <div class="panel-head">
           <h2>Eventos arquivados</h2>
-          <p>Quando a data de um evento passa, ele sai sozinho da agenda e vem para cá — nada é apagado automaticamente. A agenda fica só com os eventos de hoje e os próximos; aqui ficam os que já aconteceram, com cliente, data, valor e contrato.</p>
-        </div>
+                  </div>
         <div class="card stack">
           <h3>Arquivo de eventos passados</h3>
-          <p class="meta" style="margin:0">Os arquivados ficam guardados no arquivo <strong>mk-audiovisual-arquivados.json</strong> — é só esta aba que lê esse arquivo. Eles também entram na <strong>sincronização automática</strong> e no <strong>backup</strong>, junto do arquivo central da equipe, para todo mundo enxergar o mesmo arquivo.</p>
           <div class="btnrow">
             <button class="btn primary" id="btnDownloadArchived" type="button">Baixar mk-audiovisual-arquivados.json</button>
             <label class="btn" for="archivedFile" style="margin:0">Ler arquivo de arquivados</label>
             <input class="sr" type="file" id="archivedFile" accept="application/json,.json" />
           </div>
           <p class="meta" style="margin:0" id="archivedCounts">Nenhum evento arquivado neste aparelho.</p>
-          <p class="meta" style="margin:0">Em cada evento arquivado dá para <strong>restaurar para a agenda</strong> (ele volta e fica lá) ou <strong>apagar de vez</strong> — apagar pede confirmação e não tem volta.</p>
         </div>
         <div id="archivedList" class="stack mt"></div>
       </section>
@@ -517,8 +498,7 @@
       <section class="panel" id="panel-novo">
         <div class="panel-head">
           <h2>Novo evento</h2>
-          <p>Cadastre o evento e os serviços contratados. Depois gere o contrato na aba Contratos.</p>
-        </div>
+                  </div>
         <form class="card stack" id="eventForm">
           <div class="row">
             <div><label for="evCliente">Nome do cliente *</label><input id="evCliente" required placeholder="Nome completo" /></div>
@@ -552,7 +532,6 @@
           <div id="ev360Wrap" hidden>
             <label for="ev360Horas">Quantas horas de Plataforma 360</label>
             <input type="number" id="ev360Horas" min="0" step="0.5" placeholder="Ex.: 3" />
-            <p class="meta" style="margin:.35rem 0 0">A Plataforma 360 é locada por hora: informe a duração do evento em horas (ex.: 3 horas). Essa duração aparece nos dados do evento, no contrato, no checklist da equipe e na consulta de disponibilidade.</p>
           </div>
           <div>
             <label for="evObs">Observações</label>
@@ -569,12 +548,10 @@
       <section class="panel" id="panel-contratos">
         <div class="panel-head">
           <h2>Contratos</h2>
-          <p>Gere o contrato do evento, envie o texto completo ao cliente pelo WhatsApp ou baixe o arquivo do contrato. Ao assinar, a data do evento fica travada como confirmada.</p>
-        </div>
+                  </div>
 
         <div class="card stack">
           <h3>Dados da MK Audiovisual (assinatura fixa)</h3>
-          <p class="meta" style="margin:0">Já preenchido — sai fixo em todo contrato e recibo, sem precisar digitar de novo. A assinatura da MK já vai impressa com o nome do responsável; o cliente assina só a parte dele.</p>
           <div class="row">
             <div><label for="coNome">Nome / razão social</label><input id="coNome" value="MK Audiovisual" /></div>
             <div><label for="coResp">Responsável que assina</label><input id="coResp" value="Mikael Lucas Soares da Silva" /></div>
@@ -625,7 +602,6 @@
 
         <div class="card mt">
           <h3>Contratos gerados</h3>
-          <p class="meta">Os contratos gerados aparecem aqui, prontos para baixar em PDF assinável.</p>
           <div id="contractsList" class="stack mt"></div>
         </div>
 
@@ -639,12 +615,13 @@
       <section class="panel" id="panel-recibos">
         <div class="panel-head">
           <h2>Recibos de pagamento</h2>
-          <p>Recibo personalizado da MK Audiovisual. O formulário abre vazio e editável: preencha na hora de emitir, ou selecione um evento para aproveitar os dados dele. Os dados e a assinatura da MK já saem fixos no recibo.</p>
-        </div>
+                  </div>
         <div class="card stack">
           <h3>Emitir novo recibo</h3>
+          <div><label for="recContrato">Contrato (preenche o recibo com os dados do contrato)</label><select id="recContrato"></select></div>
+          <p class="meta" style="margin:.4rem 0 0" id="recContratoInfo"></p>
           <div class="row">
-            <div><label for="recEvento">Evento (opcional — preenche o recibo)</label><select id="recEvento"></select></div>
+            <div><label for="recEvento">Evento</label><select id="recEvento"></select></div>
             <div><label for="recNumero">Número do recibo</label><input id="recNumero" value="REC-001" /></div>
           </div>
           <div class="row">
@@ -665,7 +642,6 @@
               <button class="btn small" type="button" id="recBtnSaldo">Saldo</button>
               <button class="btn small" type="button" id="recBtnTotal">Total</button>
             </div>
-            <p class="meta" style="margin:.4rem 0 0">Selecione um evento acima para os atalhos usarem o sinal, o saldo e o total dele.</p>
           </div>
           <div><label for="recReferente">Referente a *</label><textarea id="recReferente" rows="3" placeholder="Ex.: Sinal da Plataforma 360 para o evento de…"></textarea></div>
           <div><label for="recExtenso">Valor por extenso</label><input id="recExtenso" readonly placeholder="Preenchido automaticamente a partir do valor" /></div>
@@ -687,8 +663,7 @@
       <section class="panel" id="panel-financeiro">
         <div class="panel-head">
           <h2>Financeiro</h2>
-          <p>Entradas vêm dos valores dos eventos. Lance as saídas (combustível, equipe, manutenção) para ver o resultado real.</p>
-        </div>
+                  </div>
         <div class="grid stats">
           <div class="card stat green"><div class="lbl">Entradas</div><div class="num" id="finIn">R$ 0</div></div>
           <div class="card stat red"><div class="lbl">Saídas</div><div class="num" id="finOut">R$ 0</div></div>
@@ -696,17 +671,14 @@
         </div>
         <div class="card mt report-card">
           <h3>Relatórios em PDF</h3>
-          <p class="meta" style="margin:.35rem 0 0">Baixe o PDF com os totais do período, os lançamentos e o resumo por serviço/categoria.</p>
           <div class="report-grid">
             <div class="report-box">
               <h4>Relatório semanal</h4>
-              <p class="meta">Semana de segunda a domingo da semana escolhida.</p>
               <div><label for="finWeek">Semana</label><input id="finWeek" type="week" /></div>
               <button class="btn primary" type="button" id="btnReportWeekPdf">Relatório semanal (PDF)</button>
             </div>
             <div class="report-box">
               <h4>Relatório mensal</h4>
-              <p class="meta">Do primeiro ao último dia do mês escolhido.</p>
               <div><label for="finMonth">Mês</label><input id="finMonth" type="month" /></div>
               <button class="btn primary" type="button" id="btnReportMonthPdf">Relatório mensal (PDF)</button>
             </div>
@@ -716,7 +688,6 @@
 
         <div class="card mt stack" id="divCard">
           <h3>Divisão por evento — separar o pagamento</h3>
-          <p class="meta" style="margin:0">A Micaele escolhe <strong>quantos eventos/contratos quiser</strong> — pode juntar 2, 3, 4 ou mais de uma vez —, informa o combustível e o caixinha da MK, e o sistema separa na hora quanto fica para cada um. As porcentagens da Micaele e da Mayara são editáveis (padrão 10% para cada uma).</p>
           <div>
             <label for="divNome">Nome desta divisão</label>
             <input id="divNome" placeholder="Ex.: Pagamento dos eventos de dezembro" />
@@ -737,7 +708,6 @@
           <div>
             <label>2. Resultado ao vivo — quanto fica para cada um</label>
             <div class="div-result" id="divResult" aria-live="polite"></div>
-            <p class="meta" style="margin:.6rem 0 0" id="divFormula">Conta: total dos eventos escolhidos − combustível − caixinha da MK = base. Da base saem as porcentagens da Micaele e da Mayara, e o que sobra é dividido por 2 entre os sócios Claudinho e Mikael Lucas.</p>
           </div>
           <div class="btnrow">
             <button class="btn primary" type="button" id="btnSaveDivision">Salvar divisão</button>
@@ -749,7 +719,6 @@
 
         <div class="card mt">
           <h3>Divisões salvas</h3>
-          <p class="meta" style="margin:.35rem 0 0">Cada divisão salva guarda os eventos escolhidos, o combustível, o caixinha e as porcentagens usados na conta. Dá para editar e excluir — e tudo entra no backup e no arquivo central da equipe (mk-audiovisual-dados.json).</p>
           <div id="divList" class="stack mt"></div>
         </div>
 
@@ -794,8 +763,7 @@
       <section class="panel" id="panel-moldura">
         <div class="panel-head">
           <h2>Moldura 360 — editor livre</h2>
-          <p>Monte a moldura do seu jeito: cores, faixas, textos, formas e imagens. Exporta em PNG 720×1280 com o meio transparente para encaixar o vídeo do 360.</p>
-        </div>
+                  </div>
         <div class="card stack">
           <h3>Chat da moldura — fale o que você quer</h3>
           <div id="aiChat" style="display:flex;flex-direction:column;gap:8px;max-height:260px;overflow:auto;border:1px solid var(--line);border-radius:12px;padding:12px;background:var(--card2)">
@@ -812,7 +780,6 @@
             <button class="btn small" type="button" data-ai-sug="moldura de princesa rosa e roxa pra festa de 15 anos">15 anos / princesa</button>
             <button class="btn small" type="button" data-ai-sug="moldura de futebol verde e preto">Futebol</button>
           </div>
-          <p class="meta" style="margin:0">A ajudante entende tema, nome, idade e cores, monta as faixas e os textos, e você ajusta tudo livremente nos controles abaixo. Tudo aqui dentro do sistema, sem sair do aplicativo: é só falar, criar e baixar o PNG 720x1280 pra usar no vídeo do 360.</p>
         </div>
 
         <div class="moldura-layout mt">
@@ -848,7 +815,6 @@
             <div class="btnrow">
               <button class="btn primary" id="btnExportFrame" type="button">Baixar PNG 720×1280</button>
             </div>
-            <p class="meta" style="margin:0">No CapCut ou VN: importe o vídeo do 360, adicione o PNG como sobreposição e estique até preencher a tela.</p>
           </div>
           <div class="preview-box">
             <canvas id="frameCanvas" width="720" height="1280" aria-label="Prévia da moldura 360"></canvas>
@@ -1180,7 +1146,7 @@
         </div>
 
         <div class="card mt stack">
-          <h3>Guia do sistema — como fazer, por tópico</h3>
+          <h3>Ajuda e sincronização — guia do sistema</h3>
           <p class="meta" style="margin:0">Todas as explicações e passo a passo do sistema ficam reunidos aqui nas Configurações, organizados por tópico — assim as telas de trabalho (Início, Agenda, Contratos e Financeiro) ficam limpas, só com o que a equipe usa no dia a dia. Toque num tópico para abrir.</p>
           <details class="setup-box">
             <summary>Instalar o aplicativo no celular</summary>
@@ -1209,6 +1175,18 @@
           <details class="setup-box">
             <summary>Financeiro: relatórios em PDF</summary>
             <p style="margin:.6rem 0 0">Na aba Financeiro, a seção “Relatórios em PDF” gera dois relatórios com o cabeçalho da MK Audiovisual: o <strong>semanal</strong> (semana de segunda a domingo da semana escolhida) e o <strong>mensal</strong> (do primeiro ao último dia do mês escolhido). Cada PDF traz o total de entradas, o total de saídas, o lucro do período, todos os lançamentos do período e o resumo por categoria/serviço. O PDF é gerado na hora, com os lançamentos salvos neste aparelho — para o relatório sair completo para a equipe, mantenha o arquivo central sincronizado.</p>
+          </details>
+          <details class="setup-box">
+            <summary>Recibos: preencher a partir do contrato</summary>
+            <p style="margin:.6rem 0 0">Na aba Recibos, escolha um <strong>contrato</strong> no primeiro campo: o recibo é preenchido sozinho com todos os dados do contrato — cliente, WhatsApp, valor do <strong>sinal</strong> já pago, data de hoje, forma de pagamento do sinal e o campo “Referente a” com serviços, tipo de festa, data, horário, local, valor total, sinal e saldo. Depois de preencher, <strong>todos os campos continuam editáveis</strong>: dá para mudar o valor (por exemplo, para o saldo ou o total), a data ou o texto, antes de baixar o PDF ou emitir. Os botões <strong>Sinal</strong>, <strong>Saldo</strong> e <strong>Total</strong> trocam o valor do recibo pelo sinal, pelo saldo restante ou pelo total do evento escolhido.</p>
+          </details>
+          <details class="setup-box">
+            <summary>Plataforma 360 por hora</summary>
+            <p style="margin:.6rem 0 0">A Plataforma 360 é locada <strong>por hora</strong>: ao marcá-la em “Novo evento”, informe a duração do evento em horas (ex.: 3 horas). Essa duração aparece nos dados do evento, no contrato, no checklist da equipe e na consulta de disponibilidade. Pista Paris e DJ são <strong>por dia</strong>; Som é <strong>por quantidade</strong> (quantidade configurada aqui nas Configurações).</p>
+          </details>
+          <details class="setup-box">
+            <summary>Moldura 360: criar com o chat</summary>
+            <p style="margin:.6rem 0 0">Na aba Moldura 360, o <strong>chat da moldura</strong> entende tema, nome, idade e cores, monta as faixas e os textos, e você ajusta tudo livremente nos controles abaixo. Tudo dentro do sistema, sem sair do aplicativo: é só falar, criar e baixar o PNG 720x1280 para usar no vídeo do 360. No CapCut ou VN: importe o vídeo do 360, adicione o PNG como sobreposição e estique até preencher a tela.</p>
           </details>
           <details class="setup-box">
             <summary>Backup e restauração</summary>
@@ -1996,8 +1974,7 @@
           : '<span class="badge ok">Data LIVRE</span> Nenhum evento em ' + fmtDate(d) + ". Pode fechar com o cliente.";
         out.innerHTML = head + '<span style="display:block;margin-top:8px">' + av.lines.map(function (l) {
           return '<span class="badge ' + (l.ok ? "ok" : "bad") + '">' + esc(l.name) + '</span> ' + esc(l.txt);
-        }).join("<br>") + "</span>" +
-        '<span style="display:block;margin-top:6px" class="meta">Regras atuais (aba Configurações): intervalo mínimo de ' + cfg().gapHours + "h entre eventos, montagem de " + cfg().setupMinutes + " min e deslocamento padrão de " + cfg().travelMinutes + " min. Ex.: 40 min de viagem + 30 min de montagem = próximo evento só 1h10 depois do deslocamento.</span>";
+        }).join("<br>") + "</span>";
       });
       $("searchInput").addEventListener("input", function () { renderAgenda(this.value); });
 
@@ -2764,6 +2741,38 @@
         var id = $("recEvento").value;
         return state.events.filter(function (e) { return String(e.id) === String(id); })[0] || null;
       }
+      function receiptContract() {
+        if (!$("recContrato")) return null;
+        var id = $("recContrato").value;
+        return (state.contracts || []).filter(function (c) { return String(c.id) === String(id) || String(c.syncId) === String(id); })[0] || null;
+      }
+      function receiptContractEvent(c) {
+        if (!c) return null;
+        return state.events.filter(function (e) { return String(e.id) === String(c.eventId); })[0] || null;
+      }
+      function updateReceiptContractInfo(ev) {
+        if (!$("recContratoInfo")) return;
+        if (!ev) { $("recContratoInfo").textContent = ""; return; }
+        var total = Number(ev.value) || 0, sinal = Number(ev.deposit) || 0;
+        $("recContratoInfo").textContent = "Contrato de " + (ev.client || "") + " · " + fmtDate(ev.date) + (ev.time ? " às " + ev.time : "") + (ev.place ? " · " + ev.place : "") + " · Total " + money(total) + " · Sinal " + money(sinal) + " · Saldo " + money(total - sinal) + ".";
+      }
+      /* Preenche o recibo com TODOS os dados do contrato/evento: cliente, telefone,
+         valor do sinal, data de hoje, forma de pagamento do sinal e o "Referente a"
+         com serviços, tipo de festa, data, horário, local, total, sinal e saldo.
+         Depois de preencher, todos os campos continuam editáveis. */
+      function fillReceiptFromEvent(ev, tipo) {
+        if (!ev) return;
+        tipo = tipo || "sinal";
+        if ($("recPagador")) $("recPagador").value = ev.client || "";
+        if ($("recTel")) $("recTel").value = ev.phone || "";
+        if ($("recValor")) $("recValor").value = tipo === "saldo" ? ((Number(ev.value) || 0) - (Number(ev.deposit) || 0)) : tipo === "total" ? (Number(ev.value) || 0) : (Number(ev.deposit) || 0);
+        if ($("recData")) $("recData").value = todayISO();
+        if ($("recForma")) $("recForma").value = ev.depositMethod || "Pix";
+        if ($("recReferente")) $("recReferente").value = receiptReferente(tipo, ev);
+        if ($("recEvento")) $("recEvento").value = ev.id;
+        updateReceiptContractInfo(ev);
+        updateReceiptShortcuts(); renderReceiptPreview();
+      }
       function receiptReferente(tipo, ev) {
         var total = Number(ev.value) || 0, sinal = Number(ev.deposit) || 0, saldo = total - sinal;
         var base = (ev.services && ev.services.length ? ev.services.join(" e ") : "serviços") + " — " + (ev.partyType || "Evento") + " de " + ev.client + " em " + fmtDate(ev.date) + (ev.time ? " às " + ev.time : "") + (ev.place ? ", local " + ev.place : "") + ". Valor total do evento: " + money(total) + ".";
@@ -2794,6 +2803,11 @@
       }
       function renderReceiptPreview() {
         if (!$("receiptPaper")) return;
+        if ($("recContrato")) {
+          var prevC = $("recContrato").value;
+          $("recContrato").innerHTML = '<option value="">Sem contrato — preencher manualmente</option>' + (state.contracts || []).map(function (c) { return '<option value="' + c.id + '">' + esc(fmtDate(c.date) + " — " + c.client + " · " + money(c.value)) + "</option>"; }).join("");
+          if (prevC) $("recContrato").value = prevC;
+        }
         if ($("recEvento")) {
           var prevEv = $("recEvento").value;
           $("recEvento").innerHTML = '<option value="">Sem evento — preencher manualmente</option>' + sortedEvents().map(function (e) { return '<option value="' + e.id + '">' + esc(fmtDate(e.date) + " — " + e.client) + "</option>"; }).join("");
@@ -2819,11 +2833,16 @@
       });
       if ($("recEvento")) $("recEvento").addEventListener("change", function () {
         var ev = receiptEvent();
-        if (ev) {
-          if (!$("recPagador").value.trim()) $("recPagador").value = ev.client;
-          if (ev.phone && !$("recTel").value.trim()) $("recTel").value = ev.phone;
-        }
-        updateReceiptShortcuts(); renderReceiptPreview();
+        if (ev) fillReceiptFromEvent(ev, "sinal");
+        else { updateReceiptShortcuts(); renderReceiptPreview(); }
+      });
+      if ($("recContrato")) $("recContrato").addEventListener("change", function () {
+        var c = receiptContract();
+        if (!c) { updateReceiptContractInfo(null); renderReceiptPreview(); return; }
+        var ev = receiptContractEvent(c);
+        if (!ev) { toast("Não achei o evento deste contrato."); return; }
+        fillReceiptFromEvent(ev, "sinal");
+        toast("Recibo preenchido com os dados do contrato de " + c.client + ".");
       });
       if ($("recBtnSinal")) $("recBtnSinal").addEventListener("click", function () { var ev = receiptEvent(); if (!ev) { toast("Selecione um evento para usar o atalho, ou digite o valor."); return; } $("recValor").value = Number(ev.deposit) || 0; $("recReferente").value = receiptReferente("sinal", ev); renderReceiptPreview(); });
       if ($("recBtnSaldo")) $("recBtnSaldo").addEventListener("click", function () { var ev = receiptEvent(); if (!ev) { toast("Selecione um evento para usar o atalho, ou digite o valor."); return; } $("recValor").value = (Number(ev.value) || 0) - (Number(ev.deposit) || 0); $("recReferente").value = receiptReferente("saldo", ev); renderReceiptPreview(); });
@@ -2841,6 +2860,7 @@
         var next = state.receipts.length + 1;
         $("recNumero").value = "REC-" + String(next).padStart(3, "0");
         $("recPagador").value = ""; $("recTel").value = ""; $("recValor").value = ""; $("recReferente").value = "";
+        if ($("recContrato")) $("recContrato").value = ""; updateReceiptContractInfo(null);
         markDirty(); renderReceipts();
         $("receiptMsg").innerHTML = '<span class="badge ok">Recibo emitido e salvo</span> O formulário ficou limpo para o próximo recibo.';
         toast("Recibo emitido.");
