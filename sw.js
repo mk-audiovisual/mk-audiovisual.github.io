@@ -1,5 +1,5 @@
 /* MK Audiovisual — Service Worker: cache do sistema para abrir offline */
-var CACHE = "mk-audiovisual-v2";
+var CACHE = "mk-audiovisual-v3";
 var FILES = ["./", "index.html", "manifest.json", "icon-192.png", "icon-512.png", "icon-maskable-512.png", "icon-180.png"];
 self.addEventListener("install", function (e) {
   e.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(FILES); }).then(function () { return self.skipWaiting(); }));
@@ -9,5 +9,6 @@ self.addEventListener("activate", function (e) {
 });
 self.addEventListener("fetch", function (e) {
   if (e.request.method !== "GET") return;
+  if (new URL(e.request.url).pathname.indexOf("/mk-captura-360/") === 0) return;
   e.respondWith(caches.match(e.request).then(function (r) { return r || fetch(e.request).then(function (res) { var copy = res.clone(); caches.open(CACHE).then(function (c) { c.put(e.request, copy); }); return res; }).catch(function () { return caches.match("index.html"); }); }));
 });
