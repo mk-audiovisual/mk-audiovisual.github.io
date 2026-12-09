@@ -797,12 +797,23 @@
           <p>Monte a moldura do seu jeito: cores, faixas, textos, formas e imagens. Exporta em PNG 720×1280 com o meio transparente para encaixar o vídeo do 360.</p>
         </div>
         <div class="card stack">
-          <h3>Criar a partir de uma descrição</h3>
+          <h3>Chat da moldura — fale o que você quer</h3>
+          <div id="aiChat" style="display:flex;flex-direction:column;gap:8px;max-height:260px;overflow:auto;border:1px solid var(--line);border-radius:12px;padding:12px;background:var(--card2)">
+            <div style="background:#101116;color:#fff;border-radius:12px;padding:10px 12px;max-width:92%">Oi! Eu sou a ajudante da moldura. Me fala o tema, de quem é a festa e as cores, que eu crio a moldura em 720x1280 com o meio transparente. Exemplo: "moldura do Homem-Aranha pro aniversário do Pedro, 10 anos, vermelho e azul".</div>
+          </div>
           <div class="row">
             <div><input id="aiPrompt" placeholder="Ex.: moldura do Homem-Aranha para o aniversário do Pedro, 10 anos, vermelho e azul" /></div>
-            <div class="shrink"><button class="btn primary" id="btnAI" type="button">Criar moldura</button></div>
+            <div class="shrink"><button class="btn primary" id="btnAI" type="button">Enviar</button></div>
           </div>
-          <p class="meta" style="margin:0">A criação automática monta faixas, cores e textos a partir das palavras da descrição (tema, nome, idade e cores). Depois você ajusta tudo livremente nos controles abaixo.</p>
+          <div class="row" style="flex-wrap:wrap;gap:6px">
+            <button class="btn small" type="button" data-ai-sug="moldura do Homem-Aranha pro aniversário, vermelho e azul">Homem-Aranha</button>
+            <button class="btn small" type="button" data-ai-sug="moldura neon pra festa, rosa e azul">Neon</button>
+            <button class="btn small" type="button" data-ai-sug="moldura dourada de luxo pra casamento">Dourada / casamento</button>
+            <button class="btn small" type="button" data-ai-sug="moldura de princesa rosa e roxa pra festa de 15 anos">15 anos / princesa</button>
+            <button class="btn small" type="button" data-ai-sug="moldura de futebol verde e preto">Futebol</button>
+          </div>
+          <p class="meta" style="margin:0">A ajudante entende tema, nome, idade e cores, monta as faixas e os textos, e você ajusta tudo livremente nos controles abaixo. Se quiser uma arte desenhada à mão, toque em "Pedir pro Claudinho criar" que eu copio seu pedido pra você mandar no WhatsApp.</p>
+          <div><button class="btn" id="btnAskMuse" type="button">Pedir pro Claudinho criar</button></div>
         </div>
 
         <div class="moldura-layout mt">
@@ -2928,7 +2939,12 @@
         ouro: { top: "#8a6404", bottom: "#8a6404", grad: "#f0b429", text: "#fff7dd", deco: "estrelas", title: "NOITE DOURADA", sub: "MK AUDIOVISUAL" },
         niver: { top: "#e2543e", bottom: "#f0b429", grad: "#7a2ea0", text: "#ffffff", deco: "bolas", title: "ANIVERSÁRIO", sub: "MK AUDIOVISUAL" },
         casamento: { top: "#f3e9e4", bottom: "#f3e9e4", grad: "#c9a24b", text: "#5c4633", deco: "coracoes", title: "NOSSO GRANDE DIA", sub: "MK AUDIOVISUAL" },
-        estrelas: { top: "#131a2e", bottom: "#131a2e", grad: "#3b4a73", text: "#ffffff", deco: "estrelas", title: "NOITE ESTRELADA", sub: "MK AUDIOVISUAL" }
+        estrelas: { top: "#131a2e", bottom: "#131a2e", grad: "#3b4a73", text: "#ffffff", deco: "estrelas", title: "NOITE ESTRELADA", sub: "MK AUDIOVISUAL" },
+        princesa: { top: "#d6336c", bottom: "#7a2ea0", grad: "#f783ac", text: "#ffffff", deco: "coracoes", title: "PRINCESA", sub: "MK AUDIOVISUAL" },
+        futebol: { top: "#1c7a3d", bottom: "#101116", grad: "#14532d", text: "#ffffff", deco: "bolas", title: "FUTEBOL", sub: "MK AUDIOVISUAL" },
+        batman: { top: "#101116", bottom: "#101116", grad: "#f0b429", text: "#f0b429", deco: "estrelas", title: "NOITE DO HERÓI", sub: "MK AUDIOVISUAL" },
+        unicornio: { top: "#f783ac", bottom: "#9775fa", grad: "#ffdeeb", text: "#5c3d99", deco: "estrelas", title: "UNICÓRNIO", sub: "MK AUDIOVISUAL" },
+        cha: { top: "#f3e9e4", bottom: "#e8b4b8", grad: "#c9a24b", text: "#5c4633", deco: "coracoes", title: "CHÁ DE BEBÊ", sub: "MK AUDIOVISUAL" }
       };
       function drawFrame() {
         var cv = $("frameCanvas"), ctx = cv.getContext("2d");
@@ -3016,30 +3032,65 @@
         img.onload = function () { frameImg = img; drawFrame(); URL.revokeObjectURL(img.src); };
         img.src = URL.createObjectURL(f);
       });
-      $("btnAI").addEventListener("click", function () {
-        var p = ($("aiPrompt").value || "").toLowerCase();
+      function aiSay(text, who) {
+        var chat = $("aiChat"); if (!chat) return;
+        var d = document.createElement("div");
+        d.style.cssText = who === "user" ? "background:#e8f0fe;color:#111;border-radius:12px;padding:10px 12px;max-width:92%;align-self:flex-end" : "background:#101116;color:#fff;border-radius:12px;padding:10px 12px;max-width:92%";
+        d.textContent = text; chat.appendChild(d); chat.scrollTop = chat.scrollHeight;
+      }
+      var COLORS_PT = { vermelho: "#b3232a", vermelha: "#b3232a", azul: "#1d3fae", rosa: "#d6336c", verde: "#1c7a3d", preto: "#101116", preta: "#101116", dourado: "#c9a24b", dourada: "#c9a24b", roxo: "#7a2ea0", roxa: "#7a2ea0", laranja: "#e8590c", amarelo: "#f0b429", amarela: "#f0b429", branco: "#f3e9e4", branca: "#f3e9e4", lilás: "#9775fa", lilas: "#9775fa", cinza: "#868e96" };
+      function aiCreateFrame(raw) {
+        var p = (raw || "").toLowerCase();
         var theme = "niver";
-        if (/aranha|spider|herói|heroi/.test(p)) theme = "aranha";
+        if (/aranha|spider/.test(p)) theme = "aranha";
+        else if (/batman|morcego/.test(p)) theme = "batman";
+        else if (/princesa|15 anos|quinze/.test(p)) theme = "princesa";
+        else if (/unic[oó]rnio/.test(p)) theme = "unicornio";
+        else if (/futebol|flamengo|corinthians|palmeiras/.test(p)) theme = "futebol";
         else if (/neon/.test(p)) theme = "neon";
         else if (/dourad|ouro|luxo/.test(p)) theme = "ouro";
-        else if (/casamento|15 anos|quinze|noiv/.test(p)) theme = "casamento";
+        else if (/casamento|noiv|formatura/.test(p)) theme = "casamento";
+        else if (/ch[aá] de beb[eê]|ch[aá] de fralda/.test(p)) theme = "cha";
         else if (/estrela|noite/.test(p)) theme = "estrelas";
-        var t = THEMES[theme];
-        $("fTopColor").value = t.top; $("fBottomColor").value = t.bottom;
-        $("fGrad").value = t.grad; $("fTextColor").value = t.text; $("fDeco").value = t.deco;
-        if (/vermelh/.test(p) && /azul/.test(p) && theme !== "aranha") { $("fTopColor").value = "#b3232a"; $("fBottomColor").value = "#1d3fae"; }
-        if (/rosa/.test(p)) { $("fTopColor").value = "#d6336c"; $("fBottomColor").value = "#f783ac"; }
-        if (/verde/.test(p)) { $("fTopColor").value = "#1c7a3d"; $("fBottomColor").value = "#14532d"; }
-        var nameMatch = p.match(/(?:do|da|de)\s+([a-záéíóúãõç]+)/);
+        var tt = THEMES[theme];
+        $("fTopColor").value = tt.top; $("fBottomColor").value = tt.bottom;
+        $("fGrad").value = tt.grad; $("fTextColor").value = tt.text; $("fDeco").value = tt.deco;
+        var foundColors = Object.keys(COLORS_PT).filter(function (c) { return p.indexOf(c) >= 0; });
+        if (foundColors.length >= 1) $("fTopColor").value = COLORS_PT[foundColors[0]];
+        if (foundColors.length >= 2) $("fBottomColor").value = COLORS_PT[foundColors[1]];
+        var nameMatch = p.match(/(?:anivers[áa]rio|festa|casamento|niver)\s+(?:do|da|de)\s+([a-záéíóúãõç]+)/) || p.match(/(?:do|da|de)\s+([a-záéíóúãõç]+)/);
         var ageMatch = p.match(/(\d{1,3})\s*anos/);
-        var title = t.title;
-        if (/anivers/.test(p) || ageMatch) {
-          title = "ANIVERSÁRIO" + (nameMatch ? " DO " + nameMatch[1].toUpperCase() : "");
-        }
-        $("fTitle").value = title;
-        $("fSub").value = (ageMatch ? ageMatch[1] + " ANOS • " : "") + "MK AUDIOVISUAL";
+        var title = tt.title, sub = "MK AUDIOVISUAL";
+        if (/casamento/.test(p)) title = "NOSSO GRANDE DIA";
+        else if (/15 anos|quinze/.test(p)) title = nameMatch ? "15 ANOS DA " + nameMatch[1].toUpperCase() : "15 ANOS";
+        else if (/anivers|niver/.test(p) || ageMatch) title = "ANIVERSÁRIO" + (nameMatch ? " DO " + nameMatch[1].toUpperCase() : "");
+        else if (nameMatch && /festa/.test(p)) title = "FESTA DO " + nameMatch[1].toUpperCase();
+        if (ageMatch) sub = ageMatch[1] + " ANOS \u2022 MK AUDIOVISUAL";
+        $("fTitle").value = title; $("fSub").value = sub;
         drawFrame();
-        toast("Moldura criada a partir da descrição. Ajuste como quiser.");
+        var reply = "Prontinho! Criei a moldura " + (theme === "aranha" ? "do Homem-Aranha" : theme === "princesa" ? "de princesa" : theme === "futebol" ? "de futebol" : theme === "neon" ? "neon" : theme === "ouro" ? "dourada" : theme === "casamento" ? "de casamento" : theme === "cha" ? "de chá de bebê" : theme) + (nameMatch ? " do " + nameMatch[1] : "") + (ageMatch ? ", " + ageMatch[1] + " anos" : "") + ", em 720x1280 com o meio transparente. ";
+        reply += foundColors.length ? "Usei as cores " + foundColors.join(" e ") + ". " : "";
+        reply += "Olha na prévia ao lado: se quiser outra cor, outro texto ou a faixa mais alta, é só falar, tipo \"deixa a faixa vermelha\" ou \"muda o texto pra Festa da Maria\".";
+        aiSay(reply, "bot");
+        return { theme: theme, title: title };
+      }
+      function aiSend() {
+        var input = $("aiPrompt"); var raw = (input.value || "").trim();
+        if (!raw) { aiSay("Me fala o que você quer, tipo: moldura do Homem-Aranha pro aniversário do Pedro, 10 anos, vermelho e azul.", "bot"); return; }
+        aiSay(raw, "user"); input.value = "";
+        if (/^(oi|ol[aá]|bom dia|boa tarde|boa noite)/i.test(raw)) { aiSay("Oi! Me fala o tema da moldura, de quem é a festa e as cores que você quer.", "bot"); return; }
+        if (raw.length < 8) { aiSay("Me conta um pouquinho mais: qual é o tema? É aniversário, casamento, 15 anos? E as cores?", "bot"); return; }
+        aiCreateFrame(raw);
+      }
+      $("btnAI").addEventListener("click", aiSend);
+      $("aiPrompt").addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); aiSend(); } });
+      document.querySelectorAll("[data-ai-sug]").forEach(function (b) { b.addEventListener("click", function () { $("aiPrompt").value = b.getAttribute("data-ai-sug"); aiSend(); }); });
+      var askBtn = $("btnAskMuse");
+      if (askBtn) askBtn.addEventListener("click", function () {
+        var txt = "Oi Claudinho, cria uma moldura 360 pra mim em 720x1280 com o meio transparente: " + ($("fTitle").value || "") + " - " + ($("aiPrompt").value || "tema a combinar");
+        if (navigator.clipboard) navigator.clipboard.writeText(txt);
+        aiSay("Copiei seu pedido. Cola ele no WhatsApp pro Claudinho que ele cria a arte pra você e te manda o PNG pronto.", "bot");
+        toast("Pedido copiado. Cole no WhatsApp pro Claudinho.");
       });
       $("btnExportFrame").addEventListener("click", function () {
         drawFrame();
