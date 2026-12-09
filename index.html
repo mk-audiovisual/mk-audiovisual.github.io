@@ -209,6 +209,10 @@
       .checklist { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 6px; }
       .checklist li { display: flex; gap: 9px; align-items: baseline; }
       .checklist li::before { content: "▢"; color: var(--gold-strong); font-weight: 800; }
+      .checklist.interactive li::before { content: ""; }
+      .checklist.interactive label { display: flex; gap: 9px; align-items: baseline; cursor: pointer; }
+      .checklist.interactive input[type="checkbox"] { width: 18px; height: 18px; accent-color: var(--gold-strong); flex: none; transform: translateY(3px); }
+      .checklist.interactive input[type="checkbox"]:checked + span { text-decoration: line-through; opacity: .65; }
 
       table.fin { width: 100%; border-collapse: collapse; }
       table.fin th, table.fin td { text-align: left; padding: .55rem .4rem; border-bottom: 1px solid var(--line); font-size: .94rem; }
@@ -517,13 +521,17 @@
             <div><label for="evHoraFim">Horário de término</label><input type="time" id="evHoraFim" /></div>
           </div>
           <div class="row">
-            <div><label for="evLocal">Local do evento</label><input id="evLocal" placeholder="Salão, endereço…" /></div>
+            <div><label for="evLocal">Local do evento</label><input id="evLocal" placeholder="Rua, número, bairro, cidade…" /></div>
             <div><label for="evTipo">Tipo de festa</label>
               <select id="evTipo">
                 <option>Aniversário</option><option>Casamento</option><option>15 anos</option>
                 <option>Formatura</option><option>Corporativo</option><option>Outro</option>
               </select>
             </div>
+          </div>
+          <div class="row">
+            <div><label for="evContatoNome">Quem recebe a equipe no local (nome)</label><input id="evContatoNome" placeholder="Nome de quem recebe a equipe para a montagem" /></div>
+            <div><label for="evContatoTel">Telefone de quem recebe no local</label><input id="evContatoTel" inputmode="tel" placeholder="Ex.: 11999998888" /></div>
           </div>
           <div>
             <label>Serviços contratados</label>
@@ -1117,6 +1125,17 @@
           <p class="meta" style="margin:0">“Baixar backup” salva agora o arquivo <strong>mk-audiovisual-backup.json</strong> com os dados atuais. Guarde esse arquivo na pasta <strong>MK Audiovisual — Backup</strong> do Drive (pelo app/site do Drive) para poder restaurar depois, neste ou em outro aparelho.</p>
 
           <div class="restore-opt">
+            <h4>Backup semanal automático</h4>
+            <p class="meta">Toda vez que o sistema sincroniza com o Drive, ele também gera um backup de tudo e guarda na pasta <strong>MK Audiovisual — Backup / Backup semanal</strong>. Ao abrir o aplicativo, se já passou mais de <strong>7 dias</strong> do último backup semanal, ele faz sozinho (com o Drive conectado). Fica só o backup da semana atual — o anterior é substituído.</p>
+            <div class="line"><span class="k">Último backup semanal automático</span><span class="v" id="weeklyBackupLast">Nunca</span></div>
+            <div class="line"><span class="k">Arquivo do backup semanal</span><span class="v" id="weeklyBackupName">—</span></div>
+            <div class="btnrow mt">
+              <button class="btn primary" id="btnWeeklyBackup" type="button">Fazer backup semanal agora</button>
+            </div>
+            <p id="weeklyBackupMsg" class="meta" style="margin:0"></p>
+          </div>
+
+          <div class="restore-opt">
             <h4>Opção 1 — Restaurar um backup guardado no Drive (manual)</h4>
             <p class="meta">Pasta <strong>MK Audiovisual — Backup</strong> · arquivo <strong>mk-audiovisual-backup.json</strong></p>
             <ol class="steps">
@@ -1190,7 +1209,7 @@
           </details>
           <details class="setup-box">
             <summary>Backup e restauração</summary>
-            <p style="margin:.6rem 0 0">Além do arquivo central da equipe, cada aparelho pode baixar uma cópia de segurança própria, o <strong>mk-audiovisual-backup.json</strong>, na seção “Restaurar backup” aqui nas Configurações. Guarde esse arquivo na pasta <strong>MK Audiovisual — Backup</strong> do Drive da MK. Para restaurar, escolha o arquivo de backup: o sistema mostra a data do backup e pede confirmação antes de substituir os dados atuais do aparelho. Restaurar é diferente de mesclar: a restauração <strong>substitui</strong> tudo o que está no aparelho pelos dados do backup.</p>
+            <p style="margin:.6rem 0 0">Além do arquivo central da equipe, cada aparelho pode baixar uma cópia de segurança própria, o <strong>mk-audiovisual-backup.json</strong>, na seção “Restaurar backup” aqui nas Configurações. Guarde esse arquivo na pasta <strong>MK Audiovisual — Backup</strong> do Drive da MK. Para restaurar, escolha o arquivo de backup: o sistema mostra a data do backup e pede confirmação antes de substituir os dados atuais do aparelho. Restaurar é diferente de mesclar: a restauração <strong>substitui</strong> tudo o que está no aparelho pelos dados do backup. Além disso, o sistema faz sozinho um <strong>backup semanal automático</strong>: a cada sincronização com o Drive (e ao abrir o aplicativo, se já passou mais de 7 dias do último), ele gera um backup de tudo e guarda na pasta <strong>MK Audiovisual — Backup / Backup semanal</strong>, substituindo o backup da semana anterior — a data do último backup semanal aparece na seção “Restaurar backup”, aqui nas Configurações.</p>
           </details>
         </div>
 
@@ -1269,7 +1288,7 @@
       var state = {
         events: [], archivedEvents: [], finances: [], contracts: [], receipts: [], divisions: [], lastSync: null, dirty: false, signed: {}, config: defaultConfig(),
         deleted: { events: [], divisions: [], archived: [] },
-        central: { version: 0, updatedAt: null, updatedBy: "", lastPullAt: null, lastPushAt: null, remoteModifiedAt: null, lastAutoAt: null, lastAutoOk: false, lastDriveAt: null, lastDriveOk: false },
+        central: { version: 0, updatedAt: null, updatedBy: "", lastPullAt: null, lastPushAt: null, remoteModifiedAt: null, lastAutoAt: null, lastAutoOk: false, lastDriveAt: null, lastDriveOk: false, lastWeeklyBackupAt: null, lastWeeklyBackupName: null, lastWeeklyBackupFileId: null },
         meta: { updatedAt: null, updatedBy: "" }
       };
       /* Estado da sincronização automática (só da sessão, exceto a hora da
@@ -1387,7 +1406,7 @@
           var snap = centralSnapshot();
           snap._localDirty = !!state.dirty;
           snap._localLastSync = state.lastSync || null;
-          snap._localCentral = { lastPullAt: state.central.lastPullAt || null, lastPushAt: state.central.lastPushAt || null, lastAutoAt: state.central.lastAutoAt || null, lastAutoOk: !!state.central.lastAutoOk, lastDriveAt: state.central.lastDriveAt || null, lastDriveOk: !!state.central.lastDriveOk };
+          snap._localCentral = { lastPullAt: state.central.lastPullAt || null, lastPushAt: state.central.lastPushAt || null, lastAutoAt: state.central.lastAutoAt || null, lastAutoOk: !!state.central.lastAutoOk, lastDriveAt: state.central.lastDriveAt || null, lastDriveOk: !!state.central.lastDriveOk, lastWeeklyBackupAt: state.central.lastWeeklyBackupAt || null, lastWeeklyBackupName: state.central.lastWeeklyBackupName || null, lastWeeklyBackupFileId: state.central.lastWeeklyBackupFileId || null };
           localStorage.setItem(STORAGE_KEY, JSON.stringify(snap));
         } catch (e) { /* armazenamento indisponível neste navegador: o app segue na sessão */ }
       }
@@ -1433,6 +1452,9 @@
             state.central.lastAutoOk = !!stored._localCentral.lastAutoOk;
             state.central.lastDriveAt = stored._localCentral.lastDriveAt || state.central.lastDriveAt;
             state.central.lastDriveOk = !!stored._localCentral.lastDriveOk;
+            state.central.lastWeeklyBackupAt = stored._localCentral.lastWeeklyBackupAt || state.central.lastWeeklyBackupAt;
+            state.central.lastWeeklyBackupName = stored._localCentral.lastWeeklyBackupName || state.central.lastWeeklyBackupName;
+            state.central.lastWeeklyBackupFileId = stored._localCentral.lastWeeklyBackupFileId || state.central.lastWeeklyBackupFileId;
             autoSyncState.lastOk = state.central.lastAutoOk;
           }
         }
@@ -1487,6 +1509,29 @@
         var wrap = $("ev360Wrap");
         if (wrap) wrap.hidden = !selectedServices["Plataforma 360"];
       }
+      function mapsLink(ev) {
+        if (!ev || !ev.place) return "";
+        return "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(ev.place);
+      }
+      function wazeLink(ev) {
+        if (!ev || !ev.place) return "";
+        return "https://waze.com/ul?q=" + encodeURIComponent(ev.place);
+      }
+      function checklistState(ev) {
+        if (!ev.checklist) ev.checklist = {};
+        return ev.checklist;
+      }
+      function checklistDoneCount(ev) {
+        var items = checklistFor(ev.services, ev);
+        var st = checklistState(ev);
+        return items.filter(function (i) { return !!st[i]; }).length;
+      }
+      /* Link que abre o sistema direto no checklist deste evento:
+         quem recebe no WhatsApp toca e cai na Agenda, no evento certo. */
+      function checklistLink(ev) {
+        var base = location.href.split("?")[0].split("#")[0];
+        return base + "?evento=" + encodeURIComponent(ev.id);
+      }
       function checklistFor(services, ev) {
         var items = [];
         (services || []).forEach(function (s) {
@@ -1508,17 +1553,24 @@
         var html = '<div class="card event-item"><div class="top"><h3>' + esc(ev.client) + "</h3>" + status + "</div>" +
           '<p class="meta" style="margin:0">📅 ' + fmtDate(ev.date) + (ev.time ? " às " + esc(ev.time) : "") + (ev.endTime ? "–" + esc(ev.endTime) : "") + " · " + when +
           (ev.place ? "<br>📍 " + esc(ev.place) : "") +
+          (ev.contactName ? "<br>👤 Recebe a equipe no local: <strong>" + esc(ev.contactName) + "</strong>" + (ev.contactPhone ? " — " + esc(ev.contactPhone) : "") : "") +
           (ev.partyType ? "<br>🎉 " + esc(ev.partyType) : "") +
           (ev.services && ev.services.length ? "<br>Serviços: " + esc(servicesText(ev)) : "") +
           (ev360Hours(ev) ? "<br>⏱ Plataforma 360: <strong>" + esc(fmtHours(ev360Hours(ev))) + " de evento</strong>" : "") +
           "<br>Valor: <strong>" + money(ev.value) + "</strong>" + (ev.deposit ? " · Sinal: <strong>" + money(ev.deposit) + "</strong> (" + esc(ev.depositMethod || "Pix") + ") · Saldo: <strong>" + money((Number(ev.value)||0) - (Number(ev.deposit)||0)) + "</strong>" : "") + "</p>";
         if (items.length) {
-          html += '<div><strong style="font-size:.9rem">Checklist de equipamentos</strong><ul class="checklist">' +
-            items.map(function (i) { return "<li>" + esc(i) + "</li>"; }).join("") + "</ul></div>";
+          var st = checklistState(ev);
+          var done = items.filter(function (i) { return !!st[i]; }).length;
+          html += '<div><strong style="font-size:.9rem">Checklist de equipamentos</strong> <span class="meta" data-check-count="' + ev.id + '">(' + done + " de " + items.length + ' conferidos)</span><ul class="checklist interactive">' +
+            items.map(function (i) { return '<li><label><input type="checkbox" data-check-item="' + esc(i) + '" data-check-event="' + ev.id + '"' + (st[i] ? " checked" : "") + "><span>" + esc(i) + "</span></label></li>"; }).join("") + "</ul></div>";
+        }
+        if (ev.place) {
+          html += '<div class="btnrow"><a class="btn small" target="_blank" rel="noopener" href="' + esc(mapsLink(ev)) + '">Abrir no Google Maps</a>' +
+            '<a class="btn small" target="_blank" rel="noopener" href="' + esc(wazeLink(ev)) + '">Abrir no Waze</a></div>';
         }
         if (showActions) {
           var text = teamMessage(ev);
-          html += '<div class="btnrow"><a class="btn green small" target="_blank" rel="noopener" href="https://wa.me/?text=' +
+          html += '<div class="btnrow"><a class="btn green small" target="_blank" rel="noopener" data-check-wa="' + ev.id + '" href="https://wa.me/?text=' +
             encodeURIComponent(text) + '">Resumo pra equipe no WhatsApp</a>' +
             '<button class="btn small" type="button" data-contract="' + ev.id + '">Gerar contrato</button>' +
             '<button class="btn small danger" type="button" data-del="' + ev.id + '">Excluir</button></div>';
@@ -1532,12 +1584,17 @@
           "Cliente: " + ev.client,
           "Data: " + fmtDate(ev.date) + (ev.time ? " às " + ev.time : "") + (ev.endTime ? "–" + ev.endTime : ""),
           ev.place ? "Local: " + ev.place : null,
+          ev.place ? "Abrir no Google Maps: " + mapsLink(ev) : null,
+          ev.place ? "Abrir no Waze: " + wazeLink(ev) : null,
+          ev.contactName ? "Quem recebe a equipe no local: " + ev.contactName + (ev.contactPhone ? " — " + ev.contactPhone : "") : null,
           ev.partyType ? "Festa: " + ev.partyType : null,
           ev.services && ev.services.length ? "Serviços: " + servicesText(ev) : null,
           ev360Hours(ev) ? "Plataforma 360: " + fmtHours(ev360Hours(ev)) + " de evento" : null,
           "",
           "*Checklist de equipamentos:*",
-          items.length ? items.map(function (i) { return "☐ " + i; }).join("\n") : "—"
+          items.length ? items.map(function (i) { return (checklistState(ev)[i] ? "☑ " : "☐ ") + i; }).join("\n") : "—",
+          "",
+          "Marcar o checklist deste evento: " + checklistLink(ev)
         ].filter(function (x) { return x !== null; });
         return lines.join("\n");
       }
@@ -1995,6 +2052,9 @@
           deposit: $("evSinal") ? Number($("evSinal").value) || 0 : 0,
           depositMethod: $("evSinalForma") ? $("evSinalForma").value : "Pix",
           place: $("evLocal").value.trim(),
+          contactName: $("evContatoNome") ? $("evContatoNome").value.trim() : "",
+          contactPhone: $("evContatoTel") ? $("evContatoTel").value.trim() : "",
+          checklist: {},
           partyType: $("evTipo").value,
           services: services,
           hours360: services.indexOf("Plataforma 360") >= 0 ? (Number($("ev360Horas") ? $("ev360Horas").value : 0) || 0) : 0,
@@ -3591,6 +3651,7 @@
         var autoInfo = (typeof autoStatusInfo === "function") ? autoStatusInfo() : { code: "ok", label: "Automático pelo Google Drive", home: "", badge: "Automático: em dia" };
         if ($("driveStatus")) $("driveStatus").textContent = state.dirty ? "Automático pelo Drive · há alterações suas para enviar" : "Automático pelo Google Drive · em dia";
         if (typeof renderDriveStatus === "function") renderDriveStatus();
+        if (typeof renderWeeklyBackup === "function") renderWeeklyBackup();
         if ($("syncAutoStatus")) $("syncAutoStatus").textContent = autoInfo.label;
         if ($("driveAutoStatus")) $("driveAutoStatus").textContent = autoInfo.label;
         var autoLastTxt = state.central && state.central.lastAutoAt ? new Date(state.central.lastAutoAt).toLocaleString("pt-BR") : "Nunca";
@@ -3824,6 +3885,7 @@
         toast("Backup baixado: " + backupName + ".");
       }
       if ($("btnDownloadBackup")) $("btnDownloadBackup").addEventListener("click", downloadBackupNow);
+      if ($("btnWeeklyBackup")) $("btnWeeklyBackup").addEventListener("click", function () { runWeeklyBackup("manual", true); });
       $("btnSyncNow").addEventListener("click", doSync);
       if ($("btnSyncTop")) $("btnSyncTop").addEventListener("click", function () {
         goTab("inicio");
@@ -4091,6 +4153,9 @@
       }
       function startAutoSync() {
         setTimeout(function () { autoSyncNow("inicio"); }, 1200);
+        /* Ao abrir o aplicativo, se já passou mais de 7 dias do último
+           backup semanal, faz o backup sozinho (com o Drive conectado). */
+        setTimeout(function () { maybeWeeklyBackup("abertura"); }, 8000);
         if (!autoSyncState.timer) {
           autoSyncState.timer = setInterval(function () { autoSyncNow("intervalo"); }, AUTO_SYNC_INTERVAL_MS);
         }
@@ -4287,6 +4352,136 @@
           return r.json().catch(function () { return {}; });
         });
       }
+      /* ================= Backup semanal automático =================
+         Toda vez que o sistema sincroniza com o Drive (gera/atualiza o
+         mk-audiovisual-dados.json), ele também gera um backup JSON de
+         tudo e guarda numa pasta separada, "Backup semanal", dentro da
+         pasta "MK Audiovisual — Backup". Fica só o backup da semana
+         atual: o arquivo é sempre o mesmo (o nome leva a data da
+         semana) e o anterior é substituído. Ao abrir o aplicativo, se
+         já passou mais de 7 dias do último backup semanal, ele faz
+         sozinho (com o Drive conectado). */
+      var WEEKLY_BACKUP_FOLDER_NAME = "Backup semanal";
+      var WEEKLY_BACKUP_PREFIX = "mk-audiovisual-backup-semanal-";
+      var WEEKLY_BACKUP_INTERVAL_MS = 7 * 24 * 60 * 60 * 1000;
+      var weeklyBackupState = { running: false, lastTryAt: 0 };
+      function weeklyBackupFileName(d) {
+        var dt = d || new Date();
+        function p(n) { return (n < 10 ? "0" : "") + n; }
+        return WEEKLY_BACKUP_PREFIX + dt.getFullYear() + "-" + p(dt.getMonth() + 1) + "-" + p(dt.getDate()) + ".json";
+      }
+      function weeklyBackupDue() {
+        if (!state.central.lastWeeklyBackupAt) return true;
+        return Date.now() - Date.parse(state.central.lastWeeklyBackupAt) > WEEKLY_BACKUP_INTERVAL_MS;
+      }
+      function renderWeeklyBackup() {
+        var last = $("weeklyBackupLast"), name = $("weeklyBackupName");
+        if (last) last.textContent = state.central.lastWeeklyBackupAt ? new Date(state.central.lastWeeklyBackupAt).toLocaleString("pt-BR") : "Nunca";
+        if (name) name.textContent = state.central.lastWeeklyBackupName || "—";
+      }
+      /* Acha uma subpasta dentro de outra pasta no Drive; cria se não existir. */
+      function driveFindOrCreateSubfolder(parentId, name) {
+        var q = "name = '" + name.replace(/'/g, "\\'") + "' and '" + parentId + "' in parents and mimeType = 'application/vnd.google-apps.folder' and trashed = false";
+        return driveFetch("files?q=" + encodeURIComponent(q) + "&fields=" + encodeURIComponent("files(id,name)") + "&spaces=drive")
+          .then(function (r) { if (!r.ok) throw driveApiError(r.status); return r.json(); })
+          .then(function (data) {
+            if (data.files && data.files.length) return data.files[0].id;
+            return driveFetch("files?fields=id", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ name: name, mimeType: "application/vnd.google-apps.folder", parents: [parentId] })
+            }).then(function (r) { if (!r.ok) throw driveApiError(r.status); return r.json(); })
+              .then(function (f) { return f.id; });
+          });
+      }
+      /* Envia (ou atualiza) o arquivo do backup semanal na pasta
+         "Backup semanal": se já existe um arquivo de backup semanal
+         deste aparelho, atualiza o conteúdo dele e renomeia para a
+         data da semana atual — o backup anterior é substituído. */
+      function driveUploadWeeklyBackup(folderId) {
+        var fileName = weeklyBackupFileName();
+        var body = backupJSON();
+        var fileId = (state.central.lastWeeklyBackupFileId || "").trim();
+        function create() {
+          var boundary = "mkweekly" + Date.now().toString(36);
+          var meta = JSON.stringify({ name: fileName, parents: [folderId], mimeType: "application/json" });
+          var multipart = "--" + boundary + "\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n" + meta +
+            "\r\n--" + boundary + "\r\nContent-Type: application/json\r\n\r\n" + body + "\r\n--" + boundary + "--";
+          return driveEnsureToken(false).then(function (token) {
+            return fetch("https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id", {
+              method: "POST",
+              headers: { Authorization: "Bearer " + token, "Content-Type": "multipart/related; boundary=" + boundary },
+              body: multipart
+            });
+          }).then(function (r) { if (!r.ok) throw driveApiError(r.status, "Não foi possível criar o backup semanal no Drive."); return r.json(); });
+        }
+        function updateExisting() {
+          return driveEnsureToken(false).then(function (token) {
+            return fetch("https://www.googleapis.com/upload/drive/v3/files/" + encodeURIComponent(fileId) + "?uploadType=media", {
+              method: "PATCH",
+              headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" },
+              body: body
+            });
+          }).then(function (r) {
+            if (r.status === 404) { state.central.lastWeeklyBackupFileId = ""; return create().then(function (f) { return { id: f.id, created: true }; }); }
+            if (!r.ok) throw driveApiError(r.status, "Não foi possível atualizar o backup semanal no Drive.");
+            return r.json().catch(function () { return {}; }).then(function () { return { id: fileId, created: false }; });
+          }).then(function (res) {
+            if (res.created) return res;
+            /* Renomeia o arquivo para a data da semana atual. */
+            return driveFetch("files/" + encodeURIComponent(fileId), {
+              method: "PATCH",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ name: fileName })
+            }).then(function (r) { if (!r.ok) throw driveApiError(r.status); return r.json().catch(function () { return {}; }); })
+              .then(function () { return res; });
+          });
+        }
+        var p = fileId ? updateExisting() : create();
+        return p.then(function (f) {
+          state.central.lastWeeklyBackupAt = new Date().toISOString();
+          state.central.lastWeeklyBackupName = fileName;
+          if (f && f.id) state.central.lastWeeklyBackupFileId = f.id;
+          if (typeof persistState === "function") persistState();
+          renderWeeklyBackup();
+          return true;
+        });
+      }
+      /* Faz o backup semanal (se estiver na hora). Devolve true quando
+         o backup foi gerado e enviado; false quando não era preciso ou
+         não deu para fazer agora (sem Drive, offline ou sem autorização
+         — nesse caso ele tenta de novo na próxima sincronização). */
+      function runWeeklyBackup(reason, force) {
+        if (weeklyBackupState.running) return Promise.resolve(false);
+        if (!force && !weeklyBackupDue()) return Promise.resolve(false);
+        if (!driveConnected() || !navigator.onLine) return Promise.resolve(false);
+        if (!force && weeklyBackupState.lastTryAt && Date.now() - weeklyBackupState.lastTryAt < 3600000) return Promise.resolve(false);
+        weeklyBackupState.running = true;
+        weeklyBackupState.lastTryAt = Date.now();
+        var msg = $("weeklyBackupMsg");
+        return driveEnsureToken(false)
+          .then(function () { return driveFindFolder(); })
+          .then(function (folderId) { return driveFindOrCreateSubfolder(folderId, WEEKLY_BACKUP_FOLDER_NAME); })
+          .then(function (weeklyFolderId) { return driveUploadWeeklyBackup(weeklyFolderId); })
+          .then(function () {
+            weeklyBackupState.running = false;
+            if (msg) msg.textContent = "Backup semanal feito agora: " + (state.central.lastWeeklyBackupName || "") + " guardado na pasta “" + CENTRAL_FOLDER_NAME + " / " + WEEKLY_BACKUP_FOLDER_NAME + "” do Drive.";
+            if (reason === "manual") toast("Backup semanal feito: " + (state.central.lastWeeklyBackupName || "") + " guardado na pasta “Backup semanal” do Drive.");
+            return true;
+          })
+          .catch(function (err) {
+            weeklyBackupState.running = false;
+            if (reason === "manual") toast((err && err.message) || "Não foi possível fazer o backup semanal agora.");
+            return false;
+          });
+      }
+      /* Chamado depois de cada sincronização com o Drive: se já passou
+         mais de 7 dias do último backup semanal, gera o backup da
+         semana junto com a sincronização. */
+      function maybeWeeklyBackup(reason) {
+        if (!weeklyBackupDue()) return;
+        runWeeklyBackup(reason || "sincronizacao");
+      }
       /* Sincronização completa nos dois sentidos pela conexão direta:
          1) baixa o arquivo central do Drive e mescla (sem duplicar);
          2) se este aparelho tiver novidades (ou o arquivo ainda não existir
@@ -4350,6 +4545,9 @@
             renderSync();
             if (typeof persistState === "function") persistState();
             if (reason === "manual") toast("Sincronizado com o Google Drive da MK: arquivo central atualizado na pasta “" + CENTRAL_FOLDER_NAME + "” e novidades da equipe mescladas.");
+            /* Junto com a sincronização, gera o backup semanal se já passou
+               mais de 7 dias do último. */
+            maybeWeeklyBackup("sincronizacao");
             return true;
           })
           .catch(function (err) {
@@ -4543,12 +4741,51 @@
         toast("Você está offline. Tudo continua funcionando e fica neste aparelho.");
       });
 
+      /* ================= Checklist interativo da equipe =================
+         Marcar um item salva no evento (viaja no backup/Drive) e atualiza o
+         texto do WhatsApp do mesmo cartão, sem recarregar a tela. */
+      document.addEventListener("change", function (e) {
+        var t = e.target;
+        if (!t || !t.matches || !t.matches("[data-check-item]")) return;
+        var ev = findEventAnywhere(t.getAttribute("data-check-event"));
+        if (!ev) return;
+        checklistState(ev)[t.getAttribute("data-check-item")] = !!t.checked;
+        markDirty();
+        if (typeof persistState === "function") persistState();
+        var card = t.closest ? t.closest(".event-item") : null;
+        if (card) {
+          var cnt = card.querySelector("[data-check-count]");
+          if (cnt) cnt.textContent = "(" + checklistDoneCount(ev) + " de " + checklistFor(ev.services, ev).length + " conferidos)";
+          var wa = card.querySelector("[data-check-wa]");
+          if (wa) wa.href = "https://wa.me/?text=" + encodeURIComponent(teamMessage(ev));
+        }
+      });
+      /* Link do WhatsApp (?evento=ID): abre o sistema direto no checklist
+         do evento, para a equipe marcar o que já conferiu. */
+      function openEventFromLink() {
+        try {
+          var m = location.search.match(/[?&]evento=([^&#]+)/);
+          if (!m) return;
+          var ev = findEventAnywhere(decodeURIComponent(m[1]));
+          if (!ev) return;
+          calSelectedISO = ev.date;
+          calFocusId = ev.id;
+          if (calCursor) { var p = String(ev.date).split("-"); calCursor = { y: Number(p[0]), m: Number(p[1]) - 1 }; }
+          goTab("agenda");
+          renderCalendar();
+          renderCalDayDetail();
+          var box = $("calDayDetail");
+          if (box && box.scrollIntoView) box.scrollIntoView({ block: "start", behavior: "smooth" });
+        } catch (e) { /* link inválido: abre o sistema normalmente */ }
+      }
+
       /* ================= Início ================= */
       preloadMkSig();
       restoreLocalState();
       setupPWA();
       renderConfig();
       renderAll();
+      openEventFromLink();
       drawFrame();
       renderReceiptPreview();
       updateInstallUI();
