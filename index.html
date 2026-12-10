@@ -47,6 +47,8 @@
         --red-soft: #fbe3e4;
         --green: #1c7a3d;
         --green-soft: #dff2e4;
+        --green-ink: #ffffff;
+        --card2: #f7f7f4;
         --blue: #1d4ed8;
         --shadow: 0 1px 2px rgba(20,20,25,.06), 0 8px 24px rgba(20,20,25,.06);
         --radius: 14px;
@@ -69,6 +71,8 @@
           --red-soft: #3d1d20;
           --green: #4ade80;
           --green-soft: #173324;
+          --green-ink: #062b16;
+          --card2: #20212b;
           --blue: #7aa5ff;
           --shadow: 0 1px 2px rgba(0,0,0,.4), 0 8px 24px rgba(0,0,0,.35);
         }
@@ -87,6 +91,8 @@
         --red-soft: #3d1d20;
         --green: #4ade80;
         --green-soft: #173324;
+        --green-ink: #062b16;
+        --card2: #20212b;
         --blue: #7aa5ff;
         --shadow: 0 1px 2px rgba(0,0,0,.4), 0 8px 24px rgba(0,0,0,.35);
       }
@@ -112,6 +118,7 @@
       input:focus, select:focus, textarea:focus, button:focus-visible {
         outline: 2px solid var(--gold); outline-offset: 1px;
       }
+      input::placeholder, textarea::placeholder { color: var(--ink-soft); opacity: 1; }
       label { display: block; font-weight: 700; font-size: .86rem; margin-bottom: .3rem; }
       .wrap { max-width: 1080px; margin: 0 auto; padding: 0 16px 64px; }
 
@@ -176,7 +183,7 @@
       .btn.primary { background: var(--gold); border-color: var(--gold); color: #171205; }
       @media (prefers-color-scheme: dark) { .btn.primary { color: #171205; } }
       .btn.dark { background: var(--ink); color: var(--bg); border-color: var(--ink); }
-      .btn.green { background: var(--green); border-color: var(--green); color: #fff; }
+      .btn.green { background: var(--green); border-color: var(--green); color: var(--green-ink); }
       .btn.danger { color: var(--red); border-color: var(--red); background: transparent; }
       .btn.small { min-height: 2.25rem; padding: .35rem .75rem; font-size: .86rem; }
       .btnrow { display: flex; gap: 10px; flex-wrap: wrap; }
@@ -358,7 +365,7 @@
         background: var(--gold); color: #171205; font-size: .72rem; font-weight: 800;
         display: inline-flex; align-items: center; justify-content: center; padding: 0 5px;
       }
-      .cal-day.has-locked .cal-count { background: var(--green); color: #fff; }
+      .cal-day.has-locked .cal-count { background: var(--green); color: var(--green-ink); }
       .cal-ev-choice {
         display: flex; justify-content: space-between; gap: 10px; align-items: center; width: 100%;
         text-align: left; background: var(--surface-2); border: 1px solid var(--line);
@@ -1086,7 +1093,7 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
         <div class="card stack">
           <h3>Chat da moldura — fale o que você quer</h3>
           <div id="aiChat" style="display:flex;flex-direction:column;gap:8px;max-height:260px;overflow:auto;border:1px solid var(--line);border-radius:12px;padding:12px;background:var(--card2)">
-            <div style="background:#101116;color:#fff;border-radius:12px;padding:10px 12px;max-width:92%">Oi! Eu sou a ajudante da moldura. Me fala o tema, de quem é a festa e as cores, que eu crio a moldura em 720x1280 com o meio transparente. Exemplo: "moldura do Homem-Aranha pro aniversário do Pedro, 10 anos, vermelho e azul".</div>
+            <div style="background:#101116;color:#fff;border:1px solid #2c2d36;border-radius:12px;padding:10px 12px;max-width:92%">Oi! Eu sou a ajudante da moldura. Me fala o tema, de quem é a festa e as cores, que eu crio a moldura em 720x1280 com o meio transparente. Exemplo: "moldura do Homem-Aranha pro aniversário do Pedro, 10 anos, vermelho e azul".</div>
           </div>
           <div class="row">
             <div><input id="aiPrompt" placeholder="Ex.: moldura do Homem-Aranha para o aniversário do Pedro, 10 anos, vermelho e azul" /></div>
@@ -3905,7 +3912,7 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
       function aiSay(text, who) {
         var chat = $("aiChat"); if (!chat) return;
         var d = document.createElement("div");
-        d.style.cssText = who === "user" ? "background:#e8f0fe;color:#111;border-radius:12px;padding:10px 12px;max-width:92%;align-self:flex-end" : "background:#101116;color:#fff;border-radius:12px;padding:10px 12px;max-width:92%";
+        d.style.cssText = who === "user" ? "background:#e8f0fe;color:#111;border-radius:12px;padding:10px 12px;max-width:92%;align-self:flex-end" : "background:#101116;color:#fff;border:1px solid #2c2d36;border-radius:12px;padding:10px 12px;max-width:92%";
         d.textContent = text; chat.appendChild(d); chat.scrollTop = chat.scrollHeight;
       }
       var COLORS_PT = { vermelho: "#b3232a", vermelha: "#b3232a", azul: "#1d3fae", rosa: "#d6336c", verde: "#1c7a3d", preto: "#101116", preta: "#101116", dourado: "#c9a24b", dourada: "#c9a24b", roxo: "#7a2ea0", roxa: "#7a2ea0", laranja: "#e8590c", amarelo: "#f0b429", amarela: "#f0b429", branco: "#f3e9e4", branca: "#f3e9e4", lilás: "#9775fa", lilas: "#9775fa", cinza: "#868e96" };
