@@ -1420,6 +1420,15 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
           </div>
         </div>
 
+        <div class="card mt stack" id="mkSupabaseCard">
+          <h3>Sincronização com o banco de dados (Supabase)</h3>
+          <p style="margin:0">Os dados da MK também são copiados para o banco de dados da Central (Supabase) e baixados de lá quando outro aparelho envia novidades — a agenda fica igual para todo mundo, sem depender do Google Drive. Sem internet, tudo continua salvo neste aparelho e é enviado quando a conexão voltar.</p>
+          <div class="btnrow">
+            <button class="btn primary" id="btnMkSyncNow" type="button">Sincronizar agora</button>
+            <span id="mkSyncStatus" style="font-weight:700">Ainda não sincronizado — salvo no aparelho.</span>
+          </div>
+          <p class="meta" style="margin:0">A sincronização com o Google Drive continua ligada como reserva. Um aparelho em branco nunca apaga o banco de dados: ele baixa os dados de lá.</p>
+        </div>
         <div class="card mt stack restore-card" id="restoreBackupCard">
           <h3 class="restore-title">Restaurar backup</h3>
           <p style="margin:0">Use esta seção para trazer de volta todos os dados da MK — <strong>eventos, eventos arquivados, contratos, financeiro, recibos, configurações e dados da empresa</strong> — a partir de um backup salvo. Antes de restaurar, o sistema mostra a <strong>data do backup</strong> e pede a sua confirmação.</p>
@@ -4421,7 +4430,7 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
       }
       function centralSnapshot(versionOverride) {
         return {
-          app: "mk-audiovisual", kind: "mk-audiovisual-central", version: 2,
+          app: "mk-audiovisual", kind: "mk-audiovisual-central", version: 3,
           centralVersion: Number(versionOverride != null ? versionOverride : (state.central.version || 0)),
           exportedAt: new Date().toISOString(), updatedAt: state.meta.updatedAt || new Date().toISOString(), updatedBy: syncUserName(),
           company: company(), config: cfg(),
@@ -4523,7 +4532,7 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
         });
         var remoteIsNewer = (Date.parse(remote.exportedAt) || 0) >= (Date.parse(local.exportedAt) || 0);
         var merged = {
-          app: "mk-audiovisual", kind: "mk-audiovisual-central", version: 2,
+          app: "mk-audiovisual", kind: "mk-audiovisual-central", version: 3,
           centralVersion: Math.max(local.centralVersion || 0, remote.centralVersion || 0),
           exportedAt: new Date().toISOString(), updatedAt: remoteIsNewer ? remote.updatedAt : local.updatedAt,
           updatedBy: remoteIsNewer ? remote.updatedBy : local.updatedBy,
@@ -5534,6 +5543,626 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
       updateInstallUI();
       startAutoSync();
     </script>
+<script>
+/* ==========================================================================
+   SINCRONIZAÇÃO COM O SUPABASE (banco de dados da Central)
+   --------------------------------------------------------------------------
+   Migração da MK para o Supabase (2026-12-10). Modelo: o módulo de
+   sincronização do Controle de Período de Experiência (v14), com as mesmas
+   peças — fila de saída (outbox) em localStorage, mapa de sincronização
+   (meta) com hash por linha, flush (upsert/DELETE) + pull (mescla por
+   updated_at, última escrita vence) — adaptado para as coleções da MK.
+
+   PROTEÇÃO CONTRA APARELHO EM BRANCO (localVazio): se a lista local de uma
+   coleção estiver vazia mas o mapa de sincronização do aparelho tiver
+   chaves, o aplicativo NÃO enfileira deletes — descarta só o registro
+   antigo e deixa o próximo pull baixar do banco de novo. Foi um bug real no
+   Controle de Experiência (um aparelho em branco apagou o banco duas vezes);
+   aqui a proteção já nasce junto. Para eventos, divisões e arquivados as
+   lápides (mk_deleted) cobrem o caso: o apagamento propaga pela lápide
+   mesmo quando o DELETE da linha é bloqueado pela proteção.
+
+   A sincronização NUNCA pode quebrar o aplicativo: todo este bloco roda
+   dentro de um try/catch, cada requisição tem timeout curto (8s) e falha
+   só adia a próxima tentativa. Sem internet, os dados continuam salvos
+   neste aparelho e são enviados quando a conexão voltar.
+
+   O Google Drive continua ligado como reserva (não foi removido). A
+   sincronização com o Supabase roda em paralelo e não depende dele.
+
+   Gancho: o aplicativo grava o estado local em persistState() — e toda
+   mudança de dados passa por lá (markDirty -> renderSync -> persistState).
+   Este módulo embrulha persistState() para rodar onLocalChange() depois
+   de cada gravação. Restaurar um backup antigo continua sendo uma ação
+   explícita do usuário: ela substitui o estado local e o onLocalChange
+   reenvia as linhas restauradas com updated_at novo, então elas vencem
+   linhas mais novas no banco nos outros aparelhos. Avisar a equipe antes
+   de restaurar backup antigo.
+   ========================================================================== */
+(function () {
+  try {
+    if (typeof state === "undefined" || typeof persistState !== "function" ||
+        typeof renderAll !== "function") return;
+
+    var SB_URL = "https://pxgseazqbdsiqinrosio.supabase.co";
+    /* mesma chave pública anon já usada pela trava de login e pelo
+       rastreador de uso deste aplicativo (chave pública por desenho) */
+    var SB_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InB4Z3NlYXpxYmRzaXFpbnJvc2lvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY5MTMwNzksImV4cCI6MjExMjQ4OTA3OX0.D00byY4-gl_cq_DErYjOj2E335kQTkjDSz4e8VXgTPo";
+    var META_KEY = "mk-sb-meta-v1";
+    var OUTBOX_KEY = "mk-sb-outbox-v1";
+    var PULL_LIMIT = 1000;
+    var NET_TIMEOUT = 8000;
+    var syncState = { running: false, lastError: null };
+
+    /* ---------------- utilidades ---------------- */
+    function el(id) { return document.getElementById(id); }
+    function nowIso() { try { return new Date().toISOString(); } catch (e) { return ""; } }
+    function lsGet(k) { try { return JSON.parse(localStorage.getItem(k) || "null"); } catch (e) { return null; } }
+    function lsSet(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+    function rowHash(o) {
+      var s = JSON.stringify(o);
+      var h = 0;
+      for (var i = 0; i < s.length; i++) { h = ((h << 5) - h + s.charCodeAt(i)) | 0; }
+      return (h >>> 0).toString(36);
+    }
+    function numVal(v) { return (typeof v === "number") ? v : (Number(v) || 0); }
+    function idNum(v) { return (v != null && v !== "" && !isNaN(Number(v))) ? Number(v) : (v || ""); }
+    function strVal(v) { return (v === undefined || v === null) ? "" : String(v); }
+
+    /* chave única da linha no aparelho — igual ao recordKey do aplicativo:
+       o syncId, quando existe; senão "id-" + id; senão vazio (a linha é
+       ignorada pela sincronização até ganhar um syncId) */
+    function recKey(row) {
+      if (row.syncId) return String(row.syncId);
+      if (row.id != null && row.id !== "") return "id-" + row.id;
+      return "";
+    }
+    function keyOf(def, row) {
+      if (def.keyFn) return def.keyFn(row);
+      var v = row[def.keyField];
+      return (v === undefined || v === null) ? "" : String(v);
+    }
+    function isTombstoned(colecao, chave) {
+      var d = state.deleted || {};
+      var arr = d[colecao] || [];
+      return arr.indexOf(chave) >= 0;
+    }
+
+    /* ---------------- formato das linhas (aparelho <-> banco) ---------------- */
+    function eventToRow(e, u) {
+      return {
+        sync_id: e.syncId || (e.id != null && e.id !== "" ? "id-" + e.id : ""),
+        id: strVal(e.id),
+        client: e.client || "", phone: e.phone || "",
+        date: e.date || null, time: e.time || "", end_time: e.endTime || "",
+        value: numVal(e.value), deposit: numVal(e.deposit),
+        deposit_method: e.depositMethod || "",
+        place: e.place || "", contact_name: e.contactName || "", contact_phone: e.contactPhone || "",
+        checklist: (e.checklist && typeof e.checklist === "object") ? e.checklist : {},
+        party_type: e.partyType || "",
+        services: Array.isArray(e.services) ? e.services : [],
+        hours360: numVal(e.hours360),
+        obs: e.obs || "", status: e.status || "",
+        archived_at: e.archivedAt || null, archived_by: e.archivedBy || "",
+        keep_in_agenda: !!e.keepInAgenda,
+        created_at: e.createdAt || null, created_by: e.createdBy || "",
+        updated_at: u, updated_by: e.updatedBy || ""
+      };
+    }
+    function eventFromRow(r) {
+      return {
+        syncId: r.sync_id || "",
+        id: idNum(r.id),
+        client: r.client || "", phone: r.phone || "",
+        date: r.date || "", time: r.time || "", endTime: r.end_time || "",
+        value: numVal(r.value), deposit: numVal(r.deposit),
+        depositMethod: r.deposit_method || "",
+        place: r.place || "", contactName: r.contact_name || "", contactPhone: r.contact_phone || "",
+        checklist: (r.checklist && typeof r.checklist === "object") ? r.checklist : {},
+        partyType: r.party_type || "",
+        services: Array.isArray(r.services) ? r.services : [],
+        hours360: numVal(r.hours360),
+        obs: r.obs || "", status: r.status || "",
+        archivedAt: r.archived_at || "", archivedBy: r.archived_by || "",
+        keepInAgenda: !!r.keep_in_agenda,
+        createdAt: r.created_at || "", createdBy: r.created_by || "",
+        updatedAt: r.updated_at || "", updatedBy: r.updated_by || ""
+      };
+    }
+    function contractToRow(c, u) {
+      return {
+        sync_id: c.syncId || c.id || "",
+        id: c.id || "",
+        event_id: strVal(c.eventId),
+        client: c.client || "",
+        date: c.date || null,
+        value: numVal(c.value),
+        status: c.status || "",
+        label: c.label || "",
+        signed_at: c.signedAt || null,
+        created_at: c.createdAt || null, created_by: c.createdBy || "",
+        updated_at: u, updated_by: c.updatedBy || ""
+      };
+    }
+    function contractFromRow(r) {
+      return {
+        syncId: r.sync_id || "", id: r.id || "",
+        eventId: idNum(r.event_id),
+        client: r.client || "",
+        date: r.date || "",
+        value: numVal(r.value),
+        status: r.status || "",
+        label: r.label || "",
+        signedAt: r.signed_at || "",
+        createdAt: r.created_at || "", createdBy: r.created_by || "",
+        updatedAt: r.updated_at || "", updatedBy: r.updated_by || ""
+      };
+    }
+    function financeToRow(f, u) {
+      return {
+        sync_id: f.syncId || "",
+        event_id: strVal(f.eventId),
+        date: f.date || null,
+        description: f.desc || "",
+        type: f.type || "",
+        value: numVal(f.value),
+        category: f.category || "",
+        client_event: f.clientEvent || "",
+        created_at: f.createdAt || null, created_by: f.createdBy || "",
+        updated_at: u, updated_by: f.updatedBy || ""
+      };
+    }
+    function financeFromRow(r) {
+      return {
+        syncId: r.sync_id || "",
+        eventId: idNum(r.event_id),
+        date: r.date || "",
+        desc: r.description || "",
+        type: r.type || "",
+        value: numVal(r.value),
+        category: r.category || "",
+        clientEvent: r.client_event || "",
+        createdAt: r.created_at || "", createdBy: r.created_by || "",
+        updatedAt: r.updated_at || "", updatedBy: r.updated_by || ""
+      };
+    }
+    function receiptToRow(r, u) {
+      return {
+        sync_id: r.syncId || "",
+        numero: r.numero || "",
+        pagador: r.pagador || "",
+        valor: numVal(r.valor),
+        data: r.data || null,
+        forma: r.forma || "",
+        referente: r.referente || "",
+        created_at: r.createdAt || null, created_by: r.createdBy || "",
+        updated_at: u, updated_by: r.updatedBy || ""
+      };
+    }
+    function receiptFromRow(r) {
+      return {
+        syncId: r.sync_id || "",
+        numero: r.numero || "",
+        pagador: r.pagador || "",
+        valor: numVal(r.valor),
+        data: r.data || "",
+        forma: r.forma || "",
+        referente: r.referente || "",
+        createdAt: r.created_at || "", createdBy: r.created_by || "",
+        updatedAt: r.updated_at || "", updatedBy: r.updated_by || ""
+      };
+    }
+    function divisionToRow(d, u) {
+      return {
+        sync_id: d.syncId || d.id || "",
+        id: d.id || "",
+        nome: d.nome || "",
+        event_ids: Array.isArray(d.eventIds) ? d.eventIds : [],
+        eventos: Array.isArray(d.eventos) ? d.eventos : [],
+        total: numVal(d.total), combustivel: numVal(d.combustivel), caixinha: numVal(d.caixinha),
+        pct_micaele: numVal(d.pctMicaele), pct_mayara: numVal(d.pctMayara),
+        micaele: numVal(d.micaele), mayara: numVal(d.mayara),
+        claudinho: numVal(d.claudinho), mikael: numVal(d.mikael),
+        data: d.data || null,
+        created_at: d.createdAt || null, created_by: d.createdBy || "",
+        updated_at: u, updated_by: d.updatedBy || ""
+      };
+    }
+    function divisionFromRow(r) {
+      return {
+        syncId: r.sync_id || "", id: r.id || "",
+        nome: r.nome || "",
+        eventIds: Array.isArray(r.event_ids) ? r.event_ids : [],
+        eventos: Array.isArray(r.eventos) ? r.eventos : [],
+        total: numVal(r.total), combustivel: numVal(r.combustivel), caixinha: numVal(r.caixinha),
+        pctMicaele: numVal(r.pct_micaele), pctMayara: numVal(r.pct_mayara),
+        micaele: numVal(r.micaele), mayara: numVal(r.mayara),
+        claudinho: numVal(r.claudinho), mikael: numVal(r.mikael),
+        data: r.data || "",
+        createdAt: r.created_at || "", createdBy: r.created_by || "",
+        updatedAt: r.updated_at || "", updatedBy: r.updated_by || ""
+      };
+    }
+    function signedToRow(s, u) {
+      return {
+        event_id: s.eventId,
+        at: s.at || null,
+        sig: s.sig || "",
+        updated_by: s.updatedBy || "",
+        updated_at: u
+      };
+    }
+    function signedFromRow(r) {
+      return {
+        eventId: String(r.event_id),
+        at: r.at || "",
+        sig: r.sig || "",
+        updatedBy: r.updated_by || ""
+      };
+    }
+    function configList() {
+      var out = [];
+      var c = (typeof cfg === "function" ? cfg() : null) || {};
+      Object.keys(c).forEach(function (k) {
+        /* driveConnected é estado de autorização de CADA aparelho (o token
+           fica no aparelho); não entra na sincronização, senão um aparelho
+           que autorizou o Drive faria o outro achar que também autorizou */
+        if (k === "driveConnected") return;
+        out.push({ chave: k, valor: (c[k] === undefined ? null : c[k]) });
+      });
+      try {
+        var comp = (typeof company === "function" ? company() : null) || {};
+        out.push({ chave: "company", valor: comp });
+      } catch (e) {}
+      return out;
+    }
+    function deletedList() {
+      var out = [];
+      var d = state.deleted || { events: [], divisions: [], archived: [] };
+      [["events", d.events], ["divisions", d.divisions], ["archived", d.archived]].forEach(function (pair) {
+        (pair[1] || []).forEach(function (k) {
+          out.push({ id: pair[0] + ":" + String(k), colecao: pair[0], chave: String(k) });
+        });
+      });
+      return out;
+    }
+
+    /* ---------------- tabelas (a ordem do pull importa: mk_deleted por último,
+       para as lápides removerem os registros depois de aplicados) ---------------- */
+    var TABLES = [
+      { key: "events", table: "mk_events", keyCol: "sync_id", keyFn: recKey,
+        list: function () { return state.events || []; },
+        toRow: eventToRow, fromRow: eventFromRow },
+      { key: "archived", table: "mk_arquivados", keyCol: "sync_id", keyFn: recKey,
+        list: function () { return state.archivedEvents || []; },
+        toRow: eventToRow, fromRow: eventFromRow },
+      { key: "contracts", table: "mk_contracts", keyCol: "sync_id", keyFn: recKey,
+        list: function () { return state.contracts || []; },
+        toRow: contractToRow, fromRow: contractFromRow },
+      { key: "finances", table: "mk_finances", keyCol: "sync_id", keyFn: recKey,
+        list: function () { return state.finances || []; },
+        toRow: financeToRow, fromRow: financeFromRow },
+      { key: "receipts", table: "mk_receipts", keyCol: "sync_id", keyFn: recKey,
+        list: function () { return state.receipts || []; },
+        toRow: receiptToRow, fromRow: receiptFromRow },
+      { key: "divisions", table: "mk_divisions", keyCol: "sync_id", keyFn: recKey,
+        list: function () { return state.divisions || []; },
+        toRow: divisionToRow, fromRow: divisionFromRow },
+      { key: "signed", table: "mk_assinaturas", keyCol: "event_id", keyField: "eventId",
+        list: function () {
+          var out = [];
+          var s = state.signed || {};
+          Object.keys(s).forEach(function (k) {
+            var v = s[k] || {};
+            out.push({ eventId: String(k), at: v.at || "", sig: v.sig || "", updatedBy: v.updatedBy || "" });
+          });
+          return out;
+        },
+        toRow: signedToRow, fromRow: signedFromRow },
+      { key: "config", table: "mk_config", keyCol: "chave", keyField: "chave",
+        list: configList,
+        toRow: function (e, u) { return { chave: e.chave, valor: (e.valor === undefined ? null : e.valor), updated_at: u }; },
+        fromRow: function (r) { return { chave: r.chave, valor: r.valor }; } },
+      { key: "deleted", table: "mk_deleted", keyCol: "id", keyField: "id",
+        list: deletedList,
+        toRow: function (e, u) { return { id: e.id, colecao: e.colecao, chave: e.chave, updated_at: u }; },
+        fromRow: function (r) { return { id: r.id, colecao: r.colecao, chave: r.chave }; } }
+    ];
+
+    /* ---------------- mapa + fila de saída ---------------- */
+    function loadMeta() { var m = lsGet(META_KEY); return (m && m.map) ? m : { map: {}, lastOk: null, lastPull: null }; }
+    function saveMeta(m) { lsSet(META_KEY, m); }
+    function loadOutbox() { var o = lsGet(OUTBOX_KEY); return Array.isArray(o) ? o : []; }
+    function saveOutbox(o) { lsSet(OUTBOX_KEY, o); }
+    function enqueueOutbox(table, k, op) {
+      var o = loadOutbox();
+      o.push({ t: table, k: k, op: op });
+      saveOutbox(o);
+    }
+
+    /* ---------------- indicador de estado ---------------- */
+    function setStatus() {
+      var s = el("mkSyncStatus");
+      if (!s) return;
+      if (syncState.running) { s.textContent = "Sincronizando com o banco de dados…"; return; }
+      if (typeof navigator !== "undefined" && navigator.onLine === false) {
+        s.textContent = "Sem internet — os dados estão salvos neste aparelho e serão enviados quando a conexão voltar.";
+        return;
+      }
+      var m = loadMeta();
+      if (m.lastOk) {
+        var d = new Date(m.lastOk);
+        var hh = ("0" + d.getHours()).slice(-2), mm = ("0" + d.getMinutes()).slice(-2);
+        s.textContent = "Sincronizado com o banco de dados às " + hh + ":" + mm + ".";
+        return;
+      }
+      if (syncState.lastError) {
+        s.textContent = "Não foi possível sincronizar agora — tentando de novo em breve. Os dados estão salvos neste aparelho.";
+        return;
+      }
+      s.textContent = "Ainda não sincronizado — salvo no aparelho.";
+    }
+
+    /* ---------------- detectar mudanças locais ---------------- */
+    function onLocalChange() {
+      if (typeof navigator !== "undefined" && navigator.onLine === false) return;
+      var m = loadMeta(), o = loadOutbox(), has = false;
+      TABLES.forEach(function (def) {
+        var list = def.list();
+        var map = m.map[def.key] || (m.map[def.key] = {});
+        /* PROTEÇÃO localVazio: lista local vazia mas o mapa tem chaves
+           significa aparelho limpo/restaurado — NÃO enfileirar deletes.
+           Descarta só o registro antigo e deixa o próximo pull baixar do
+           banco de novo. */
+        var localVazio = !list.length && Object.keys(map).length;
+        if (localVazio) {
+          m.map[def.key] = {};
+          return;
+        }
+        var seen = {};
+        list.forEach(function (row) {
+          var k = keyOf(def, row);
+          if (!k) return;
+          seen[k] = true;
+          var rowOut = def.toRow(row, (map[k] && map[k].u) || nowIso());
+          var h = rowHash(rowOut);
+          if (!map[k] || map[k].h !== h) {
+            map[k] = { h: h, u: nowIso() };
+            enqueueOutbox(def.table, k, "upsert");
+            has = true;
+          }
+        });
+        Object.keys(map).forEach(function (k) {
+          if (!seen[k]) { delete map[k]; enqueueOutbox(def.table, k, "delete"); has = true; }
+        });
+      });
+      saveMeta(m);
+      if (has) scheduleFlush();
+      setStatus();
+    }
+
+    /* ---------------- enviar a fila de saída ---------------- */
+    function req(url, opts) {
+      var c = null;
+      try { c = new AbortController(); } catch (e) {}
+      var timer = null;
+      if (c) { timer = setTimeout(function () { try { c.abort(); } catch (e) {} }, NET_TIMEOUT); }
+      var o = opts || {};
+      o.headers = o.headers || {};
+      o.headers.apikey = SB_KEY;
+      o.headers.Authorization = "Bearer " + SB_KEY;
+      if (c) o.signal = c.signal;
+      return fetch(url, o).then(function (r) { if (timer) clearTimeout(timer); return r; }, function (err) { if (timer) clearTimeout(timer); throw err; });
+    }
+    function tableDef(table) { for (var i = 0; i < TABLES.length; i++) { if (TABLES[i].table === table) return TABLES[i]; } return null; }
+    function findLocal(def, key) {
+      var list = def.list();
+      for (var i = 0; i < list.length; i++) { if (keyOf(def, list[i]) === key) return list[i]; }
+      return null;
+    }
+    function flushOutbox() {
+      if (typeof navigator !== "undefined" && navigator.onLine === false) return Promise.resolve(false);
+      var o = loadOutbox();
+      if (!o.length) return Promise.resolve(true);
+      /* mesma linha várias vezes: só a última operação vale */
+      var dedup = {}, order = [];
+      o.forEach(function (x) { var k = x.t + "|" + x.k; if (!dedup[k]) order.push(k); dedup[k] = x; });
+      var items = order.map(function (k) { return dedup[k]; });
+      var chain = Promise.resolve(true);
+      items.forEach(function (entry) {
+        chain = chain.then(function (ok) {
+          if (!ok) return false;
+          var def = tableDef(entry.t);
+          if (!def) return true;
+          if (entry.op === "delete") {
+            var url = SB_URL + "/rest/v1/" + entry.t + "?" + def.keyCol + "=eq." + encodeURIComponent(entry.k);
+            return req(url, { method: "DELETE", headers: { Prefer: "return=minimal" } }).then(function (r) {
+              if (r.ok || r.status === 404) { removeFromOutbox(entry); return true; }
+              return false;
+            }, function () { return false; });
+          }
+          var item = findLocal(def, entry.k);
+          if (!item) { removeFromOutbox(entry); return true; } /* apagado depois de enfileirar */
+          var m = loadMeta();
+          var u = (m.map[def.key] && m.map[def.key][entry.k] && m.map[def.key][entry.k].u) || nowIso();
+          var row = def.toRow(item, u);
+          var url2 = SB_URL + "/rest/v1/" + entry.t + "?on_conflict=" + def.keyCol;
+          return req(url2, { method: "POST", headers: { "Content-Type": "application/json", Prefer: "resolution=merge-duplicates,return=minimal" }, body: JSON.stringify(row) }).then(function (r) {
+            if (r.ok) { removeFromOutbox(entry); return true; }
+            return false;
+          }, function () { return false; });
+        });
+      });
+      return chain;
+    }
+    function removeFromOutbox(entry) {
+      var o = loadOutbox().filter(function (x) { return !(x.t === entry.t && x.k === entry.k && x.op === entry.op); });
+      saveOutbox(o);
+    }
+
+    /* ---------------- baixar e mesclar (vale a mais recente) ---------------- */
+    function pullAll() {
+      if (typeof navigator !== "undefined" && navigator.onLine === false) return Promise.resolve(false);
+      var chain = Promise.resolve(true);
+      var changed = false;
+      TABLES.forEach(function (def) {
+        chain = chain.then(function () {
+          return req(SB_URL + "/rest/v1/" + def.table + "?select=*&limit=" + PULL_LIMIT, { method: "GET" }).then(function (r) {
+            if (!r.ok) return;
+            return r.json().then(function (rows) {
+              if (!Array.isArray(rows)) return;
+              var m = loadMeta();
+              if (!m.map[def.key]) m.map[def.key] = {};
+              rows.forEach(function (rrow) {
+                var local = def.fromRow(rrow);
+                var k = keyOf(def, local);
+                if (!k) return;
+                var remoteU = rrow.updated_at || "";
+                var meta = m.map[def.key][k];
+                if (!meta || (remoteU && (!meta.u || remoteU > meta.u))) {
+                  applyRemoteRow(def, local);
+                  m.map[def.key][k] = { h: rowHash(def.toRow(local, remoteU)), u: remoteU || (meta && meta.u) || "" };
+                  changed = true;
+                }
+              });
+              saveMeta(m);
+            }, function () {});
+          }, function () {});
+        });
+      });
+      return chain.then(function () {
+        if (changed) {
+          try { _mkRawPersist(); renderAll(); } catch (e) {}
+          try { if (typeof renderConfig === "function") renderConfig(); } catch (e) {}
+        }
+        var m = loadMeta(); m.lastPull = nowIso(); saveMeta(m);
+        return true;
+      });
+    }
+    function applyRemoteRow(def, local) {
+      if (def.key === "events") {
+        var k = keyOf(def, local);
+        if (isTombstoned("events", k)) return;
+        /* se estava arquivado, volta para a agenda (restaurar) */
+        var ai = (state.archivedEvents || []).findIndex(function (x) { return keyOf(def, x) === k; });
+        if (ai >= 0) state.archivedEvents.splice(ai, 1);
+        var i = state.events.findIndex(function (x) { return keyOf(def, x) === k; });
+        if (i >= 0) state.events[i] = local; else state.events.push(local);
+        return;
+      }
+      if (def.key === "archived") {
+        var k2 = keyOf(def, local);
+        if (isTombstoned("archived", k2) || isTombstoned("events", k2)) return;
+        /* se estava na agenda, sai dela (arquivar) */
+        var ei = state.events.findIndex(function (x) { return keyOf(def, x) === k2; });
+        if (ei >= 0) state.events.splice(ei, 1);
+        var a = (state.archivedEvents || []).findIndex(function (x) { return keyOf(def, x) === k2; });
+        if (a >= 0) state.archivedEvents[a] = local; else state.archivedEvents.push(local);
+        return;
+      }
+      if (def.key === "contracts") {
+        var c = state.contracts.findIndex(function (x) { return keyOf(def, x) === keyOf(def, local); });
+        if (c >= 0) state.contracts[c] = local; else state.contracts.push(local);
+        return;
+      }
+      if (def.key === "finances") {
+        var f = state.finances.findIndex(function (x) { return keyOf(def, x) === keyOf(def, local); });
+        if (f >= 0) state.finances[f] = local; else state.finances.push(local);
+        return;
+      }
+      if (def.key === "receipts") {
+        var r = state.receipts.findIndex(function (x) { return keyOf(def, x) === keyOf(def, local); });
+        if (r >= 0) state.receipts[r] = local; else state.receipts.push(local);
+        return;
+      }
+      if (def.key === "divisions") {
+        var d = state.divisions.findIndex(function (x) { return keyOf(def, x) === keyOf(def, local); });
+        if (d >= 0) state.divisions[d] = local; else state.divisions.push(local);
+        return;
+      }
+      if (def.key === "signed") {
+        if (!state.signed) state.signed = {};
+        state.signed[local.eventId] = { at: local.at, sig: local.sig, updatedBy: local.updatedBy };
+        return;
+      }
+      if (def.key === "config") {
+        if (local.chave === "company") {
+          if (typeof applyCompanyData === "function") { try { applyCompanyData(local.valor || {}); } catch (e) {} }
+          return;
+        }
+        try { if (typeof cfg === "function") cfg()[local.chave] = local.valor; } catch (e) {}
+        return;
+      }
+      if (def.key === "deleted") {
+        var dd = state.deleted || (state.deleted = { events: [], divisions: [], archived: [] });
+        if (!Array.isArray(dd[local.colecao])) dd[local.colecao] = [];
+        if (dd[local.colecao].indexOf(local.chave) < 0) dd[local.colecao].push(local.chave);
+        /* a exclusão propaga: tira o registro da lista local (e a assinatura) */
+        if (local.colecao === "events" || local.colecao === "archived") {
+          var coll = local.colecao === "events" ? state.events : (state.archivedEvents || []);
+          var collName = local.colecao === "events" ? "events" : "archivedEvents";
+          var idx = -1;
+          for (var q = 0; q < coll.length; q++) {
+            var rk = (typeof recordKey === "function") ? recordKey(collName, coll[q]) : recKey(coll[q]);
+            if (rk === local.chave) { idx = q; break; }
+          }
+          if (idx >= 0) {
+            var ev = coll[idx];
+            if (ev && ev.id != null && state.signed) delete state.signed[ev.id];
+            coll.splice(idx, 1);
+          }
+        } else if (local.colecao === "divisions") {
+          var di = (state.divisions || []).findIndex(function (x) {
+            var rk2 = (typeof recordKey === "function") ? recordKey("divisions", x) : recKey(x);
+            return rk2 === local.chave;
+          });
+          if (di >= 0) state.divisions.splice(di, 1);
+        }
+        return;
+      }
+    }
+
+    /* ---------------- ciclo completo ---------------- */
+    var flushTimer = null;
+    function scheduleFlush() {
+      if (flushTimer) return;
+      flushTimer = setTimeout(function () { flushTimer = null; cycle(false); }, 2000);
+    }
+    function cycle(manual) {
+      if (syncState.running) return;
+      if (typeof navigator !== "undefined" && navigator.onLine === false) { setStatus(); return; }
+      syncState.running = true; setStatus();
+      flushOutbox().then(function (flushed) {
+        if (!flushed) { syncState.running = false; syncState.lastError = nowIso(); setStatus(); return; }
+        return pullAll().then(function () {
+          syncState.running = false; syncState.lastError = null;
+          var m = loadMeta(); m.lastOk = nowIso(); saveMeta(m);
+          setStatus();
+        });
+      }).catch(function () {
+        syncState.running = false; syncState.lastError = nowIso(); setStatus();
+      });
+      if (manual) { /* o botão só dispara o ciclo; o texto do indicador mostra o resultado */ }
+    }
+
+    /* ---------------- ligar tudo sem tocar no resto do aplicativo ---------------- */
+    var _mkRawPersist = persistState; /* guardar o persistState original */
+    window.persistState = function () { _mkRawPersist(); onLocalChange(); };
+    var btn = el("btnMkSyncNow");
+    if (btn) { btn.addEventListener("click", function () { cycle(true); }); }
+    if (typeof window !== "undefined") {
+      window.addEventListener("online", function () { cycle(false); });
+      window.addEventListener("offline", function () { setStatus(); });
+      document.addEventListener("visibilitychange", function () { if (!document.hidden) cycle(false); });
+    }
+    setInterval(function () { cycle(false); }, 60000);
+    setStatus();
+    onLocalChange(); /* primeira passada: enfileira o que já existe no aparelho */
+    setTimeout(function () { cycle(false); }, 2500);
+  } catch (e) { /* a sincronização nunca pode quebrar o aplicativo */ }
+})();
+
+</script>
   <!-- Desenvolvido por Claudinho Macello | Crédito do desenvolvedor registrado no código -->
 <footer id="mk-dev-credit" style="text-align:center;padding:14px 10px 22px;font-size:12px;opacity:.75">Desenvolvido por <b>Claudinho Macello</b></footer>
 <script>
