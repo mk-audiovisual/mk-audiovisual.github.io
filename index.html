@@ -1,4 +1,4 @@
-<!-- Sistema desenvolvido por Claudinho Macello -->
+<!-- Sistema desenvolvido por Claudinho Maceió -->
 <!doctype html>
 <html lang="pt-BR">
   <head>
@@ -193,6 +193,12 @@
       .event-item { display: grid; gap: 6px; }
       .event-item .top { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; justify-content: space-between; }
       .event-item h3 { font-size: 1.05rem; }
+      /* Cartão compacto da tela inicial: só o resumo aparece; o toque abre os detalhes. */
+      .event-item.compact { gap: 0; }
+      .event-item.compact .event-summary { cursor: pointer; padding: 2px 0; }
+      .event-item.compact .event-summary:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; border-radius: 8px; }
+      .event-item.compact .expand-hint { color: var(--gold-strong); font-weight: 800; white-space: nowrap; }
+      .event-item.compact .event-details { margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--line); display: grid; gap: 6px; }
       .meta { color: var(--ink-soft); font-size: .9rem; }
       .empty {
         border: 1.5px dashed var(--line); border-radius: var(--radius);
@@ -651,7 +657,7 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
           <p id="signPageMsg" style="margin:0"></p>
           <p class="meta" style="margin:0">Depois de baixar o PDF, toque em “Enviar o contrato assinado para a MK”: abre o WhatsApp da MK com a mensagem de confirmação pronta — anexe o PDF que você baixou nesta conversa, porque o WhatsApp não deixa o link anexar o arquivo sozinho.</p>
           <p class="meta" id="signDriveMsg" style="margin:0"></p>
-          <p class="meta" style="margin:0">Você está vendo só o seu contrato, numa aba separada do sistema da MK — não dá para ver nenhum outro dado da MK por aqui. Atenção: o envio automático da cópia assinada para o Google Drive da MK só funciona quando este celular já está conectado à conta Google da MK; no celular do cliente, normalmente, não está — por isso, depois de assinar, envie o PDF pelo WhatsApp para a MK, que a equipe confirma o assinado no sistema e guarda a cópia na pasta Contratos do Drive.</p>
+          <p class="meta" style="margin:0">Você está vendo só o seu contrato, numa aba separada do sistema da MK — não dá para ver nenhum outro dado da MK por aqui. Atenção: a cópia assinada fica guardada no sistema da MK (banco de dados) — depois de assinar, envie o PDF pelo WhatsApp para a MK, que a equipe confirma o assinado no sistema. A pasta Contratos do Google Drive está desligada.</p>
         </div>
       </div>
     </div>
@@ -914,7 +920,7 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
 
         <div class="card mt">
           <h3>Contratos gerados</h3>
-          <div class="btnrow"><button class="btn small" id="btnDriveContracts" type="button">Salvar contratos no Drive</button><span class="meta" id="driveContractsMsg" style="margin:0">Cada contrato fica na pasta “Contratos” do Drive, numa subpasta com o nome do evento.</span></div>
+          <div class="btnrow"><button class="btn small" id="btnDriveContracts" type="button">Salvar contratos no Drive</button><span class="meta" id="driveContractsMsg" style="margin:0">A pasta “Contratos” do Google Drive está desligada — os contratos ficam guardados no banco de dados (Supabase).</span></div>
           <div id="contractsList" class="stack mt"></div>
         </div>
 
@@ -1309,8 +1315,12 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
         </div>
 
         <div class="card mt stack">
-          <h3>2. Google Drive da MK — conexão direta e sincronização automática</h3>
-          <p style="margin:0">O aplicativo se conecta <strong>direto ao Google Drive</strong> da conta <strong>audiovisualmk3@gmail.com</strong> — sem depender de link público. Na pasta <strong>MK Audiovisual — Backup</strong> fica o arquivo central <strong>mk-audiovisual-dados.json</strong>, e a sincronização é <strong>automática nos dois sentidos</strong>: tudo que alguém cadastrar ou alterar é <strong>enviado sozinho</strong> para esse arquivo no Drive, e o sistema <strong>busca e mescla sozinho</strong> as novidades da equipe (Claudinho, Mikael Lucas, Micaele e Mayara Freitas) ao abrir, de tempos em tempos, ao voltar para a tela e quando a internet volta — <strong>sem duplicar</strong> e sem tocar em nenhum botão.</p>
+          <h3>2. Google Drive da MK — sincronização desligada</h3>
+          <p style="margin:0"><strong>A sincronização com o Google Drive está desligada.</strong> Os dados da MK sincronizam agora só pelo <strong>banco de dados (Supabase)</strong> — tudo que alguém cadastrar vai para lá e aparece nos outros aparelhos por lá, sem depender do Drive. Nada é enviado para a conta <strong>audiovisualmk3@gmail.com</strong> nem para a pasta <strong>MK Audiovisual — Backup</strong>. O código da conexão direta continua no aplicativo: para religar, marque a caixa abaixo e toque em “Conectar ao Google Drive”.</p>
+          <div>
+            <label style="display:flex;gap:9px;align-items:baseline;cursor:pointer;font-weight:800"><input type="checkbox" id="cfgDriveEnabled" style="width:18px;height:18px;accent-color:var(--gold-strong);transform:translateY(3px)"> Sincronização com o Google Drive ligada</label>
+            <p class="meta" style="margin:.35rem 0 0">Desligada: os dados sincronizam só pelo banco de dados (Supabase) e nada vai para o Google Drive. O código e a conexão continuam no aplicativo — marque a caixa para religar (depois toque em “Conectar ao Google Drive” para autorizar neste aparelho).</p>
+          </div>
           <div class="sync-status card" style="box-shadow:none">
             <div class="line"><span class="k">Conta do Google Drive</span><span class="v" id="driveAccount">audiovisualmk3@gmail.com</span></div>
             <div class="line"><span class="k">Pasta no Drive</span><span class="v">MK Audiovisual — Backup</span></div>
@@ -1334,15 +1344,15 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
           </div>
           <p class="meta" style="margin:0">Ao tocar em <strong>“Conectar ao Google Drive”</strong>, o Google pede para entrar com a conta <strong>audiovisualmk3@gmail.com</strong> e <strong>autorizar o acesso</strong> — é uma vez por aparelho. Se o aviso de autorização aparecer aqui em cima, é só conectar de novo. O botão “Abrir Google Drive da MK” abre o Drive já nessa conta; lá dentro, a pasta <strong>MK Audiovisual — Backup</strong> guarda o arquivo central.</p>
           <div>
-            <p style="margin:0 0 6px"><strong>Como a sincronização automática funciona:</strong></p>
+            <p style="margin:0 0 6px"><strong>Como a sincronização funciona agora (banco de dados):</strong></p>
             <ol class="steps">
-              <li><strong>Enviando:</strong> quando alguém cadastra ou altera qualquer coisa (evento, contrato, financeiro, recibo, divisão), o aplicativo envia sozinho o <strong>mk-audiovisual-dados.json</strong> atualizado para a pasta <strong>MK Audiovisual — Backup</strong> no Drive da MK.</li>
-              <li><strong>Recebendo:</strong> ao abrir o aplicativo, de tempos em tempos com ele aberto, ao voltar para a tela e assim que a internet volta, o sistema busca o arquivo central no Drive e <strong>mescla sem duplicar</strong>: só entra o que for novo ou mais recente, por código único de cada cadastro — nada do que já está neste aparelho é apagado.</li>
-              <li>Sem internet, tudo continua funcionando neste aparelho: a sincronização fica aguardando e retoma sozinha quando a internet voltar. Se a autorização do Google vencer, o aviso aparece aqui e na tela inicial — basta tocar em <strong>“Conectar ao Google Drive”</strong> de novo.</li>
+              <li><strong>Enviando:</strong> quando alguém cadastra ou altera qualquer coisa (evento, contrato, financeiro, recibo, divisão), o aplicativo envia sozinho para o banco de dados (Supabase).</li>
+              <li><strong>Recebendo:</strong> ao abrir o aplicativo, de tempos em tempos com ele aberto, ao voltar para a tela e assim que a internet volta, o sistema busca as novidades da equipe no banco de dados e <strong>mescla sem duplicar</strong>: só entra o que for novo ou mais recente, por código único de cada cadastro — nada do que já está neste aparelho é apagado.</li>
+              <li>Sem internet, tudo continua funcionando neste aparelho: a sincronização fica aguardando e retoma sozinha quando a internet voltar.</li>
             </ol>
           </div>
           <div>
-            <p style="margin:0 0 6px"><strong>Reserva — sincronização por link público:</strong> se a conexão direta ainda não estiver configurada neste aparelho, cole o link público do arquivo central: o sistema usa esse link para buscar e mesclar as novidades da equipe. O envio das suas novidades, nesse modo, é pelo botão manual da seção 3.</p>
+            <p style="margin:0 0 6px"><strong>Reserva — sincronização por link público (desligada junto com o Drive):</strong> a sincronização por link público do arquivo central também está desligada. O campo abaixo fica guardado para o caso de religar o Drive.</p>
             <label for="cfgDriveLink">Link do arquivo mk-audiovisual-dados.json no Drive (reserva)</label>
             <input id="cfgDriveLink" type="url" inputmode="url" autocomplete="off" placeholder="Cole aqui o link copiado do Google Drive" />
             <p class="meta" style="margin:.35rem 0 0">Como pegar o link: no Drive da MK, toque nos três pontinhos do arquivo <strong>mk-audiovisual-dados.json</strong> &gt; <strong>Compartilhar</strong> &gt; deixe em <strong>“Qualquer pessoa com o link pode ver”</strong> e toque em <strong>Copiar link</strong>. Cole aqui uma vez só — fica salvo nas Configurações deste aparelho.</p>
@@ -1356,7 +1366,7 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
 
         <div class="card mt stack">
           <h3>3. Central da equipe — arquivo JSON central</h3>
-          <p style="margin:0">É assim que a equipe inteira fica com as <strong>mesmas informações</strong>: um <strong>único arquivo central</strong>, o <strong>mk-audiovisual-dados.json</strong>, guardado no Google Drive da MK. Claudinho, Mikael Lucas, Micaele e Mayara Freitas compartilham esse mesmo arquivo — tudo que um cadastrar (eventos, contratos, financeiro, recibos, divisões por evento e assinaturas) entra nele. Com a <strong>conexão direta</strong> da seção 2 ligada, a sincronização é <strong>automática nos dois sentidos</strong>: o sistema envia as suas novidades e busca as da equipe sozinho, <strong>mesclando</strong> por código único — <strong>não duplica</strong> e <strong>não apaga</strong> o que outra pessoa acabou de cadastrar, nem o que já está neste aparelho. Os botões manuais desta seção ficaram só como <strong>reserva</strong>.</p>
+          <p style="margin:0">É assim que a equipe inteira fica com as <strong>mesmas informações</strong>: os dados ficam no <strong>banco de dados (Supabase)</strong>, e o sistema envia as suas novidades e busca as da equipe sozinho, <strong>mesclando</strong> por código único — <strong>não duplica</strong> e <strong>não apaga</strong> o que outra pessoa acabou de cadastrar, nem o que já está neste aparelho. Claudinho, Mikael Lucas, Micaele e Mayara Freitas usam o mesmo banco. O arquivo <strong>mk-audiovisual-dados.json</strong> no Google Drive não é mais usado para sincronizar. Os botões manuais desta seção (baixar/mesclar JSON) continuam funcionando como <strong>reserva</strong> por arquivo.</p>
           <div class="row">
             <div>
               <label for="cfgSyncUser">Quem está usando este aparelho</label>
@@ -1370,11 +1380,11 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
             </div>
           </div>
           <div>
-            <p style="margin:0 0 6px"><strong>Enviar e receber é automático:</strong> com a conexão direta da seção 2 ligada (Client ID salvo e “Conectar ao Google Drive” feito neste aparelho), o sistema envia as suas novidades e busca o arquivo central no Drive sozinho, mesclando aqui — tudo que a Mayara, o Mikael ou o Claudinho colocarem aparece neste aparelho sem tocar em nenhum botão. O estado da sincronização automática (ligada, última atualização, offline aguardando, precisa autorizar) aparece na tela inicial e no status aqui embaixo.</p>
+            <p style="margin:0 0 6px"><strong>Enviar e receber é automático:</strong> o sistema envia as suas novidades para o banco de dados (Supabase) e busca as da equipe sozinho, mesclando aqui — tudo que a Mayara, o Mikael ou o Claudinho colocarem aparece neste aparelho sem tocar em nenhum botão. O estado da sincronização aparece na tela inicial e no status aqui embaixo.</p>
             <p style="margin:12px 0 6px"><strong>Para ENVIAR suas novidades para a equipe (manual — reserva, só se a conexão direta não estiver ligada):</strong></p>
             <ol class="steps">
               <li>Depois de cadastrar ou alterar qualquer coisa, toque em <strong>“Baixar JSON central atualizado (manual — reserva)”</strong> aqui embaixo — o aparelho salva o arquivo <strong>mk-audiovisual-dados.json</strong>.</li>
-              <li>Atualize o arquivo central: pelo <strong>Google Drive</strong> (no app/site do Drive, substitua o arquivo de mesmo nome na pasta <strong>MK Audiovisual — Backup</strong>) ou envie pelo <strong>WhatsApp</strong> para a equipe mesclar pelo botão de reserva.</li>
+              <li>Envie o arquivo pelo <strong>WhatsApp</strong> para a equipe mesclar pelo botão de reserva.</li>
               <li>Pronto: nos outros aparelhos, a sua novidade entra sozinha na próxima busca automática.</li>
             </ol>
             <p class="meta" style="margin:8px 0 0">Sem internet, tudo continua funcionando neste aparelho — a sincronização automática fica aguardando e, quando a internet voltar, ela busca e mescla sozinha. Nada fica preso offline.</p>
@@ -1387,7 +1397,7 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
             <div class="line"><span class="k">Responsável neste aparelho</span><span class="v" id="syncUserLabel">Claudinho</span></div>
             <div class="line"><span class="k">Sincronização automática</span><span class="v" id="syncAutoStatus">Ligada</span></div>
             <div class="line"><span class="k">Última atualização automática</span><span class="v" id="syncAutoLast">Nunca</span></div>
-            <div class="line"><span class="k">Compartilhamento</span><span class="v" id="driveStatus">Automático pelo Google Drive</span></div>
+            <div class="line"><span class="k">Compartilhamento</span><span class="v" id="driveStatus">Google Drive desligado · sincronização pelo banco de dados (Supabase)</span></div>
             <div class="line"><span class="k">Versão central conhecida</span><span class="v" id="syncVersion">—</span></div>
             <div class="line"><span class="k">Último editor da central</span><span class="v" id="syncEditor">—</span></div>
             <div class="line"><span class="k">Última mesclagem neste aparelho</span><span class="v" id="syncPull">Nunca</span></div>
@@ -1401,13 +1411,13 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
             <button class="btn primary" id="btnSyncNow" type="button">Baixar JSON central atualizado (manual — reserva)</button>
             <label class="btn dark" for="centralFile" style="margin:0">Mesclar JSON central (manual — reserva)</label>
             <input class="sr" type="file" id="centralFile" accept="application/json,.json" />
-            <button class="btn" id="btnFromDrive" type="button">Como compartilhar pelo Drive (manual — reserva)</button>
+            <button class="btn" id="btnFromDrive" type="button">Como compartilhar por arquivo (manual — reserva)</button>
           </div>
-          <p class="sync-actions-note" style="margin:0"><strong>O caminho principal é a conexão direta com o Drive</strong> (seção 2): o sistema envia e busca o arquivo central sozinho, nos dois sentidos. Estes botões são a <strong>reserva manual</strong>: 1) Baixe o JSON central atualizado. 2) Envie pelo WhatsApp para a equipe ou, no app/site do Drive, substitua o <strong>mk-audiovisual-dados.json</strong> na pasta MK Audiovisual — Backup. 3) Quem receber pelo WhatsApp toca em “Mesclar JSON central (manual — reserva)” aqui. A mesclagem junta os cadastros em vez de substituir tudo.</p>
+          <p class="sync-actions-note" style="margin:0"><strong>O caminho principal agora é o banco de dados (Supabase)</strong>: o sistema envia e busca sozinho, nos dois sentidos. Estes botões são a <strong>reserva manual</strong> por arquivo: 1) Baixe o JSON central atualizado. 2) Envie pelo WhatsApp para a equipe. 3) Quem receber pelo WhatsApp toca em “Mesclar JSON central (manual — reserva)” aqui. A mesclagem junta os cadastros em vez de substituir tudo.</p>
           <div id="driveRestore" hidden>
             <ol class="steps">
-              <li>No app ou site do Drive, abra a pasta <strong>MK Audiovisual — Backup</strong> e baixe o arquivo <strong>mk-audiovisual-dados.json</strong>.</li>
-              <li>Volte aqui e use “Mesclar JSON central” para juntar os dados da equipe com os deste aparelho.</li>
+              <li>O compartilhamento pelo Drive está desligado. Para passar os dados para outro aparelho, toque em “Baixar JSON central atualizado” e envie o arquivo pelo WhatsApp.</li>
+              <li>Quem receber usa “Mesclar JSON central” aqui para juntar os dados com os deste aparelho.</li>
             </ol>
             <div class="btnrow mt">
               <label class="btn" for="restoreFile" style="margin:0">Mesclar o JSON baixado</label>
@@ -1422,12 +1432,12 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
 
         <div class="card mt stack" id="mkSupabaseCard">
           <h3>Sincronização com o banco de dados (Supabase)</h3>
-          <p style="margin:0">Os dados da MK também são copiados para o banco de dados da Central (Supabase) e baixados de lá quando outro aparelho envia novidades — a agenda fica igual para todo mundo, sem depender do Google Drive. Sem internet, tudo continua salvo neste aparelho e é enviado quando a conexão voltar.</p>
+          <p style="margin:0">Os dados da MK são sincronizados pelo <strong>banco de dados da Central (Supabase)</strong>: os cadastros deste aparelho são enviados para o banco de dados e as novidades da equipe chegam aqui, nos dois sentidos, de forma automática — a agenda fica igual para todo mundo. Sem internet, tudo continua salvo neste aparelho e é enviado quando a conexão voltar.</p>
           <div class="btnrow">
             <button class="btn primary" id="btnMkSyncNow" type="button">Sincronizar agora</button>
             <span id="mkSyncStatus" style="font-weight:700">Ainda não sincronizado — salvo no aparelho.</span>
           </div>
-          <p class="meta" style="margin:0">A sincronização com o Google Drive continua ligada como reserva. Um aparelho em branco nunca apaga o banco de dados: ele baixa os dados de lá.</p>
+          <p class="meta" style="margin:0">A sincronização com o Google Drive está desligada. Um aparelho em branco nunca apaga o banco de dados: ele baixa os dados de lá.</p>
         </div>
         <div class="card mt stack restore-card" id="restoreBackupCard">
           <h3 class="restore-title">Restaurar backup</h3>
@@ -1436,11 +1446,11 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
           <div class="btnrow">
             <button class="btn primary" id="btnDownloadBackup" type="button">Baixar backup</button>
           </div>
-          <p class="meta" style="margin:0">“Baixar backup” salva agora o arquivo <strong>mk-audiovisual-backup.json</strong> com os dados atuais. Guarde esse arquivo na pasta <strong>MK Audiovisual — Backup</strong> do Drive (pelo app/site do Drive) para poder restaurar depois, neste ou em outro aparelho.</p>
+          <p class="meta" style="margin:0">“Baixar backup” salva agora o arquivo <strong>mk-audiovisual-backup.json</strong> com os dados atuais. Guarde esse arquivo num lugar seguro (por exemplo, envie pelo WhatsApp para você mesmo) para poder restaurar depois, neste ou em outro aparelho.</p>
 
           <div class="restore-opt">
             <h4>Backup semanal automático</h4>
-            <p class="meta">Toda vez que o sistema sincroniza com o Drive, ele também gera um backup de tudo e guarda na pasta <strong>MK Audiovisual — Backup / Backup semanal</strong>. Ao abrir o aplicativo, se já passou mais de <strong>7 dias</strong> do último backup semanal, ele faz sozinho (com o Drive conectado). Fica só o backup da semana atual — o anterior é substituído.</p>
+            <p class="meta">O backup semanal automático para o Google Drive está <strong>desligado</strong> junto com a sincronização do Drive. Os dados continuam no banco de dados (Supabase); para guardar uma cópia manual, use o botão “Baixar backup” acima.</p>
             <div class="line"><span class="k">Último backup semanal automático</span><span class="v" id="weeklyBackupLast">Nunca</span></div>
             <div class="line"><span class="k">Arquivo do backup semanal</span><span class="v" id="weeklyBackupName">—</span></div>
             <div class="btnrow mt">
@@ -1450,16 +1460,15 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
           </div>
 
           <div class="restore-opt">
-            <h4>Opção 1 — Restaurar um backup guardado no Drive (manual)</h4>
-            <p class="meta">Pasta <strong>MK Audiovisual — Backup</strong> · arquivo <strong>mk-audiovisual-backup.json</strong></p>
+            <h4>Opção 1 — Restaurar um backup baixado (manual)</h4>
+            <p class="meta">Arquivo <strong>mk-audiovisual-backup.json</strong> — guarde uma cópia num lugar seguro (por exemplo, no Google Drive ou no WhatsApp)</p>
             <ol class="steps">
-              <li>Toque em “Abrir Google Drive da MK” e entre na pasta <strong>MK Audiovisual — Backup</strong>.</li>
-              <li>Baixe o arquivo <strong>mk-audiovisual-backup.json</strong> mais recente para este aparelho.</li>
-              <li>Volte aqui e toque em “Selecionar backup baixado do Drive” para escolher esse arquivo.</li>
+              <li>Baixe o arquivo <strong>mk-audiovisual-backup.json</strong> mais recente para este aparelho. Se você guardou uma cópia no Google Drive, toque em “Abrir Google Drive da MK” e entre na pasta <strong>MK Audiovisual — Backup</strong>.</li>
+              <li>Volte aqui e toque em “Selecionar backup baixado” para escolher esse arquivo.</li>
             </ol>
             <div class="btnrow mt">
               <a class="btn" href="https://drive.google.com/drive/my-drive?authuser=audiovisualmk3@gmail.com" target="_blank" rel="noopener">Abrir Google Drive da MK</a>
-              <label class="btn primary" for="restoreDriveFile" style="margin:0">Selecionar backup baixado do Drive</label>
+              <label class="btn primary" for="restoreDriveFile" style="margin:0">Selecionar backup baixado</label>
               <input class="sr" type="file" id="restoreDriveFile" accept="application/json,.json" />
             </div>
           </div>
@@ -1486,12 +1495,12 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
             <p style="margin:.6rem 0 0">A instalação é feita pelo navegador (Chrome no Android, Safari no iPhone), abrindo o sistema direto nele — assim o MK Audiovisual abre em <strong>tela cheia, como um aplicativo de verdade</strong>, sem barra do navegador por cima. O passo a passo completo (computador, Android e iPhone), o botão de instalação e o download do instalador estão na seção <strong>“1. Instalar o MK Audiovisual neste aparelho”</strong>, aqui mesmo nas Configurações, em “Instalar e sincronizar”. O que vai para a tela inicial é o ícone dourado da MK com o nome <strong>MK Audiovisual</strong>; depois de instalado, o botão de instalação some sozinho e só volta se a pessoa desinstalar.</p>
           </details>
           <details class="setup-box">
-            <summary>Sincronizar a equipe pelo Google Drive</summary>
-            <p style="margin:.6rem 0 0">Todo mundo usa o mesmo arquivo central, o <strong>mk-audiovisual-dados.json</strong>, guardado na pasta <strong>MK Audiovisual — Backup</strong> do Drive da conta <strong>audiovisualmk3@gmail.com</strong>. A sincronização é <strong>automática nos dois sentidos</strong> pela <strong>conexão direta</strong>: com o <strong>Client ID OAuth</strong> salvo uma vez e o <strong>“Conectar ao Google Drive”</strong> feito na seção <strong>“2. Google Drive da MK”</strong> (aqui nas Configurações), o sistema envia sozinho cada cadastro ou alteração para o arquivo central e busca as novidades da equipe — ao abrir, de tempos em tempos, ao voltar para a tela e quando a internet volta — mesclando por código único, <strong>sem duplicar</strong> e sem apagar o que já está no aparelho. A tela inicial mostra se está sincronizado, a hora da última sincronização com o Drive, se está offline aguardando a internet e se precisa autorizar o acesso no Google de novo. A sincronização por link público e os botões manuais da seção 3 ficam só como <strong>reserva</strong>.</p>
+            <summary>Sincronizar a equipe pelo banco de dados (Supabase)</summary>
+            <p style="margin:.6rem 0 0">A sincronização com o Google Drive está desligada. Todo mundo usa o mesmo <strong>banco de dados (Supabase)</strong>: a sincronização é <strong>automática nos dois sentidos</strong> — o sistema envia sozinho cada cadastro ou alteração e busca as novidades da equipe (Claudinho, Mikael Lucas, Micaele e Mayara Freitas) — ao abrir, de tempos em tempos, ao voltar para a tela e quando a internet volta — mesclando por código único, <strong>sem duplicar</strong> e sem apagar o que já está no aparelho. A tela inicial mostra se está sincronizado. Os botões manuais da seção 3 (baixar/mesclar JSON) ficam só como <strong>reserva</strong>.</p>
           </details>
           <details class="setup-box">
             <summary>Enviar o contrato ao cliente</summary>
-            <p style="margin:.6rem 0 0">Na aba Contratos, gere o contrato do evento e toque em <strong>“Baixar contrato em PDF (pronto para assinar)”</strong>. Ou toque em <strong>“Link de assinatura”</strong> no cartão do contrato e envie o link ao cliente no WhatsApp: ele abre uma página isolada, só com o contrato dele — sem nenhuma outra aba ou dado do sistema da MK — confere o contrato, assina com o dedo na tela e baixa o PDF já assinado. Ao assinar, o aplicativo tenta guardar sozinho a cópia assinada na pasta <strong>“Contratos”</strong> do Drive; se o celular do cliente não estiver conectado à conta Google da MK (o normal), a cópia fica na fila e o cliente devolve o PDF para a MK pelo WhatsApp, e a equipe confirma o assinado no sistema. Também dá para baixar o PDF pronto e anexar na conversa — o cliente assina no PDF ou no papel e reenvia o contrato assinado para a MK. Cada contrato fica guardado na pasta <strong>“Contratos”</strong> do Drive, numa subpasta com o nome do evento. A assinatura da MK já vai fixa no contrato; o cliente assina só a parte dele. Ao confirmar a assinatura, a data do evento fica travada como confirmada.</p>
+            <p style="margin:.6rem 0 0">Na aba Contratos, gere o contrato do evento e toque em <strong>“Baixar contrato em PDF (pronto para assinar)”</strong>. Ou toque em <strong>“Link de assinatura”</strong> no cartão do contrato e envie o link ao cliente no WhatsApp: ele abre uma página isolada, só com o contrato dele — sem nenhuma outra aba ou dado do sistema da MK — confere o contrato, assina com o dedo na tela e baixa o PDF já assinado. Ao assinar, a cópia assinada fica guardada no sistema da MK (banco de dados); se a cópia não aparecer no sistema, o cliente devolve o PDF para a MK pelo WhatsApp, e a equipe confirma o assinado no sistema. Também dá para baixar o PDF pronto e anexar na conversa — o cliente assina no PDF ou no papel e reenvia o contrato assinado para a MK. A pasta “Contratos” do Google Drive está desligada. A assinatura da MK já vai fixa no contrato; o cliente assina só a parte dele. Ao confirmar a assinatura, a data do evento fica travada como confirmada.</p>
           </details>
           <details class="setup-box">
             <summary>Agenda: calendário e consulta de disponibilidade</summary>
@@ -1523,7 +1532,7 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
           </details>
           <details class="setup-box">
             <summary>Backup e restauração</summary>
-            <p style="margin:.6rem 0 0">Além do arquivo central da equipe, cada aparelho pode baixar uma cópia de segurança própria, o <strong>mk-audiovisual-backup.json</strong>, na seção “Restaurar backup” aqui nas Configurações. Guarde esse arquivo na pasta <strong>MK Audiovisual — Backup</strong> do Drive da MK. Para restaurar, escolha o arquivo de backup: o sistema mostra a data do backup e pede confirmação antes de substituir os dados atuais do aparelho. Restaurar é diferente de mesclar: a restauração <strong>substitui</strong> tudo o que está no aparelho pelos dados do backup. Além disso, o sistema faz sozinho um <strong>backup semanal automático</strong>: a cada sincronização com o Drive (e ao abrir o aplicativo, se já passou mais de 7 dias do último), ele gera um backup de tudo e guarda na pasta <strong>MK Audiovisual — Backup / Backup semanal</strong>, substituindo o backup da semana anterior — a data do último backup semanal aparece na seção “Restaurar backup”, aqui nas Configurações.</p>
+            <p style="margin:.6rem 0 0">Além da sincronização pelo banco de dados, cada aparelho pode baixar uma cópia de segurança própria, o <strong>mk-audiovisual-backup.json</strong>, na seção “Restaurar backup” aqui nas Configurações. Guarde esse arquivo num lugar seguro (por exemplo, envie pelo WhatsApp para você mesmo). Para restaurar, escolha o arquivo de backup: o sistema mostra a data do backup e pede confirmação antes de substituir os dados atuais do aparelho. Restaurar é diferente de mesclar: a restauração <strong>substitui</strong> tudo o que está no aparelho pelos dados do backup. O backup semanal automático para o Google Drive está <strong>desligado</strong> junto com a sincronização do Drive.</p>
           </details>
         </div>
 
@@ -1591,7 +1600,7 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
           extraHourPrice: 150, depositPercent: 50, balanceDue: "evento",
           defaultObs: "", backupName: "mk-audiovisual-backup.json", alertsDays: 2,
           googleEmail: "audiovisualmk3@gmail.com", driveFolder: "MK Audiovisual — Backup", driveLink: "",
-          driveClientId: "1024156301037-5s6c7nho55rtoh72rv5g4378vj8dl5j8.apps.googleusercontent.com", driveFolderId: "", driveFileId: "", driveConnected: false,
+          driveClientId: "1024156301037-5s6c7nho55rtoh72rv5g4378vj8dl5j8.apps.googleusercontent.com", driveFolderId: "", driveFileId: "", driveConnected: false, driveEnabled: false,
           syncUser: "Claudinho", appIconData: "", appIconName: "",
           contractClauses: null, contractClosing: "", theme: "auto"
         };
@@ -1857,14 +1866,18 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
       }
 
       /* ================= Eventos ================= */
-      function eventCard(ev, showActions) {
-        var d = daysUntil(ev.date);
-        var status = state.signed[ev.id]
+      var expandedEvents = {}; /* cartões compactos da tela inicial abertos (por id do evento) */
+      function eventStatusBadge(ev) {
+        return state.signed[ev.id]
           ? '<span class="badge ok">Contrato assinado · data travada</span>'
           : (ev.status === "confirmado" ? '<span class="badge ok">Confirmado · sinal pago · data reservada</span>' : '<span class="badge warn">Aguardando contrato</span>');
+      }
+      function eventCardBody(ev, showActions) {
+        var d = daysUntil(ev.date);
+        var status = eventStatusBadge(ev);
         var when = d < 0 ? "já realizado" : d === 0 ? "é hoje" : d === 1 ? "amanhã" : "em " + d + " dias";
         var items = checklistFor(ev.services, ev);
-        var html = '<div class="card event-item"><div class="top"><h3>' + esc(ev.client) + "</h3>" + status + "</div>" +
+        var html = '<div class="top"><h3>' + esc(ev.client) + "</h3>" + status + "</div>" +
           '<p class="meta" style="margin:0">📅 ' + fmtDate(ev.date) + (ev.time ? " às " + esc(ev.time) : "") + (ev.endTime ? "–" + esc(ev.endTime) : "") + " · " + when +
           (ev.place ? "<br>📍 " + esc(ev.place) : "") +
           (ev.contactName ? "<br>👤 Recebe a equipe no local: <strong>" + esc(ev.contactName) + "</strong>" + (ev.contactPhone ? " — " + esc(ev.contactPhone) : "") : "") +
@@ -1889,7 +1902,29 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
             '<button class="btn small" type="button" data-contract="' + ev.id + '">Gerar contrato</button>' +
             '<button class="btn small danger" type="button" data-del="' + ev.id + '">Excluir</button></div>';
         }
-        return html + "</div>";
+        return html;
+      }
+      function eventCard(ev, showActions) {
+        return '<div class="card event-item">' + eventCardBody(ev, showActions) + "</div>";
+      }
+      /* Cartão compacto da tela inicial ("Próximos eventos"): mostra só
+         data, cliente, horário, valor e o selo; o toque no resumo abre os
+         detalhes completos (serviços, horas da 360, endereço, contato,
+         sinal/saldo, checklist e os botões). Nenhuma informação some — só
+         a apresentação muda. */
+      function eventCardCompact(ev) {
+        var expanded = !!expandedEvents[ev.id];
+        var d = daysUntil(ev.date);
+        var when = d < 0 ? "já realizado" : d === 0 ? "é hoje" : d === 1 ? "amanhã" : "em " + d + " dias";
+        var time = (ev.time ? " às " + esc(ev.time) : "") + (ev.endTime ? "–" + esc(ev.endTime) : "");
+        return '<div class="card event-item compact' + (expanded ? " expanded" : "") + '">' +
+          '<div class="event-summary" data-expand-event="' + ev.id + '" role="button" tabindex="0" aria-expanded="' + (expanded ? "true" : "false") + '" title="Toque para ver os detalhes do evento">' +
+          '<div class="top"><h3>' + esc(ev.client) + "</h3>" + eventStatusBadge(ev) + "</div>" +
+          '<p class="meta" style="margin:0">📅 ' + fmtDate(ev.date) + time + " · " + when +
+          "<br>Valor: <strong>" + money(ev.value) + "</strong> · <span class=\"expand-hint\">" + (expanded ? "▲ fechar detalhes" : "▼ ver detalhes") + "</span></p>" +
+          "</div>" +
+          '<div class="event-details"' + (expanded ? "" : " hidden") + ">" + eventCardBody(ev, true) + "</div>" +
+          "</div>";
       }
       function teamMessage(ev) {
         var items = checklistFor(ev.services, ev);
@@ -2045,7 +2080,7 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
       }
       function downloadArchivedJSON() {
         download(ARCHIVED_FILE_NAME, JSON.stringify(archivedSnapshot(), null, 2), "application/json");
-        toast("Arquivo de arquivados baixado: " + ARCHIVED_FILE_NAME + ". Guarde na pasta MK Audiovisual — Backup do Drive, junto do arquivo central.");
+        toast("Arquivo de arquivados baixado: " + ARCHIVED_FILE_NAME + ". Guarde num lugar seguro (por exemplo, envie pelo WhatsApp para você mesmo).");
       }
       function mergeArchivedFromText(text) {
         try {
@@ -2106,8 +2141,9 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
 
         var upcoming = sortedEvents().filter(function (e) { return daysUntil(e.date) >= 0; });
         $("proximos").innerHTML = upcoming.length
-          ? upcoming.slice(0, 5).map(function (e) { return eventCard(e, false); }).join("")
+          ? upcoming.slice(0, 5).map(function (e) { return eventCardCompact(e); }).join("")
           : '<div class="empty">Nenhum evento cadastrado ainda. Cadastre o primeiro na aba “Novo evento”.</div>';
+        bindEventCardActions($("proximos"));
 
         var alerts = upcoming.filter(function (e) { return daysUntil(e.date) <= (Number(cfg().alertsDays) || 2); });
         $("alertas").innerHTML = alerts.length
@@ -2146,9 +2182,9 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
             var localTxt = evC && evC.place ? " · Local: " + esc(evC.place) : "";
             var signedC = evC && state.signed[evC.id];
             var editTxt = c.lastEditedAt ? " · Última edição: " + new Date(c.lastEditedAt).toLocaleString("pt-BR") : "";
-            var driveTxt = " · Pasta: " + esc(contractDrivePath(c, evC));
-            if (c.drivePending) driveTxt += " (na fila para o Drive)";
-            else if (c.driveSavedAt) driveTxt += " · salvo no Drive em " + new Date(c.driveSavedAt).toLocaleDateString("pt-BR");
+            var driveTxt = !driveEnabled() ? " · Guardado no banco de dados" : " · Pasta: " + esc(contractDrivePath(c, evC));
+            if (driveEnabled() && c.drivePending) driveTxt += " (na fila para o Drive)";
+            else if (driveEnabled() && c.driveSavedAt) driveTxt += " · salvo no Drive em " + new Date(c.driveSavedAt).toLocaleDateString("pt-BR");
             var badgeC = signedC ? '<span class="badge ok">Assinado em ' + new Date(signedC.at).toLocaleDateString("pt-BR") + '</span>' : '<span class="badge warn">Gerado · aguardando assinatura</span>';
             return '<div class="card event-item"><div class="top"><h3>'+esc(c.label)+'</h3>' + badgeC + '</div><p class="meta" style="margin:0">Valor: <strong>'+money(c.value)+'</strong>' + (servTxt ? " · " + servTxt : "") + localTxt + editTxt + driveTxt + '</p><div class="btnrow"><button class="btn primary small" type="button" data-pdf-contract="'+c.eventId+'">Baixar PDF assinável</button><button class="btn small" type="button" data-edit-contract="'+esc(String(c.id))+'">Editar contrato</button><button class="btn small" type="button" data-signlink-contract="'+esc(String(c.id))+'">Link de assinatura</button><button class="btn green small" type="button" data-walink-contract="'+esc(String(c.id))+'">Enviar link no WhatsApp</button></div></div>';
           }).join("") : '<div class="empty">Nenhum contrato gerado ainda. Cadastre um evento e toque em “Gerar contrato” acima — o contrato só é preenchido quando você cria um novo.</div>';
@@ -3310,14 +3346,16 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
         if ($("btnCopySignLink")) $("btnCopySignLink").onclick = function () { var cc = (state.contracts || []).filter(function (x) { return String(x.eventId) === String(ev.id); })[0]; if (cc) copyContractSignLink(cc); };
       });
 
-      /* ================= Editar contrato + link de assinatura + pasta Contratos no Drive =================
+      /* ================= Editar contrato + link de assinatura (pasta Contratos no Drive DESLIGADA) =================
          1) Editar contrato: abre o formulário preenchido com os dados atuais,
             salva a correção no contrato E no evento ligado, e registra a data
             da última edição (c.lastEditedAt).
          2) Link de assinatura: o link leva o contrato (dados no #d da URL) para
             a página de assinatura, onde o cliente assina com o dedo na tela,
             baixa o PDF já assinado e devolve para a MK no WhatsApp.
-         3) Pasta Contratos: cada contrato é guardado no Drive em
+         3) Pasta Contratos (DESLIGADA): com o Drive desligado, os contratos
+            ficam guardados no banco de dados (Supabase). Se o Drive for
+            religado, cada contrato é guardado no Drive em
             "Contratos / <Cliente — dd-mm-aaaa>", com os dados e o texto do
             contrato. Sem Drive conectado, fica na fila (c.drivePending). */
       var CONTRACTS_FOLDER_NAME = "Contratos";
@@ -3402,6 +3440,7 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
       if ($("btnSaveContractEdit")) $("btnSaveContractEdit").addEventListener("click", saveContractEdit);
       if ($("btnCancelContractEdit")) $("btnCancelContractEdit").addEventListener("click", function () { $("contractEditCard").hidden = true; editingContractId = null; });
       if ($("btnDriveContracts")) $("btnDriveContracts").addEventListener("click", function () {
+        if (!driveEnabled()) { toast("A pasta Contratos do Google Drive está desligada — os contratos ficam guardados no banco de dados (Supabase)."); return; }
         if (!driveConnected()) { toast("Conecte o Google Drive nas Configurações para salvar os contratos na pasta Contratos."); return; }
         (state.contracts || []).forEach(function (cc) { driveUploadContract(cc); });
         toast("Enviando os contratos para a pasta Contratos no Drive…");
@@ -3507,7 +3546,10 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
       function queueContractDriveSave(c) {
         if (!c) return;
         if (driveConnected() && navigator.onLine) { driveUploadContract(c); }
-        else { c.drivePending = true; if (typeof persistState === "function") persistState(); }
+        /* Drive desligado: não marca na fila — o contrato fica guardado no
+           banco de dados (Supabase). Só marca na fila quando o Drive está
+           ligado mas a conexão falhou ou está offline. */
+        else if (driveEnabled()) { c.drivePending = true; if (typeof persistState === "function") persistState(); }
       }
       function processPendingContractUploads() {
         if (!driveConnected() || !navigator.onLine) return;
@@ -3684,7 +3726,7 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
             else { if (driveMsg) driveMsg.textContent = "Não foi possível enviar a cópia ao Drive agora (a autorização do Google venceu neste aparelho). A assinatura está salva e o PDF foi baixado — envie o PDF pelo WhatsApp para a MK."; }
           });
         } else {
-          if (driveMsg) driveMsg.textContent = "Este celular não está conectado à conta Google da MK, então a cópia assinada não vai sozinha para o Drive daqui. A assinatura está salva neste aparelho e o PDF foi baixado — envie o PDF pelo WhatsApp para a MK, que a equipe confirma o assinado no sistema e guarda a cópia na pasta Contratos do Drive.";
+          if (driveMsg) driveMsg.textContent = "A pasta Contratos do Google Drive está desligada. A assinatura está salva no sistema da MK (banco de dados) e o PDF foi baixado — envie o PDF pelo WhatsApp para a MK, que a equipe confirma o assinado no sistema.";
         }
         $("signPageMsg").innerHTML = '<span class="badge ok">Contrato assinado</span> O PDF já assinado foi baixado. Agora toque em “Enviar o contrato assinado para a MK” e anexe o PDF na conversa do WhatsApp.';
       });
@@ -3986,6 +4028,7 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
         if ($("cfgGoogleEmail")) $("cfgGoogleEmail").value = c.googleEmail || "";
         if ($("cfgDriveLink")) $("cfgDriveLink").value = c.driveLink || "";
         if ($("cfgDriveClientId")) $("cfgDriveClientId").value = c.driveClientId || "";
+        if ($("cfgDriveEnabled")) $("cfgDriveEnabled").checked = !!c.driveEnabled;
         if ($("driveAccount")) $("driveAccount").textContent = (c.googleEmail || "").trim() || "audiovisualmk3@gmail.com";
         if ($("cfgSyncUser")) $("cfgSyncUser").value = c.syncUser || "Claudinho";
         applyTheme();
@@ -4397,8 +4440,8 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
         if ($("syncAccount")) $("syncAccount").textContent = (cfg().googleEmail || "").trim() || "Não informado — preencha o campo acima";
         if ($("driveAccount")) $("driveAccount").textContent = (cfg().googleEmail || "").trim() || "audiovisualmk3@gmail.com";
         if ($("syncUserLabel")) $("syncUserLabel").textContent = syncUserName();
-        var autoInfo = (typeof autoStatusInfo === "function") ? autoStatusInfo() : { code: "ok", label: "Automático pelo Google Drive", home: "", badge: "Automático: em dia" };
-        if ($("driveStatus")) $("driveStatus").textContent = state.dirty ? "Automático pelo Drive · há alterações suas para enviar" : "Automático pelo Google Drive · em dia";
+        var autoInfo = (typeof autoStatusInfo === "function") ? autoStatusInfo() : { code: "drive-off", label: "Google Drive desligado · sincronização pelo Supabase", home: "", badge: "Sincronização: banco de dados" };
+        if ($("driveStatus")) $("driveStatus").textContent = !driveEnabled() ? "Google Drive desligado · sincronização pelo banco de dados (Supabase)" : (state.dirty ? "Automático pelo Drive · há alterações suas para enviar" : "Automático pelo Google Drive · em dia");
         if (typeof renderDriveStatus === "function") renderDriveStatus();
         if (typeof renderWeeklyBackup === "function") renderWeeklyBackup();
         if ($("syncAutoStatus")) $("syncAutoStatus").textContent = autoInfo.label;
@@ -4407,7 +4450,7 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
         if ($("syncAutoLast")) $("syncAutoLast").textContent = autoLastTxt;
         if ($("driveAutoLast")) $("driveAutoLast").textContent = autoLastTxt;
         if ($("homeAutoStatus")) $("homeAutoStatus").innerHTML = autoInfo.home;
-        if ($("homeCentralStatus")) $("homeCentralStatus").textContent = "Arquivo central: mk-audiovisual-dados.json · Pasta “MK Audiovisual — Backup” no Google Drive (" + ((cfg().googleEmail || "").trim() || "audiovisualmk3@gmail.com") + ")" + (state.dirty ? " · Você tem alterações neste aparelho: o envio automático pelo Drive acontece em instantes." : " · Sem alterações pendentes.");
+        if ($("homeCentralStatus")) $("homeCentralStatus").textContent = !driveEnabled() ? "Sincronização pelo banco de dados (Supabase) — o Google Drive está desligado." + (state.dirty ? " · Você tem alterações neste aparelho: serão enviadas na próxima sincronização com o banco de dados." : " · Sem alterações pendentes.") : "Arquivo central: mk-audiovisual-dados.json · Pasta “MK Audiovisual — Backup” no Google Drive (" + ((cfg().googleEmail || "").trim() || "audiovisualmk3@gmail.com") + ")" + (state.dirty ? " · Você tem alterações neste aparelho: o envio automático pelo Drive acontece em instantes." : " · Sem alterações pendentes.");
         if ($("homeSyncCounts")) $("homeSyncCounts").textContent = "Dados neste aparelho: " + state.events.length + " eventos · " + (state.archivedEvents || []).length + " arquivados · " + (state.contracts || []).length + " contratos · " + state.finances.length + " lançamentos · " + (state.receipts || []).length + " recibos · " + (state.divisions || []).length + " divisões. Tudo fica salvo neste aparelho — pode fechar e reabrir o app que continua aqui.";
         if ($("homeCentralMeta")) $("homeCentralMeta").textContent = (state.central && state.central.updatedBy ? "Último editor da central: " + state.central.updatedBy + ". " : "") + "Claudinho, Mikael Lucas, Micaele e Mayara Freitas usam o mesmo arquivo central: o sistema busca e mescla sozinho, e tudo que um colocar aparece no aparelho dos outros.";
         if ($("syncVersion")) $("syncVersion").textContent = state.central && state.central.version ? "v" + state.central.version : "Ainda não lida";
@@ -4418,7 +4461,7 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
         $("syncLast").textContent = state.lastSync
           ? new Date(state.lastSync).toLocaleString("pt-BR")
           : "Nunca";
-        $("syncPending").textContent = state.dirty ? "Sim — o envio automático pelo Drive acontece em instantes; se ele não estiver ligado, use o botão manual (reserva)" : "Não";
+        $("syncPending").textContent = state.dirty ? (!driveEnabled() ? "Sim — será enviado na próxima sincronização com o banco de dados (Supabase)" : "Sim — o envio automático pelo Drive acontece em instantes; se ele não estiver ligado, use o botão manual (reserva)") : "Não";
         $("syncCounts").textContent = state.events.length + " eventos · " + (state.archivedEvents||[]).length + " arquivados · " + state.finances.length + " lançamentos · " + (state.contracts||[]).length + " contratos · " + (state.receipts||[]).length + " recibos · " + (state.divisions||[]).length + " divisões";
         $("pendingBadge").hidden = !state.dirty;
         var cbd = $("centralBadge");
@@ -4594,12 +4637,13 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
         if ($("coEmail")) $("coEmail").value = co.email || "audiovisualmk3@gmail.com";
         if ($("coEnd")) $("coEnd").value = co.end || "";
       }
-      /* ================= Central compartilhada — sincronização automática pelo Drive =================
-         O caminho principal é automático: com o link do arquivo central salvo
-         nas Configurações, o sistema busca o mk-audiovisual-dados.json no
-         Google Drive sozinho (ao abrir, de tempos em tempos, ao voltar para a
-         tela e quando a internet volta) e mescla sem duplicar. Baixar o JSON
-         e mesclar um arquivo escolhido ficaram como reserva manual. */
+      /* ================= Central compartilhada — sincronização automática =================
+         O caminho principal é o banco de dados (Supabase): o sistema envia as
+         novidades e busca as da equipe sozinho (ao abrir, de tempos em tempos,
+         ao voltar para a tela e quando a internet volta) e mescla sem
+         duplicar. A sincronização pelo Google Drive está DESLIGADA por padrão
+         (2026-12-10) e o código dela continua no arquivo para religar. Baixar
+         o JSON e mesclar um arquivo escolhido ficaram como reserva manual. */
       function centralAccount() { return (cfg().googleEmail || "").trim(); }
       function scheduleCentralReady() { renderSync(); }
       function doSync() {
@@ -4609,7 +4653,7 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
         download(CENTRAL_FILE_NAME, backupJSON(), "application/json");
         state.dirty = false;
         renderSync();
-        toast("JSON central baixado (manual — reserva). Substitua o mk-audiovisual-dados.json na pasta MK Audiovisual — Backup do Drive" + (centralAccount() ? " (" + centralAccount() + ")" : "") + " — nos outros aparelhos ele entra sozinho pela sincronização automática.");
+        toast("JSON central baixado (manual — reserva). Envie pelo WhatsApp para a equipe mesclar — nos outros aparelhos ele entra sozinho pela sincronização automática com o banco de dados.");
       }
       /* Ao voltar a ficar online: dispara a busca automática na hora. */
       function onOnlineCentral() {
@@ -4634,7 +4678,7 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
         toast("Backup baixado: " + backupName + ".");
       }
       if ($("btnDownloadBackup")) $("btnDownloadBackup").addEventListener("click", downloadBackupNow);
-      if ($("btnWeeklyBackup")) $("btnWeeklyBackup").addEventListener("click", function () { runWeeklyBackup("manual", true); });
+      if ($("btnWeeklyBackup")) $("btnWeeklyBackup").addEventListener("click", function () { if (!driveEnabled()) { toast("O backup semanal para o Google Drive está desligado junto com a sincronização do Drive. Use o botão “Baixar backup” para guardar uma cópia manual."); return; } runWeeklyBackup("manual", true); });
       $("btnSyncNow").addEventListener("click", doSync);
       if ($("btnSyncTop")) $("btnSyncTop").addEventListener("click", function () {
         goTab("inicio");
@@ -4649,6 +4693,7 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
         autoSyncNow("manual");
         var info = autoStatusInfo();
         if (info.code === "offline") toast("Você está offline. A sincronização automática está aguardando a internet voltar.");
+        else if (info.code === "drive-off") toast("A sincronização com o Google Drive está desligada — os dados sincronizam pelo banco de dados (Supabase).");
         else if (info.code === "autorizar") toast("A sincronização automática precisa da conexão com o Drive: nas Configurações, seção Google Drive da MK, toque em “Conectar ao Google Drive” e autorize o acesso.");
         else if (info.code === "sem-link" || info.code === "link-pasta") toast("Para a sincronização automática funcionar, salve o Client ID e toque em “Conectar ao Google Drive” nas Configurações, seção Google Drive da MK (ou cole o link do arquivo central, como reserva).");
         else toast("Sincronizando automaticamente agora: buscando o arquivo central no Google Drive…");
@@ -4656,7 +4701,7 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
       if ($("btnFromDrive")) $("btnFromDrive").addEventListener("click", function () {
         $("driveRestore").hidden = false;
         var el = $("driveRestore"); if (el && el.scrollIntoView) el.scrollIntoView({ block: "nearest", behavior: "smooth" });
-        toast("Pelo app/site do Drive" + (centralAccount() ? " (" + centralAccount() + ")" : "") + ", abra a pasta MK Audiovisual — Backup, baixe o mk-audiovisual-dados.json e mescle aqui.");
+        toast("Para passar os dados para outro aparelho, toque em “Baixar JSON central atualizado” e envie o arquivo pelo WhatsApp. Quem receber usa “Mesclar JSON central” aqui.");
       });
       /* ===== JSON central: mescla sem apagar o que já existe neste aparelho =====
          A mesma mesclagem inteligente (por código único, sem duplicar) serve
@@ -4710,6 +4755,7 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
       if ($("btnFetchDrive")) $("btnFetchDrive").addEventListener("click", function () {
         var msg = $("driveFetchMsg");
         function say(html) { if (msg) msg.innerHTML = html; }
+        if (!driveEnabled()) { say('<span class="badge">Google Drive desligado</span> A busca pelo link do Drive está desligada junto com a sincronização do Drive — os dados agora vêm do banco de dados (Supabase).'); return; }
         var link = (($("cfgDriveLink") ? $("cfgDriveLink").value : "") || cfg().driveLink || "").trim();
         if (!link) {
           say('<span class="badge warn">Falta o link</span> Cole o link da pasta ou do arquivo mk-audiovisual-dados.json no campo acima — no Drive da MK, use Compartilhar &gt; “Qualquer pessoa com o link pode ver” &gt; Copiar link.');
@@ -4751,13 +4797,11 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
         }
         tryUrl(0);
       });
-      /* ================= Sincronização automática pelo Google Drive =================
-         Busca sozinha o mk-audiovisual-dados.json pelo link salvo nas
-         Configurações e mescla sem duplicar. Roda ao abrir o sistema, a cada
-         minuto com ele aberto, ao voltar para a tela e quando a internet
-         volta. Se o Drive não liberar a leitura automática, o estado mostra
-         isso e o sistema tenta de novo sozinho; os botões manuais seguem
-         como reserva. */
+      /* ================= Sincronização automática (Google Drive DESLIGADO) =================
+         A sincronização automática pelo Google Drive está desligada por padrão
+         (2026-12-10): autoSyncNow() retorna sem buscar nada quando o Drive
+         está desligado, e a sincronização é só pelo banco de dados (Supabase).
+         O código abaixo continua no arquivo para religar o Drive. */
       function autoDriveFileId() {
         var link = (cfg().driveLink || "").trim();
         if (!link) return null;
@@ -4777,6 +4821,12 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
         if (!navigator.onLine) return {
           code: "offline", label: "Offline — aguardando a internet voltar", badge: "Automático: offline — aguardando internet",
           home: "<strong>Offline — aguardando a internet voltar.</strong> Sem internet agora: tudo continua salvo neste aparelho e, assim que a internet voltar, a sincronização automática busca e mescla as novidades da equipe sozinha, sem tocar em nenhum botão."
+        };
+        /* Google Drive desligado: a sincronização automática agora é só pelo
+           banco de dados (Supabase) — nada vai para o Drive. */
+        if (!driveEnabled()) return {
+          code: "drive-off", label: "Google Drive desligado · sincronização pelo Supabase", badge: "Sincronização: banco de dados",
+          home: "<strong>Google Drive desligado.</strong> A sincronização agora é só pelo banco de dados (Supabase): tudo que você cadastrar vai para lá e chega nos outros aparelhos por lá. Nada é enviado para o Google Drive. Para religar o Drive, vá em Configurações, seção “Google Drive da MK”."
         };
         /* Conexão direta com o Drive (Client ID OAuth + autorização da conta)
            tem prioridade: a reserva por link público só entra quando a direta
@@ -4850,6 +4900,9 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
         var nowMs = Date.now();
         if (reason !== "manual" && reason !== "online" && autoSyncState.lastTryAt && nowMs - autoSyncState.lastTryAt < 20000) return;
         if (!navigator.onLine) { renderSync(); return; }
+        /* Google Drive desligado: nem a conexão direta nem a reserva por link
+           público fazem sincronização — só o banco de dados (Supabase). */
+        if (!driveEnabled()) { renderSync(); return; }
         /* Conexão direta configurada e autorizada neste aparelho: a
            sincronização é pela API do Drive, nos dois sentidos (envia o
            arquivo central atualizado e busca/mescla o da equipe). A busca
@@ -4927,7 +4980,11 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
       var driveTokenWaiters = [];
       function driveClientId() { return (cfg().driveClientId || "").trim(); }
       function driveConfigured() { return !!driveClientId(); }
-      function driveConnected() { return driveConfigured() && !!cfg().driveConnected; }
+      /* Google Drive DESLIGADO por padrão (2026-12-10): a sincronização agora
+         é só pelo banco de dados (Supabase). O código do Drive continua no
+         aplicativo e pode ser religado nas Configurações (seção 2). */
+      function driveEnabled() { return cfg().driveEnabled === true; }
+      function driveConnected() { return driveEnabled() && driveConfigured() && !!cfg().driveConnected; }
       function driveTokenValid() { return !!driveState.token && Date.now() < driveState.tokenExp - 30000; }
       function driveTokenClient() {
         if (!window.google || !google.accounts || !google.accounts.oauth2) return null;
@@ -5328,6 +5385,18 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
       function renderDriveStatus() {
         var st = $("driveApiStatus"), last = $("driveApiLast"), msg = $("driveApiMsg");
         var connBtn = $("btnDriveConnect"), disBtn = $("btnDriveDisconnect");
+        var ce = $("cfgDriveEnabled"); if (ce) ce.checked = driveEnabled();
+        var sn = $("btnDriveSyncNow"); if (sn) sn.disabled = !driveEnabled();
+        var fb = $("btnFetchDrive"); if (fb) fb.disabled = !driveEnabled();
+        if (!driveEnabled()) {
+          if (st) st.textContent = "Desligado — a sincronização é pelo banco de dados (Supabase)";
+          if (last) last.textContent = state.central.lastDriveAt ? new Date(state.central.lastDriveAt).toLocaleString("pt-BR") : "Nunca";
+          if (connBtn) { connBtn.disabled = true; connBtn.textContent = "Conectar ao Google Drive"; }
+          if (disBtn) disBtn.hidden = true;
+          if (msg) msg.innerHTML = '<span class="badge">Google Drive desligado</span> Os dados da MK sincronizam só pelo banco de dados (Supabase). Nada é enviado para o Google Drive. Para religar, marque a caixa “Sincronização com o Google Drive ligada” acima e toque em “Conectar ao Google Drive”.';
+          return;
+        }
+        if (connBtn) connBtn.disabled = false;
         var label;
         if (!driveConfigured()) label = "Não configurada — falta o Client ID do Google";
         else if (!navigator.onLine) label = "Offline — aguardando a internet voltar";
@@ -5349,6 +5418,7 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
         }
       }
       function driveConnectFlow() {
+        if (!driveEnabled()) { toast("A sincronização com o Google Drive está desligada. Para religar, marque a caixa “Sincronização com o Google Drive ligada” aqui na seção 2 das Configurações."); return; }
         var cid = (($("cfgDriveClientId") ? $("cfgDriveClientId").value : "") || cfg().driveClientId || "").trim();
         if (!cid) {
           toast("Cole primeiro o Client ID OAuth do Google no campo aqui da seção 2 — ele é a chave da conexão direta com o Drive.");
@@ -5379,8 +5449,16 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
         if (typeof persistState === "function") persistState();
         renderSync();
       });
+      if ($("cfgDriveEnabled")) $("cfgDriveEnabled").addEventListener("change", function () {
+        cfg().driveEnabled = !!this.checked;
+        if (!this.checked) { cfg().driveConnected = false; driveState.token = ""; driveState.tokenExp = 0; driveState.needsAuth = false; }
+        if (typeof persistState === "function") persistState();
+        renderSync();
+        toast(this.checked ? "Sincronização com o Google Drive ligada. Toque em “Conectar ao Google Drive” para autorizar neste aparelho." : "Sincronização com o Google Drive desligada. Os dados continuam sincronizando pelo banco de dados (Supabase).");
+      });
       if ($("btnDriveConnect")) $("btnDriveConnect").addEventListener("click", driveConnectFlow);
       if ($("btnDriveSyncNow")) $("btnDriveSyncNow").addEventListener("click", function () {
+        if (!driveEnabled()) { toast("A sincronização com o Google Drive está desligada — a sincronização agora é pelo banco de dados (Supabase)."); return; }
         if (!driveConfigured()) { toast("Falta o Client ID OAuth do Google: cole ele no campo aqui da seção 2 para ligar a conexão direta."); return; }
         if (!driveConnected()) { driveConnectFlow(); return; }
         driveSyncNow("manual");
@@ -5402,6 +5480,7 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
         autoSyncNow("manual");
         var info = autoStatusInfo();
         if (info.code === "offline") toast("Você está offline. A sincronização automática está aguardando a internet voltar.");
+        else if (info.code === "drive-off") toast("A sincronização com o Google Drive está desligada — os dados sincronizam pelo banco de dados (Supabase).");
         else if (info.code === "autorizar") toast("A sincronização automática precisa da conexão com o Drive: nas Configurações, seção Google Drive da MK, toque em “Conectar ao Google Drive” e autorize o acesso.");
         else if (info.code === "sem-link" || info.code === "link-pasta") toast("Para a sincronização automática funcionar, salve o Client ID e toque em “Conectar ao Google Drive” nas Configurações, seção Google Drive da MK (ou cole o link do arquivo central, como reserva).");
         else toast("Sincronizando automaticamente agora: buscando o arquivo central no Google Drive…");
@@ -5443,7 +5522,7 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
             if (cb) cb.focus();
           } catch (e) {
             pendingRestore = null;
-            if ($("restoreMsg")) $("restoreMsg").innerHTML = '<span class="badge bad">Arquivo inválido</span> Esse arquivo não é um backup válido da MK Audiovisual. Baixe o mk-audiovisual-backup.json da pasta MK Audiovisual — Backup do Drive e tente de novo.';
+            if ($("restoreMsg")) $("restoreMsg").innerHTML = '<span class="badge bad">Arquivo inválido</span> Esse arquivo não é um backup válido da MK Audiovisual. Escolha um arquivo mk-audiovisual-backup.json válido e tente de novo.';
             toast("Arquivo de backup inválido. Use o mk-audiovisual-backup.json.");
           }
         };
@@ -5484,7 +5563,7 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
       window.addEventListener("online", function () {
         renderSync();
         onOnlineCentral();
-        toast("Internet voltou — sincronizando automaticamente com o Google Drive.");
+        toast("Internet voltou — sincronizando automaticamente com o banco de dados.");
       });
       window.addEventListener("offline", function () {
         renderSync();
@@ -5509,6 +5588,26 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
           var wa = card.querySelector("[data-check-wa]");
           if (wa) wa.href = "https://wa.me/?text=" + encodeURIComponent(teamMessage(ev));
         }
+      });
+      /* Cartão compacto da tela inicial: tocar no resumo abre/fecha os
+         detalhes do evento. O clique dentro dos detalhes (checklist,
+         botões, links) não fecha o cartão, porque o resumo é um elemento
+         separado dos detalhes. */
+      document.addEventListener("click", function (e) {
+        var t = e.target && e.target.closest ? e.target.closest("[data-expand-event]") : null;
+        if (!t) return;
+        var id = t.getAttribute("data-expand-event");
+        expandedEvents[id] = !expandedEvents[id];
+        renderAll();
+      });
+      document.addEventListener("keydown", function (e) {
+        if (e.key !== "Enter" && e.key !== " ") return;
+        var t = e.target && e.target.closest ? e.target.closest("[data-expand-event]") : null;
+        if (!t) return;
+        e.preventDefault();
+        var id = t.getAttribute("data-expand-event");
+        expandedEvents[id] = !expandedEvents[id];
+        renderAll();
       });
       /* Link do WhatsApp (?evento=ID): abre o sistema direto no checklist
          do evento, para a equipe marcar o que já conferiu. */
@@ -5567,8 +5666,8 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
    só adia a próxima tentativa. Sem internet, os dados continuam salvos
    neste aparelho e são enviados quando a conexão voltar.
 
-   O Google Drive continua ligado como reserva (não foi removido). A
-   sincronização com o Supabase roda em paralelo e não depende dele.
+   O Google Drive está desligado (não foi removido do código). A
+   sincronização com o Supabase é o caminho principal e não depende dele.
 
    Gancho: o aplicativo grava o estado local em persistState() — e toda
    mudança de dados passa por lá (markDirty -> renderSync -> persistState).
@@ -6163,11 +6262,11 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
 })();
 
 </script>
-  <!-- Desenvolvido por Claudinho Macello | Crédito do desenvolvedor registrado no código -->
-<footer id="mk-dev-credit" style="text-align:center;padding:14px 10px 22px;font-size:12px;opacity:.75">Desenvolvido por <b>Claudinho Macello</b></footer>
+  <!-- Desenvolvido por Claudinho Maceió | Crédito do desenvolvedor registrado no código -->
+<footer id="mk-dev-credit" style="text-align:center;padding:14px 10px 22px;font-size:12px;opacity:.75">Desenvolvido por <b>Claudinho Maceió</b></footer>
 <script>
 (function(){
-  var NAME = "Claudinho Macello";
+  var NAME = "Claudinho Maceió";
   function ensureCredit(){
     var el = document.getElementById("mk-dev-credit");
     if(!el || el.textContent.indexOf(NAME) === -1){
