@@ -1046,7 +1046,7 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
             <div><label for="divCaixinha">Caixinha da MK (R$)</label><input id="divCaixinha" type="number" min="0" step="0.01" placeholder="0,00" /></div>
           </div>
           <div class="row">
-            <div><label for="divPctMicaele">Porcentagem da Micaele (%)</label><input id="divPctMicaele" type="number" min="0" max="100" step="0.5" value="10" /></div>
+            <div><label for="divPctMicaele">Porcentagem da Mikaelly (%)</label><input id="divPctMicaele" type="number" min="0" max="100" step="0.5" value="10" /></div>
             <div><label for="divPctMayara">Porcentagem da Mayara (%)</label><input id="divPctMayara" type="number" min="0" max="100" step="0.5" value="10" /></div>
           </div>
           <div>
@@ -1391,12 +1391,12 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
 
         <div class="card mt stack">
           <h3>3. Central da equipe — arquivo JSON central</h3>
-          <p style="margin:0">É assim que a equipe inteira fica com as <strong>mesmas informações</strong>: os dados ficam no <strong>banco de dados (Supabase)</strong>, e o sistema envia as suas novidades e busca as da equipe sozinho, <strong>mesclando</strong> por código único — <strong>não duplica</strong> e <strong>não apaga</strong> o que outra pessoa acabou de cadastrar, nem o que já está neste aparelho. Claudinho, Mikael Lucas, Micaele e Mayara Freitas usam o mesmo banco. O arquivo <strong>mk-audiovisual-dados.json</strong> no Google Drive não é mais usado para sincronizar. Os botões manuais desta seção (baixar/mesclar JSON) continuam funcionando como <strong>reserva</strong> por arquivo.</p>
+          <p style="margin:0">É assim que a equipe inteira fica com as <strong>mesmas informações</strong>: os dados ficam no <strong>banco de dados (Supabase)</strong>, e o sistema envia as suas novidades e busca as da equipe sozinho, <strong>mesclando</strong> por código único — <strong>não duplica</strong> e <strong>não apaga</strong> o que outra pessoa acabou de cadastrar, nem o que já está neste aparelho. Claudinho, Mikael Lucas, Mikaelly e Mayara Freitas usam o mesmo banco. O arquivo <strong>mk-audiovisual-dados.json</strong> no Google Drive não é mais usado para sincronizar. Os botões manuais desta seção (baixar/mesclar JSON) continuam funcionando como <strong>reserva</strong> por arquivo.</p>
           <div class="row">
             <div>
               <label for="cfgSyncUser">Quem está usando este aparelho</label>
               <select id="cfgSyncUser">
-                <option>Claudinho</option><option>Mikael Lucas</option><option>Micaele</option><option>Mayara Freitas</option><option>Equipe MK</option>
+                <option>Claudinho</option><option>Mikael Lucas</option><option>Mikaelly</option><option>Mayara Freitas</option><option>Equipe MK</option>
               </select>
             </div>
             <div>
@@ -1521,7 +1521,7 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
           </details>
           <details class="setup-box">
             <summary>Sincronizar a equipe pelo banco de dados (Supabase)</summary>
-            <p style="margin:.6rem 0 0">A sincronização com o Google Drive está desligada. Todo mundo usa o mesmo <strong>banco de dados (Supabase)</strong>: a sincronização é <strong>automática nos dois sentidos</strong> — o sistema envia sozinho cada cadastro ou alteração e busca as novidades da equipe (Claudinho, Mikael Lucas, Micaele e Mayara Freitas) — ao abrir, de tempos em tempos, ao voltar para a tela e quando a internet volta — mesclando por código único, <strong>sem duplicar</strong> e sem apagar o que já está no aparelho. A tela inicial mostra se está sincronizado. Os botões manuais da seção 3 (baixar/mesclar JSON) ficam só como <strong>reserva</strong>.</p>
+            <p style="margin:.6rem 0 0">A sincronização com o Google Drive está desligada. Todo mundo usa o mesmo <strong>banco de dados (Supabase)</strong>: a sincronização é <strong>automática nos dois sentidos</strong> — o sistema envia sozinho cada cadastro ou alteração e busca as novidades da equipe (Claudinho, Mikael Lucas, Mikaelly e Mayara Freitas) — ao abrir, de tempos em tempos, ao voltar para a tela e quando a internet volta — mesclando por código único, <strong>sem duplicar</strong> e sem apagar o que já está no aparelho. A tela inicial mostra se está sincronizado. Os botões manuais da seção 3 (baixar/mesclar JSON) ficam só como <strong>reserva</strong>.</p>
           </details>
           <details class="setup-box">
             <summary>Enviar o contrato ao cliente</summary>
@@ -1536,8 +1536,8 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
             <p style="margin:.6rem 0 0">Quando a data de um evento passa, ele <strong>sai sozinho da Agenda</strong> e vai para a aba <strong>Arquivados</strong> — ele <strong>não é apagado</strong> e não fica poluindo a agenda, que mostra só os eventos de hoje e os próximos. Os arquivados ficam guardados no arquivo <strong>mk-audiovisual-arquivados.json</strong>, que só a aba Arquivados lê, e também entram na sincronização automática e no backup, junto do arquivo central da equipe. Na aba Arquivados dá para ver cliente, data, valor e a situação do contrato de cada evento passado, <strong>restaurar</strong> o evento para a agenda (ele volta e fica lá) ou <strong>apagar de vez</strong>, com confirmação — apagar de vez não tem volta e some também dos outros aparelhos na próxima sincronização.</p>
           </details>
           <details class="setup-box">
-            <summary>Financeiro: divisão por evento (Micaele, Mayara e sócios)</summary>
-            <p style="margin:.6rem 0 0">Na aba Financeiro, a seção <strong>“Divisão por evento — separar o pagamento”</strong> é onde a Micaele separa o dinheiro: ela toca nos eventos/contratos que quer juntar (pode ser 1 ou vários de uma vez), informa o <strong>combustível</strong> e o <strong>caixinha da MK</strong>, e confere o resultado ao vivo. A conta é: total dos eventos escolhidos − combustível − caixinha = base; da base saem <strong>10% para a Micaele</strong> e <strong>10% para a Mayara</strong> (porcentagens editáveis no próprio formulário) e o que sobra é <strong>dividido por 2</strong> entre os sócios <strong>Claudinho</strong> e <strong>Mikael Lucas</strong>. Toque em <strong>“Salvar divisão”</strong> para guardar: a divisão fica na lista de divisões salvas, pode ser <strong>editada</strong> ou <strong>excluída</strong>, e entra no backup e no arquivo central da equipe.</p>
+            <summary>Financeiro: divisão por evento (Mikaelly, Mayara e sócios)</summary>
+            <p style="margin:.6rem 0 0">Na aba Financeiro, a seção <strong>“Divisão por evento — separar o pagamento”</strong> é onde a Mikaelly separa o dinheiro: ela toca nos eventos/contratos que quer juntar (pode ser 1 ou vários de uma vez), informa o <strong>combustível</strong> e o <strong>caixinha da MK</strong>, e confere o resultado ao vivo. A conta é: total dos eventos escolhidos − combustível − caixinha = base; da base saem <strong>10% para a Mikaelly</strong> e <strong>10% para a Mayara</strong> (porcentagens editáveis no próprio formulário) e o que sobra é <strong>dividido por 2</strong> entre os sócios <strong>Claudinho</strong> e <strong>Mikael Lucas</strong>. Toque em <strong>“Salvar divisão”</strong> para guardar: a divisão fica na lista de divisões salvas, pode ser <strong>editada</strong> ou <strong>excluída</strong>, e entra no backup e no arquivo central da equipe.</p>
           </details>
           <details class="setup-box">
             <summary>Financeiro: relatórios em PDF</summary>
@@ -2661,9 +2661,9 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
       });
 
       /* ================= Divisão por evento (Financeiro) =================
-         A Micaele junta quantos eventos/contratos quiser numa divisão só.
+         A Mikaelly junta quantos eventos/contratos quiser numa divisão só.
          Conta: total dos eventos − combustível − caixinha da MK = base;
-         da base, pctMicaele% para a Micaele e pctMayara% para a Mayara
+         da base, pctMicaele% para a Mikaelly e pctMayara% para a Mayara
          (padrão 10% cada, editável); o restante é dividido por 2 entre os
          sócios Claudinho e Mikael Lucas. A divisão salva guarda um retrato
          (cliente, data e valor) de cada evento escolhido, para continuar
@@ -2714,7 +2714,7 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
         box.innerHTML =
           '<div class="box"><div class="lbl">Total dos eventos (' + n + ' escolhido' + (n === 1 ? "" : "s") + ')</div><div class="num">' + money(c.total) + "</div></div>" +
           '<div class="box"><div class="lbl">Base (total − combustível − caixinha)</div><div class="num">' + money(c.base) + "</div></div>" +
-          '<div class="box gold"><div class="lbl">Micaele · ' + esc(fmtPct(c.pctMicaele)) + '</div><div class="num">' + money(c.micaele) + "</div></div>" +
+          '<div class="box gold"><div class="lbl">Mikaelly · ' + esc(fmtPct(c.pctMicaele)) + '</div><div class="num">' + money(c.micaele) + "</div></div>" +
           '<div class="box gold"><div class="lbl">Mayara · ' + esc(fmtPct(c.pctMayara)) + '</div><div class="num">' + money(c.mayara) + "</div></div>" +
           '<div class="box green"><div class="lbl">Claudinho · metade do restante</div><div class="num">' + money(c.claudinho) + "</div></div>" +
           '<div class="box green"><div class="lbl">Mikael Lucas · metade do restante</div><div class="num">' + money(c.mikael) + "</div></div>" +
@@ -2734,7 +2734,7 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
           .concat((state.archivedEvents || []).slice().sort(function (a, b) { return a.date < b.date ? -1 : 1; })
             .map(function (e) { return { e: e, arch: true }; }));
         if (!evs.length) {
-          box.innerHTML = '<div class="empty">Nenhum evento cadastrado ainda. Cadastre os eventos na aba “Novo evento” — eles aparecem aqui com o valor do contrato para a Micaele escolher.</div>';
+          box.innerHTML = '<div class="empty">Nenhum evento cadastrado ainda. Cadastre os eventos na aba “Novo evento” — eles aparecem aqui com o valor do contrato para a Mikaelly escolher.</div>';
           return;
         }
         box.innerHTML = "";
@@ -2773,7 +2773,7 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
           "<li><span>Combustível</span><span>− " + money(c.combustivel) + "</span></li>" +
           "<li><span>Caixinha da MK</span><span>− " + money(c.caixinha) + "</span></li>" +
           '<li class="total"><span>Base para dividir</span><span>' + money(c.base) + "</span></li>" +
-          "<li><span>Micaele (" + esc(fmtPct(c.pctMicaele)) + ")</span><span>" + money(c.micaele) + "</span></li>" +
+          "<li><span>Mikaelly (" + esc(fmtPct(c.pctMicaele)) + ")</span><span>" + money(c.micaele) + "</span></li>" +
           "<li><span>Mayara (" + esc(fmtPct(c.pctMayara)) + ")</span><span>" + money(c.mayara) + "</span></li>" +
           "<li><span>Claudinho (metade do restante)</span><span>" + money(c.claudinho) + "</span></li>" +
           "<li><span>Mikael Lucas (metade do restante)</span><span>" + money(c.mikael) + "</span></li></ul>";
@@ -2792,7 +2792,7 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
           return '<div class="card event-item" style="box-shadow:none"><div class="top"><h3>' + esc(d.nome || "Divisão") + '</h3>' +
             '<span class="badge mut">' + (d.eventos ? d.eventos.length : 0) + ' evento(s) · ' + fmtDate(String(d.createdAt || "").slice(0, 10)) + "</span></div>" +
             divisionBreakdownHtml(d) +
-            '<p class="meta" style="margin:0">Micaele <strong>' + money(c.micaele) + "</strong> · Mayara <strong>" + money(c.mayara) + "</strong> · Claudinho <strong>" + money(c.claudinho) + "</strong> · Mikael Lucas <strong>" + money(c.mikael) + "</strong> · Caixinha MK <strong>" + money(c.caixinha) + "</strong></p>" +
+            '<p class="meta" style="margin:0">Mikaelly <strong>' + money(c.micaele) + "</strong> · Mayara <strong>" + money(c.mayara) + "</strong> · Claudinho <strong>" + money(c.claudinho) + "</strong> · Mikael Lucas <strong>" + money(c.mikael) + "</strong> · Caixinha MK <strong>" + money(c.caixinha) + "</strong></p>" +
             '<div class="btnrow"><button class="btn small" type="button" data-div-edit="' + esc(d.syncId) + '">Editar</button>' +
             '<button class="btn small danger" type="button" data-div-del="' + esc(d.syncId) + '">Excluir</button></div></div>';
         }).join("") : '<div class="empty">Nenhuma divisão salva ainda. Escolha os eventos acima, confira o resultado ao vivo e toque em “Salvar divisão”.</div>';
@@ -2895,14 +2895,14 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
           Object.keys(rec).forEach(function (k) { editing[k] = rec[k]; });
           stampRecord(editing, false);
           markDirty(); resetDivisionForm(); renderAll();
-          $("divMsg").innerHTML = '<span class="badge ok">Divisão atualizada</span> Micaele ' + money(c.micaele) + ' · Mayara ' + money(c.mayara) + ' · Claudinho ' + money(c.claudinho) + ' · Mikael Lucas ' + money(c.mikael) + '. Sincronize o arquivo central para a equipe ver.';
+          $("divMsg").innerHTML = '<span class="badge ok">Divisão atualizada</span> Mikaelly ' + money(c.micaele) + ' · Mayara ' + money(c.mayara) + ' · Claudinho ' + money(c.claudinho) + ' · Mikael Lucas ' + money(c.mikael) + '. Sincronize o arquivo central para a equipe ver.';
           toast("Divisão atualizada.");
         } else {
           rec.syncId = newSyncId("divisao");
           rec.id = rec.syncId;
           state.divisions.push(stampRecord(rec, true));
           markDirty(); resetDivisionForm(); renderAll();
-          $("divMsg").innerHTML = '<span class="badge ok">Divisão salva</span> ' + esc(nome) + ' — Micaele ' + money(c.micaele) + ' · Mayara ' + money(c.mayara) + ' · Claudinho ' + money(c.claudinho) + ' · Mikael Lucas ' + money(c.mikael) + ' · Caixinha MK ' + money(c.caixinha) + '. Ela já entra no backup e no JSON central.';
+          $("divMsg").innerHTML = '<span class="badge ok">Divisão salva</span> ' + esc(nome) + ' — Mikaelly ' + money(c.micaele) + ' · Mayara ' + money(c.mayara) + ' · Claudinho ' + money(c.claudinho) + ' · Mikael Lucas ' + money(c.mikael) + ' · Caixinha MK ' + money(c.caixinha) + '. Ela já entra no backup e no JSON central.';
           toast("Divisão salva.");
         }
       });
@@ -4477,7 +4477,7 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
         if ($("homeAutoStatus")) $("homeAutoStatus").innerHTML = autoInfo.home;
         if ($("homeCentralStatus")) $("homeCentralStatus").textContent = !driveEnabled() ? "Sincronização pelo banco de dados (Supabase) — o Google Drive está desligado." + (state.dirty ? " · Você tem alterações neste aparelho: serão enviadas na próxima sincronização com o banco de dados." : " · Sem alterações pendentes.") : "Arquivo central: mk-audiovisual-dados.json · Pasta “MK Audiovisual — Backup” no Google Drive (" + ((cfg().googleEmail || "").trim() || "audiovisualmk3@gmail.com") + ")" + (state.dirty ? " · Você tem alterações neste aparelho: o envio automático pelo Drive acontece em instantes." : " · Sem alterações pendentes.");
         if ($("homeSyncCounts")) $("homeSyncCounts").textContent = "Dados neste aparelho: " + state.events.length + " eventos · " + (state.archivedEvents || []).length + " arquivados · " + (state.contracts || []).length + " contratos · " + state.finances.length + " lançamentos · " + (state.receipts || []).length + " recibos · " + (state.divisions || []).length + " divisões. Tudo fica salvo neste aparelho — pode fechar e reabrir o app que continua aqui.";
-        if ($("homeCentralMeta")) $("homeCentralMeta").textContent = (state.central && state.central.updatedBy ? "Último editor da central: " + state.central.updatedBy + ". " : "") + "Claudinho, Mikael Lucas, Micaele e Mayara Freitas usam o mesmo arquivo central: o sistema busca e mescla sozinho, e tudo que um colocar aparece no aparelho dos outros.";
+        if ($("homeCentralMeta")) $("homeCentralMeta").textContent = (state.central && state.central.updatedBy ? "Último editor da central: " + state.central.updatedBy + ". " : "") + "Claudinho, Mikael Lucas, Mikaelly e Mayara Freitas usam o mesmo arquivo central: o sistema busca e mescla sozinho, e tudo que um colocar aparece no aparelho dos outros.";
         if ($("syncVersion")) $("syncVersion").textContent = state.central && state.central.version ? "v" + state.central.version : "Ainda não lida";
         if ($("syncEditor")) $("syncEditor").textContent = (state.central && state.central.updatedBy) || "—";
         if ($("syncPull")) $("syncPull").textContent = state.central && state.central.lastPullAt ? new Date(state.central.lastPullAt).toLocaleString("pt-BR") : "Nunca";
