@@ -317,25 +317,43 @@
       .mk-sig-card { background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 10px 14px 6px; }
       .mk-sig-card img { display: block; width: 210px; max-width: 70%; height: auto; }
 
-      /* ---------- Moldura 360 ---------- */
-      .moldura-layout { display: grid; gap: 16px; grid-template-columns: 1fr; }
-      @media (min-width: 820px) { .moldura-layout { grid-template-columns: 300px 1fr; } }
-      .preview-box {
-        display: flex; justify-content: center; padding: 14px;
-        border-radius: var(--radius);
-        background:
-          repeating-conic-gradient(#c9c9c2 0% 25%, #efefea 0% 50%) 0 0 / 22px 22px;
+      /* ---------- Editor de artes — Moldura 360 (estilo Canva) ---------- */
+      .ed-toolbar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+      .ed-toolbar .ed-tool.is-active { background: var(--gold); border-color: var(--gold); color: #171205; }
+      .ed-sep { width: 1px; align-self: stretch; background: var(--line); margin: 0 4px; }
+      .ed-zoom-val { font-weight: 800; font-size: .85rem; min-width: 3.2rem; text-align: center; }
+      .ed-layout { display: grid; gap: 16px; grid-template-columns: 1fr; }
+      @media (min-width: 900px) { .ed-layout { grid-template-columns: minmax(0, 1fr) 320px; } }
+      .ed-stage { min-width: 0; }
+      .ed-canvas-wrap {
+        overflow: auto; max-height: 78vh; display: flex; justify-content: center; padding: 14px;
+        border-radius: var(--radius); border: 1px solid var(--line);
+        background: repeating-conic-gradient(#c9c9c2 0% 25%, #efefea 0% 50%) 0 0 / 22px 22px;
       }
       @media (prefers-color-scheme: dark) {
-        :root:not([data-theme="light"]) .preview-box { background: repeating-conic-gradient(#2c2d36 0% 25%, #1d1e26 0% 50%) 0 0 / 22px 22px; }
+        :root:not([data-theme="light"]) .ed-canvas-wrap { background: repeating-conic-gradient(#2c2d36 0% 25%, #1d1e26 0% 50%) 0 0 / 22px 22px; }
       }
-      :root[data-theme="dark"] .preview-box { background: repeating-conic-gradient(#2c2d36 0% 25%, #1d1e26 0% 50%) 0 0 / 22px 22px; }
-      canvas#frameCanvas { width: min(270px, 80vw); height: auto; border-radius: 6px; box-shadow: 0 6px 30px rgba(0,0,0,.35); }
+      :root[data-theme="dark"] .ed-canvas-wrap { background: repeating-conic-gradient(#2c2d36 0% 25%, #1d1e26 0% 50%) 0 0 / 22px 22px; }
+      canvas#edCanvas { width: min(340px, 92vw); height: auto; border-radius: 6px; box-shadow: 0 6px 30px rgba(0,0,0,.35); touch-action: none; display: block; background: transparent; }
+      .ed-swatches { display: flex; flex-wrap: wrap; gap: 8px; }
+      .ed-swatch { width: 34px; height: 34px; border-radius: 50%; border: 2px solid var(--line); padding: 0; min-height: 0; }
+      .ed-swatch.is-active { border-color: var(--gold); box-shadow: 0 0 0 2px var(--gold-soft); }
+      .ed-swatch.transp { background: repeating-conic-gradient(#c9c9c2 0% 25%, #efefea 0% 50%) 0 0 / 10px 10px; }
+      .ed-layers { display: grid; gap: 6px; }
+      .ed-layer-row { display: flex; align-items: center; gap: 6px; border: 1px solid var(--line); border-radius: 10px; padding: 6px 8px; background: var(--surface-2); cursor: pointer; }
+      .ed-layer-row.is-active { border-color: var(--gold); }
+      .ed-layer-row .nm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; font-size: .9rem; }
+      .ed-layer-row button { min-height: 2rem; padding: .15rem .5rem; }
+      .ed-seg { display: flex; gap: 6px; }
+      .ed-seg button.is-active { background: var(--gold); border-color: var(--gold); color: #171205; }
+      .ed-saved-row { display: flex; gap: 6px; align-items: center; }
+      .ed-saved-row .nm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; }
+      .themes { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+      .themes button { text-align: left; }
       input[type="color"] { padding: 4px; height: 2.75rem; }
       input[type="range"] { padding: 0; border: none; background: transparent; }
       .field { margin-bottom: 12px; }
-      .themes { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-      .themes button { text-align: left; }
+
 
       /* ---------- Ícone e central compartilhada ---------- */
       .app-icon-row { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; }
@@ -1106,65 +1124,173 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
       <!-- ================= MOLDURA 360 ================= -->
       <section class="panel" id="panel-moldura">
         <div class="panel-head">
-          <h2>Moldura 360 — editor livre</h2>
-                  </div>
-        <div class="card stack">
-          <h3>Chat da moldura — fale o que você quer</h3>
-          <div id="aiChat" style="display:flex;flex-direction:column;gap:8px;max-height:260px;overflow:auto;border:1px solid var(--line);border-radius:12px;padding:12px;background:var(--card2)">
-            <div style="background:#101116;color:#fff;border:1px solid #2c2d36;border-radius:12px;padding:10px 12px;max-width:92%">Oi! Eu sou a ajudante da moldura. Me fala o tema, de quem é a festa e as cores, que eu crio a moldura em 720x1280 com o meio transparente. Exemplo: "moldura do Homem-Aranha pro aniversário do Pedro, 10 anos, vermelho e azul".</div>
-          </div>
-          <div class="row">
-            <div><input id="aiPrompt" placeholder="Ex.: moldura do Homem-Aranha para o aniversário do Pedro, 10 anos, vermelho e azul" /></div>
-            <div class="shrink"><button class="btn primary" id="btnAI" type="button">Enviar</button></div>
-          </div>
-          <div class="row" style="flex-wrap:wrap;gap:6px">
-            <button class="btn small" type="button" data-ai-sug="moldura do Homem-Aranha pro aniversário, vermelho e azul">Homem-Aranha</button>
-            <button class="btn small" type="button" data-ai-sug="moldura neon pra festa, rosa e azul">Neon</button>
-            <button class="btn small" type="button" data-ai-sug="moldura dourada de luxo pra casamento">Dourada / casamento</button>
-            <button class="btn small" type="button" data-ai-sug="moldura de princesa rosa e roxa pra festa de 15 anos">15 anos / princesa</button>
-            <button class="btn small" type="button" data-ai-sug="moldura de futebol verde e preto">Futebol</button>
-          </div>
+          <h2>Editor de artes — Moldura 360</h2>
+          <p>Monte a arte da moldura como no Canva: peça para a Assistente de arte montar, ou faça você mesma com texto, imagem, formas e faixas. Arraste com o dedo, redimensione pelas alças e baixe o PNG 720×1280 com o fundo transparente, pronto para o vídeo do 360.</p>
         </div>
 
-        <div class="moldura-layout mt">
-          <div class="card stack">
-            <div>
-              <label>Temas prontos</label>
-              <div class="themes">
-                <button class="btn small" data-theme="aranha" type="button">Herói Aranha</button>
-                <button class="btn small" data-theme="neon" type="button">Neon</button>
-                <button class="btn small" data-theme="ouro" type="button">Dourado Luxo</button>
-                <button class="btn small" data-theme="niver" type="button">Aniversário</button>
-                <button class="btn small" data-theme="casamento" type="button">Casamento / 15 anos</button>
-                <button class="btn small" data-theme="estrelas" type="button">Noite Estrelada</button>
+        <div class="card ed-toolbar" role="toolbar" aria-label="Ferramentas do editor">
+          <button class="btn small ed-tool is-active" data-ed-tool="select" type="button">↖ Selecionar</button>
+          <button class="btn small ed-tool" data-ed-tool="text" type="button">T Texto</button>
+          <button class="btn small ed-tool" data-ed-tool="image" type="button">🖼 Imagem</button>
+          <button class="btn small ed-tool" data-ed-tool="rect" type="button">▭ Retângulo</button>
+          <button class="btn small ed-tool" data-ed-tool="circle" type="button">● Círculo</button>
+          <button class="btn small ed-tool" data-ed-tool="line" type="button">― Linha</button>
+          <button class="btn small ed-tool" data-ed-tool="band" type="button">▬ Faixa</button>
+          <button class="btn small ed-tool" data-ed-tool="deco" type="button">✦ Decoração</button>
+          <span class="ed-sep"></span>
+          <button class="btn small" id="edUndo" type="button">↩ Desfazer</button>
+          <button class="btn small" id="edRedo" type="button">↪ Refazer</button>
+          <button class="btn small" id="edZoomOut" type="button">− Zoom</button>
+          <span class="ed-zoom-val" id="edZoomVal">100%</span>
+          <button class="btn small" id="edZoomIn" type="button">+ Zoom</button>
+        </div>
+
+        <div class="ed-layout mt">
+          <div class="ed-stage">
+            <div class="ed-canvas-wrap" id="edCanvasWrap">
+              <canvas id="edCanvas" width="720" height="1280" aria-label="Área de edição da moldura, 720 por 1280, fundo transparente"></canvas>
+            </div>
+            <p class="meta">A área com borda tracejada é onde aparece o vídeo do 360 — ela fica transparente no PNG. A arte vai nas bordas e nas faixas. Toque num elemento para selecionar; arraste para mover; use as alças para aumentar, diminuir e girar.</p>
+            <div class="btnrow">
+              <button class="btn primary" id="edExport" type="button">Baixar PNG 720×1280</button>
+              <button class="btn" id="edSave" type="button">Salvar arte</button>
+              <button class="btn" id="edNew" type="button">Nova arte (limpar)</button>
+            </div>
+            <input type="file" id="edImgInput" accept="image/*" hidden />
+          </div>
+
+          <div class="stack">
+            <div class="card stack">
+              <h3>✨ Assistente de arte</h3>
+              <p class="meta" style="margin:0">Fale com as suas palavras o que você quer — a assistente monta a arte aqui na tela. Depois é só corrigir o que precisar e baixar o PNG para enviar à equipe.</p>
+              <div id="aiChat" style="display:flex;flex-direction:column;gap:8px;max-height:260px;overflow:auto;border:1px solid var(--line);border-radius:12px;padding:12px;background:var(--card2)">
+                <div style="background:#101116;color:#fff;border:1px solid #2c2d36;border-radius:12px;padding:10px 12px;max-width:92%">Oi! Eu sou a Assistente de arte. Me fala o que você quer que eu monto a arte aqui na tela — depois é só corrigir o que precisar e baixar o PNG. Exemplo: "moldura do Homem-Aranha pro aniversário do Pedro, 10 anos, vermelho e azul". Também aceito correção: "muda o texto pra Festa do Pedro" ou "deixa a faixa vermelha".</div>
+              </div>
+              <div class="row">
+                <div><input id="aiPrompt" placeholder="Ex.: moldura de casamento dourada com flores" /></div>
+                <div class="shrink"><button class="btn" id="edMic" type="button" title="Falar o pedido" hidden>🎤</button></div>
+                <div class="shrink"><button class="btn primary" id="btnAI" type="button">Enviar</button></div>
+              </div>
+              <div class="row" style="flex-wrap:wrap;gap:6px">
+                <button class="btn small" type="button" data-ai-sug="moldura do Homem-Aranha pro aniversário, vermelho e azul">Homem-Aranha</button>
+                <button class="btn small" type="button" data-ai-sug="moldura neon pra festa, rosa e azul">Neon</button>
+                <button class="btn small" type="button" data-ai-sug="moldura dourada de luxo pra casamento">Dourada / casamento</button>
+                <button class="btn small" type="button" data-ai-sug="moldura de princesa rosa e roxa pra festa de 15 anos">15 anos / princesa</button>
+                <button class="btn small" type="button" data-ai-sug="moldura de futebol verde e preto">Futebol</button>
               </div>
             </div>
-            <div class="field"><label for="fTopColor">Cor da faixa de cima</label><input type="color" id="fTopColor" value="#b3232a" /></div>
-            <div class="field"><label for="fBottomColor">Cor da faixa de baixo</label><input type="color" id="fBottomColor" value="#1d3fae" /></div>
-            <div class="field"><label for="fGrad">Segunda cor do degradê</label><input type="color" id="fGrad" value="#101116" /></div>
-            <div class="field"><label for="fBandH">Altura das faixas: <span id="fBandHVal">190</span>px</label><input type="range" id="fBandH" min="90" max="330" value="190" /></div>
-            <div class="field"><label for="fTitle">Texto principal</label><input id="fTitle" placeholder="Ex.: ANIVERSÁRIO DO PEDRO" /></div>
-            <div class="field"><label for="fSub">Texto de baixo</label><input id="fSub" placeholder="Ex.: 10 ANOS • MK AUDIOVISUAL" /></div>
-            <div class="field"><label for="fTextColor">Cor dos textos</label><input type="color" id="fTextColor" value="#ffffff" /></div>
-            <div class="field"><label for="fDeco">Decoração dos cantos</label>
-              <select id="fDeco">
-                <option value="teia">Teia de aranha</option>
-                <option value="estrelas">Estrelas</option>
-                <option value="bolas">Confetes</option>
-                <option value="coracoes">Corações</option>
-                <option value="nenhuma">Nenhuma</option>
-              </select>
+
+            <div class="card stack" id="edProps">
+              <h3>Editar elemento</h3>
+              <div id="edPropsEmpty"><p class="meta" style="margin:0">Toque num elemento da arte para editar aqui: texto, cor, tamanho, giro e posição.</p></div>
+              <div id="edPropsBody" hidden>
+                <div class="field" id="edPropTextWrap">
+                  <label for="edText">Texto</label>
+                  <textarea id="edText" rows="2" placeholder="Escreva o texto"></textarea>
+                </div>
+                <div class="field" id="edPropFontWrap">
+                  <label for="edFont">Fonte</label>
+                  <select id="edFont"></select>
+                </div>
+                <div class="field" id="edPropSizeWrap">
+                  <label for="edFontSize">Tamanho do texto: <span id="edFontSizeVal">48</span></label>
+                  <input type="range" id="edFontSize" min="16" max="140" value="48" />
+                </div>
+                <div class="field" id="edPropStyleWrap">
+                  <label>Estilo do texto</label>
+                  <div class="ed-seg">
+                    <button class="btn small" id="edBold" type="button">N Negrito</button>
+                    <button class="btn small" id="edItalic" type="button"><i>Itálico</i></button>
+                    <button class="btn small" id="edAlignL" type="button">⬅ Esq.</button>
+                    <button class="btn small" id="edAlignC" type="button">⬌ Centro</button>
+                    <button class="btn small" id="edAlignR" type="button">Dir. ➡</button>
+                  </div>
+                </div>
+                <div class="field">
+                  <label>Cor</label>
+                  <div class="ed-swatches" id="edFillSwatches"></div>
+                  <div class="mt"><input type="color" id="edFillColor" value="#ffffff" /></div>
+                </div>
+                <div class="field" id="edPropStrokeWrap">
+                  <label for="edStrokeW">Grossura do traço: <span id="edStrokeWVal">6</span></label>
+                  <input type="range" id="edStrokeW" min="1" max="40" value="6" />
+                </div>
+                <div class="field" id="edPropRadiusWrap">
+                  <label for="edRadius">Cantos arredondados: <span id="edRadiusVal">0</span></label>
+                  <input type="range" id="edRadius" min="0" max="120" value="0" />
+                </div>
+                <div class="field">
+                  <label for="edOpacity">Transparência: <span id="edOpacityVal">100%</span></label>
+                  <input type="range" id="edOpacity" min="10" max="100" value="100" />
+                </div>
+                <div class="field">
+                  <label for="edRotation">Giro: <span id="edRotationVal">0°</span></label>
+                  <input type="range" id="edRotation" min="-180" max="180" value="0" />
+                </div>
+                <div class="field">
+                  <label>Posição</label>
+                  <div class="ed-seg">
+                    <button class="btn small" id="edCenterH" type="button">↔ Centralizar</button>
+                    <button class="btn small" id="edCenterV" type="button">↕ Meio vertical</button>
+                  </div>
+                </div>
+                <div class="field">
+                  <label>Camadas e ações</label>
+                  <div class="ed-seg" style="flex-wrap:wrap">
+                    <button class="btn small" id="edBringFwd" type="button">↑ Para frente</button>
+                    <button class="btn small" id="edSendBack" type="button">↓ Para trás</button>
+                    <button class="btn small" id="edDuplicate" type="button">⧉ Duplicar</button>
+                    <button class="btn small" id="edLock" type="button">🔒 Travar</button>
+                    <button class="btn small" id="edDelete" type="button">🗑 Excluir</button>
+                  </div>
+                </div>
+              </div>
             </div>
-            <div class="field"><label for="fImg">Imagem ou logo (opcional, vai no canto inferior)</label><input type="file" id="fImg" accept="image/*" /></div>
-            <div class="btnrow">
-              <button class="btn primary" id="btnExportFrame" type="button">Baixar PNG 720×1280</button>
+
+            <div class="card stack">
+              <h3>Temas prontos — começar daqui</h3>
+              <div class="themes">
+                <button class="btn small" data-ed-theme="aranha" type="button">Herói Aranha</button>
+                <button class="btn small" data-ed-theme="neon" type="button">Neon</button>
+                <button class="btn small" data-ed-theme="ouro" type="button">Dourado Luxo</button>
+                <button class="btn small" data-ed-theme="niver" type="button">Aniversário</button>
+                <button class="btn small" data-ed-theme="casamento" type="button">Casamento / 15 anos</button>
+                <button class="btn small" data-ed-theme="estrelas" type="button">Noite Estrelada</button>
+                <button class="btn small" data-ed-theme="princesa" type="button">Princesa</button>
+                <button class="btn small" data-ed-theme="futebol" type="button">Futebol</button>
+              </div>
+              <div class="field"><label for="edDecoKind">Decoração ao adicionar ✦</label>
+                <select id="edDecoKind">
+                  <option value="estrelas">Estrelas</option>
+                  <option value="bolas">Confetes</option>
+                  <option value="coracoes">Corações</option>
+                  <option value="teia">Teia de aranha</option>
+                </select>
+              </div>
+              <div class="field"><label>Fundo da arte</label>
+                <div class="ed-swatches" id="edBgSwatches"></div>
+                <p class="meta" style="margin:.4rem 0 0">Transparente é o padrão da moldura 360 — o vídeo aparece no meio. Só pinte o fundo se a arte for de outro uso.</p>
+              </div>
             </div>
-          </div>
-          <div class="preview-box">
-            <canvas id="frameCanvas" width="720" height="1280" aria-label="Prévia da moldura 360"></canvas>
+
+            <div class="card stack">
+              <h3>Camadas</h3>
+              <div id="edLayers" class="ed-layers"></div>
+              <p class="meta" style="margin:0">A primeira da lista fica por cima. Use ↑ ↓ para mudar a ordem. Toque numa camada para selecionar.</p>
+            </div>
+
+            <div class="card stack">
+              <h3>Minhas artes salvas</h3>
+              <div class="row">
+                <div><input id="edArtName" placeholder="Nome da arte (ex.: Casamento Ana e João)" /></div>
+                <div class="shrink"><button class="btn" id="edSaveNamed" type="button">Salvar</button></div>
+              </div>
+              <div id="edSaved" class="stack"></div>
+            </div>
           </div>
         </div>
       </section>
+
 
       <!-- ================= CONFIGURAÇÕES ================= -->
       <section class="panel" id="panel-config">
@@ -1552,8 +1678,8 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
             <p style="margin:.6rem 0 0">A Plataforma 360 é locada <strong>por hora</strong>: ao marcá-la em “Novo evento”, informe a duração do evento em horas (ex.: 3 horas). Essa duração aparece nos dados do evento, no contrato, no checklist da equipe e na consulta de disponibilidade. Pista Paris e DJ são <strong>por dia</strong>; Som é <strong>por quantidade</strong> (quantidade configurada aqui nas Configurações).</p>
           </details>
           <details class="setup-box">
-            <summary>Moldura 360: criar com o chat</summary>
-            <p style="margin:.6rem 0 0">Na aba Moldura 360, o <strong>chat da moldura</strong> entende tema, nome, idade e cores, monta as faixas e os textos, e você ajusta tudo livremente nos controles abaixo. Tudo dentro do sistema, sem sair do aplicativo: é só falar, criar e baixar o PNG 720x1280 para usar no vídeo do 360. No CapCut ou VN: importe o vídeo do 360, adicione o PNG como sobreposição e estique até preencher a tela.</p>
+            <summary>Moldura 360: editor de artes e Assistente de arte</summary>
+            <p style="margin:.6rem 0 0">Na aba Moldura 360, o <strong>Editor de artes</strong> tem a <strong>Assistente de arte</strong>: ela entende o tema, o nome, a idade e as cores, monta a arte na tela e você corrige o que precisar arrastando com o dedo. Tudo dentro do sistema, sem sair do aplicativo: é só falar, criar e baixar o PNG 720x1280 com o fundo transparente para usar no vídeo do 360. No CapCut ou VN: importe o vídeo do 360, adicione o PNG como sobreposição e estique até preencher a tela.</p>
           </details>
           <details class="setup-box">
             <summary>Backup e restauração</summary>
@@ -3826,8 +3952,25 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
         toast("Arquivo do contrato baixado.");
       });
 
-      /* ================= Moldura 360 ================= */
-      var frameImg = null;
+      /* ================= Editor de artes — Moldura 360 (estilo Canva) =================
+         Editor completo de artes da moldura 360, 720x1280, fundo transparente por
+         padrão. Camadas: texto, imagem, retângulo, círculo, linha, faixa e
+         decoração. Arrastar com o dedo ou o mouse, redimensionar pelas alças,
+         girar, camadas, desfazer/refazer, salvar no aparelho e baixar o PNG
+         720x1280 com o meio transparente, pronto para o vídeo do 360.
+         A "Assistente de arte" é um assistente LOCAL de design (não é o modelo
+         da Muse): entende temas, cores, nomes, idades e correções em português
+         e monta a arte a partir da biblioteca do editor. Ela pede, a assistente
+         cria na tela, ela corrige o que precisar e baixa o PNG para a equipe. */
+      var ED_W = 720, ED_H = 1280;
+      var ED_PALETTE = ["#f0b429", "#ffffff", "#101116", "#b3232a", "#1d3fae", "#d6336c", "#1c7a3d", "#7a2ea0", "#e8590c", "#00e5ff", "#f783ac", "#9775fa"];
+      var ED_FONTS = [
+        { v: "Archivo, sans-serif", l: "Archivo (padrão)" },
+        { v: "Arial, Helvetica, sans-serif", l: "Arial" },
+        { v: "Georgia, 'Times New Roman', serif", l: "Georgia (serifada)" },
+        { v: "'Courier New', monospace", l: "Courier (máquina)" },
+        { v: "'Comic Sans MS', 'Comic Sans', cursive", l: "Manuscrita" }
+      ];
       var THEMES = {
         aranha: { top: "#b3232a", bottom: "#1d3fae", grad: "#101116", text: "#ffffff", deco: "teia", title: "ANIVERSÁRIO", sub: "MK AUDIOVISUAL" },
         neon: { top: "#0e0e12", bottom: "#0e0e12", grad: "#00e5ff", text: "#7df9ff", deco: "estrelas", title: "NOITE NEON", sub: "MK AUDIOVISUAL" },
@@ -3841,133 +3984,849 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
         unicornio: { top: "#f783ac", bottom: "#9775fa", grad: "#ffdeeb", text: "#5c3d99", deco: "estrelas", title: "UNICÓRNIO", sub: "MK AUDIOVISUAL" },
         cha: { top: "#f3e9e4", bottom: "#e8b4b8", grad: "#c9a24b", text: "#5c4633", deco: "coracoes", title: "CHÁ DE BEBÊ", sub: "MK AUDIOVISUAL" }
       };
-      function drawFrame() {
-        var cv = $("frameCanvas"), ctx = cv.getContext("2d");
-        var W = 720, H = 1280, bh = Number($("fBandH").value);
-        ctx.clearRect(0, 0, W, H);
-        function band(y, h, flip) {
-          var g = ctx.createLinearGradient(0, y, 0, y + h);
-          g.addColorStop(0, flip ? $("fGrad").value : $("fTopColor").value);
-          g.addColorStop(1, flip ? $("fBottomColor").value : $("fGrad").value);
-          ctx.fillStyle = g; ctx.fillRect(0, y, W, h);
-        }
-        band(0, bh, false);
-        band(H - bh, bh, true);
-        ctx.fillStyle = $("fGrad").value;
-        ctx.fillRect(0, bh - 6, W, 6); ctx.fillRect(0, H - bh, W, 6);
-        /* decorações */
-        var deco = $("fDeco").value;
+      var COLORS_PT = { vermelho: "#b3232a", vermelha: "#b3232a", azul: "#1d3fae", rosa: "#d6336c", verde: "#1c7a3d", preto: "#101116", preta: "#101116", dourado: "#c9a24b", dourada: "#c9a24b", roxo: "#7a2ea0", roxa: "#7a2ea0", laranja: "#e8590c", amarelo: "#f0b429", amarela: "#f0b429", branco: "#f3e9e4", branca: "#f3e9e4", lilás: "#9775fa", lilas: "#9775fa", cinza: "#868e96", turquesa: "#00e5ff", marrom: "#7b4b2a", bege: "#f3e9e4", prata: "#adb5bd" };
+      var ED_GUIDE = { x: 0, y: 330, w: 720, h: 620 }; /* área central do vídeo: fica transparente */
+      var edLayers = []; /* ordem: [0] = mais atrás ... [n-1] = por cima */
+      var edSel = null;
+      var edTool = "select";
+      var edBg = null; /* null = transparente (padrão da moldura 360) */
+      var edZoom = 1;
+      var edUndoStack = [], edRedoStack = [];
+      var edIdSeq = 1;
+      var edDrag = null;
+      var edFlashIds = [], edFlashUntil = 0;
+      var edImgCache = {};
+      var edCtx = null;
+
+      /* ---------- camadas ---------- */
+      function edNewLayer(base) {
+        var L = base || {};
+        L.id = "L" + (edIdSeq++);
+        L.x = L.x == null ? ED_W / 2 : L.x;
+        L.y = L.y == null ? ED_H / 2 : L.y;
+        L.rotation = L.rotation || 0;
+        L.opacity = L.opacity == null ? 1 : L.opacity;
+        L.locked = !!L.locked;
+        return L;
+      }
+      function edLayerById(id) { for (var i = 0; i < edLayers.length; i++) if (edLayers[i].id === id) return edLayers[i]; return null; }
+      function edSelLayer() { return edSel ? edLayerById(edSel) : null; }
+      function edLayerName(L) {
+        if (L.type === "text") return "Texto: " + String(L.text || "").split("\n")[0].slice(0, 20);
+        if (L.type === "image") return "Imagem";
+        if (L.type === "rect") return L.name || "Retângulo";
+        if (L.type === "circle") return "Círculo";
+        if (L.type === "line") return "Linha";
+        if (L.type === "deco") return "Decoração";
+        return "Elemento";
+      }
+      function edSerializeLayer(L) {
+        var o = {};
+        ["id", "type", "name", "role", "x", "y", "w", "h", "rotation", "opacity", "locked", "text", "fontSize", "font", "bold", "italic", "align", "fill", "grad", "strokeWidth", "radius", "decoKind", "glyph", "colors", "count", "seed", "imgSrc"].forEach(function (k) { if (L[k] !== undefined) o[k] = L[k]; });
+        return o;
+      }
+      function edSerialize() { return JSON.stringify({ bg: edBg, layers: edLayers.map(edSerializeLayer) }); }
+      function edRehydrate(data) {
+        edBg = data.bg || null;
+        edLayers = (data.layers || []).map(function (o) {
+          var L = edNewLayer(o);
+          if (L.type === "image" && L.imgSrc) {
+            L.img = edImgCache[L.imgSrc] || null;
+            if (!L.img) {
+              var im = new Image();
+              im.onload = function () { edImgCache[L.imgSrc] = im; L.img = im; edDraw(false); };
+              im.src = L.imgSrc;
+              edImgCache[L.imgSrc] = im;
+              L.img = im;
+            }
+          }
+          return L;
+        });
+        edSel = null;
+      }
+      function edFontStr(L) { return (L.italic ? "italic " : "") + (L.bold ? "800 " : "400 ") + Math.round(L.fontSize || 48) + "px " + (L.font || "Archivo, sans-serif"); }
+      function edMeasureText(L, ctx) {
+        ctx = ctx || edCtx;
+        if (!ctx || L.type !== "text") return;
         ctx.save();
-        if (deco === "teia") {
+        ctx.font = edFontStr(L);
+        var lines = String(L.text || "").split("\n"), w = 0;
+        lines.forEach(function (ln) { w = Math.max(w, ctx.measureText(ln).width); });
+        ctx.restore();
+        L.w = Math.max(24, w);
+        L.h = Math.max(24, lines.length * (L.fontSize || 48) * 1.25);
+      }
+
+      /* ---------- desenho ---------- */
+      function edDrawLayer(ctx, L) {
+        ctx.save();
+        ctx.translate(L.x, L.y);
+        ctx.rotate((L.rotation || 0) * Math.PI / 180);
+        ctx.globalAlpha = (L.opacity == null ? 1 : L.opacity);
+        if (L.type === "text") {
+          ctx.font = edFontStr(L);
+          ctx.fillStyle = L.fill || "#ffffff";
+          ctx.textAlign = L.align || "center";
+          ctx.textBaseline = "middle";
+          var lines = String(L.text || "").split("\n"), lh = (L.fontSize || 48) * 1.25;
+          var ox = L.align === "left" ? -L.w / 2 : L.align === "right" ? L.w / 2 : 0;
+          lines.forEach(function (ln, i) { ctx.fillText(ln, ox, (i - (lines.length - 1) / 2) * lh); });
+        } else if (L.type === "rect") {
+          if (L.grad) { var g = ctx.createLinearGradient(0, -L.h / 2, 0, L.h / 2); g.addColorStop(0, L.fill || "#b3232a"); g.addColorStop(1, L.grad); ctx.fillStyle = g; }
+          else ctx.fillStyle = L.fill || "#b3232a";
+          edRoundRect(ctx, -L.w / 2, -L.h / 2, L.w, L.h, L.radius || 0);
+          ctx.fill();
+          if (L.strokeWidth > 0) { ctx.strokeStyle = L.stroke || L.fill || "#b3232a"; ctx.lineWidth = L.strokeWidth; edRoundRect(ctx, -L.w / 2, -L.h / 2, L.w, L.h, L.radius || 0); ctx.stroke(); }
+        } else if (L.type === "circle") {
+          ctx.beginPath();
+          ctx.ellipse(0, 0, L.w / 2, L.h / 2, 0, 0, Math.PI * 2);
+          ctx.fillStyle = L.fill || "#f0b429";
+          ctx.fill();
+          if (L.strokeWidth > 0) { ctx.strokeStyle = L.stroke || L.fill || "#f0b429"; ctx.lineWidth = L.strokeWidth; ctx.stroke(); }
+        } else if (L.type === "line") {
+          ctx.strokeStyle = L.fill || "#ffffff";
+          ctx.lineWidth = L.strokeWidth || 6;
+          ctx.lineCap = "round";
+          ctx.beginPath(); ctx.moveTo(-L.w / 2, 0); ctx.lineTo(L.w / 2, 0); ctx.stroke();
+        } else if (L.type === "image") {
+          if (L.img && L.img.complete && L.img.naturalWidth) ctx.drawImage(L.img, -L.w / 2, -L.h / 2, L.w, L.h);
+        } else if (L.type === "deco") {
+          edDrawDeco(ctx, L);
+        }
+        ctx.restore();
+      }
+      function edRoundRect(ctx, x, y, w, h, r) {
+        ctx.beginPath();
+        if (r > 0 && ctx.roundRect) { ctx.roundRect(x, y, w, h, Math.min(r, w / 2, h / 2)); return; }
+        ctx.rect(x, y, w, h);
+      }
+      function edDrawDeco(ctx, L) {
+        var seed = L.seed || 7;
+        function rnd() { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }
+        if (L.decoKind === "teia") {
           ctx.strokeStyle = "rgba(255,255,255,.75)"; ctx.lineWidth = 3;
-          [[0, 0], [W, 0]].forEach(function (c) {
+          [[-L.w / 2, -L.h / 2], [L.w / 2, -L.h / 2]].forEach(function (c) {
             for (var i = 0; i <= 5; i++) {
               ctx.beginPath(); ctx.moveTo(c[0], c[1]);
-              var ang = (Math.PI / 2) * (i / 5) + (c[0] ? Math.PI / 2 : 0);
-              ctx.lineTo(c[0] + Math.cos(ang) * 190 * (c[0] ? -1 : 1), c[1] + Math.sin(ang) * 190);
+              var ang = (Math.PI / 2) * (i / 5) + (c[0] > 0 ? Math.PI / 2 : 0);
+              ctx.lineTo(c[0] + Math.cos(ang) * 190 * (c[0] > 0 ? -1 : 1), c[1] + Math.sin(ang) * 190);
               ctx.stroke();
             }
             [55, 105, 155].forEach(function (r) {
-              ctx.beginPath(); ctx.arc(c[0], c[1], r, c[0] ? Math.PI / 2 : 0, c[0] ? Math.PI : Math.PI / 2); ctx.stroke();
+              ctx.beginPath(); ctx.arc(c[0], c[1], r, c[0] > 0 ? Math.PI / 2 : 0, c[0] > 0 ? Math.PI : Math.PI / 2); ctx.stroke();
             });
           });
-        } else if (deco === "estrelas" || deco === "bolas" || deco === "coracoes") {
-          var glyph = deco === "estrelas" ? "★" : deco === "bolas" ? "●" : "♥";
-          var colors = ["#ffffff", $("fGrad").value, "#f0b429", "#e2543e", "#7df9ff"];
-          var seed = 7;
-          function rnd() { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }
-          for (var i = 0; i < 46; i++) {
-            var x = rnd() * W, y = rnd() < 0.5 ? rnd() * bh : H - bh + rnd() * bh;
-            ctx.fillStyle = colors[i % colors.length];
-            ctx.font = (14 + rnd() * 22) + "px sans-serif";
-            ctx.fillText(glyph, x, y);
-          }
+          return;
+        }
+        var glyph = L.glyph || "★";
+        var colors = L.colors || ["#ffffff", "#f0b429", "#e2543e", "#7df9ff"];
+        var n = L.count || 26;
+        for (var i = 0; i < n; i++) {
+          var x = (rnd() - 0.5) * L.w, y = (rnd() - 0.5) * L.h;
+          ctx.fillStyle = colors[i % colors.length];
+          ctx.font = (14 + rnd() * 22) + "px sans-serif";
+          ctx.textAlign = "center"; ctx.textBaseline = "middle";
+          ctx.fillText(glyph, x, y);
+        }
+      }
+      function edScale() { var cv = $("edCanvas"); if (!cv || !cv.getBoundingClientRect) return 0.5; return Math.max(0.05, cv.getBoundingClientRect().width / ED_W); }
+      function edDraw(forExport) {
+        var ctx = edCtx; if (!ctx) return;
+        ctx.save();
+        ctx.clearRect(0, 0, ED_W, ED_H);
+        if (edBg) { ctx.fillStyle = edBg; ctx.fillRect(0, 0, ED_W, ED_H); }
+        edLayers.forEach(function (L) { if (L.type === "text") edMeasureText(L, ctx); edDrawLayer(ctx, L); });
+        if (!forExport) {
+          /* guia da área do vídeo (só no editor — nunca vai para o PNG) */
+          ctx.save();
+          ctx.setLineDash([12, 9]);
+          ctx.strokeStyle = "rgba(240,180,41,.9)";
+          ctx.lineWidth = 2.5;
+          ctx.strokeRect(ED_GUIDE.x + 6, ED_GUIDE.y, ED_GUIDE.w - 12, ED_GUIDE.h);
+          ctx.setLineDash([]);
+          ctx.fillStyle = "rgba(240,180,41,.95)";
+          ctx.font = "800 22px Archivo, sans-serif";
+          ctx.textAlign = "center"; ctx.textBaseline = "middle";
+          ctx.fillText("ÁREA DO VÍDEO — FICA TRANSPARENTE", ED_W / 2, ED_GUIDE.y + 24);
+          ctx.restore();
+          edDrawSelection(ctx);
         }
         ctx.restore();
-        /* textos */
-        ctx.fillStyle = $("fTextColor").value;
-        ctx.textAlign = "center";
-        ctx.font = "800 54px Archivo, sans-serif";
-        wrapText(ctx, $("fTitle").value.toUpperCase(), W / 2, bh / 2 + 4, W - 70, 58);
-        ctx.font = "700 40px Archivo, sans-serif";
-        wrapText(ctx, $("fSub").value.toUpperCase(), W / 2, H - bh / 2 + 8, W - 70, 46);
-        if (frameImg) {
-          var iw = 170, ih = iw * frameImg.height / frameImg.width;
-          ctx.drawImage(frameImg, W - iw - 24, H - bh - ih - 18, iw, ih);
+      }
+      function edLayerBox(L) { return { cx: L.x, cy: L.y, w: L.w || 100, h: L.h || 100, rot: L.rotation || 0 }; }
+      function edBoxCorners(b) {
+        var rad = b.rot * Math.PI / 180, c = Math.cos(rad), s = Math.sin(rad), pts = [];
+        [[-1, -1], [1, -1], [1, 1], [-1, 1], [0, -1], [1, 0], [0, 1], [-1, 0]].forEach(function (d) {
+          var lx = d[0] * b.w / 2, ly = d[1] * b.h / 2;
+          pts.push({ x: b.cx + lx * c - ly * s, y: b.cy + lx * s + ly * c, sx: d[0], sy: d[1] });
+        });
+        return pts;
+      }
+      function edDrawSelection(ctx) {
+        var L = edSelLayer(); if (!L) return;
+        var b = edLayerBox(L), pts = edBoxCorners(b), sc = edScale(), hs = 26 / sc;
+        ctx.save();
+        ctx.strokeStyle = "#f0b429"; ctx.lineWidth = 2.5 / sc;
+        ctx.beginPath();
+        [pts[0], pts[1], pts[2], pts[3]].forEach(function (p, i) { if (i === 0) ctx.moveTo(p.x, p.y); else ctx.lineTo(p.x, p.y); });
+        ctx.closePath(); ctx.stroke();
+        var top = pts[4];
+        var rx = top.x, ry = top.y - 70 / sc;
+        ctx.beginPath(); ctx.moveTo(top.x, top.y); ctx.lineTo(rx, ry); ctx.stroke();
+        ctx.fillStyle = "#f0b429";
+        ctx.beginPath(); ctx.arc(rx, ry, 14 / sc, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = "#101116"; ctx.lineWidth = 2 / sc;
+        ctx.beginPath(); ctx.arc(rx, ry, 8 / sc, 0, Math.PI * 2); ctx.stroke();
+        pts.forEach(function (p) {
+          ctx.fillStyle = "#ffffff"; ctx.strokeStyle = "#f0b429"; ctx.lineWidth = 2 / sc;
+          ctx.fillRect(p.x - hs / 2, p.y - hs / 2, hs, hs);
+          ctx.strokeRect(p.x - hs / 2, p.y - hs / 2, hs, hs);
+        });
+        if (Date.now() < edFlashUntil && edFlashIds.indexOf(L.id) >= 0) {
+          ctx.strokeStyle = "#f0b429"; ctx.lineWidth = (5 + 2 * Math.sin(Date.now() / 90)) / sc;
+          ctx.strokeRect(b.cx - b.w / 2 - 10 / sc, b.cy - b.h / 2 - 10 / sc, b.w + 20 / sc, b.h + 20 / sc);
+        }
+        ctx.restore();
+      }
+      function edFlash(ids) {
+        edFlashIds = ids || [];
+        edFlashUntil = Date.now() + 1400;
+        edDraw(false);
+        setTimeout(function () { edFlashIds = []; edDraw(false); }, 1450);
+      }
+      function edShowCanvas() { try { var cv = $("edCanvas"); if (cv && cv.scrollIntoView) cv.scrollIntoView({ behavior: "smooth", block: "center" }); } catch (e) {} }
+
+      /* ---------- acerto de ponto / seleção ---------- */
+      function edPointerPos(e) {
+        var cv = $("edCanvas"), r = cv.getBoundingClientRect();
+        return { x: (e.clientX - r.left) * ED_W / r.width, y: (e.clientY - r.top) * ED_H / r.height };
+      }
+      function edToLocal(L, p) {
+        var rad = -(L.rotation || 0) * Math.PI / 180, c = Math.cos(rad), s = Math.sin(rad);
+        var dx = p.x - L.x, dy = p.y - L.y;
+        return { x: dx * c - dy * s, y: dx * s + dy * c };
+      }
+      function edHitLayer(p) {
+        for (var i = edLayers.length - 1; i >= 0; i--) {
+          var L = edLayers[i];
+          if (L.locked) continue;
+          var lp = edToLocal(L, p);
+          if (L.type === "text") edMeasureText(L);
+          if (L.type === "line") {
+            var d = Math.abs(lp.y);
+            if (Math.abs(lp.x) <= L.w / 2 + 8 && d <= Math.max(10, (L.strokeWidth || 6) / 2 + 6)) return L;
+          } else if (L.type === "circle") {
+            var ex = lp.x / (L.w / 2 + 8), ey = lp.y / (L.h / 2 + 8);
+            if (ex * ex + ey * ey <= 1) return L;
+          } else if (Math.abs(lp.x) <= (L.w || 100) / 2 + 6 && Math.abs(lp.y) <= (L.h || 100) / 2 + 6) return L;
+        }
+        return null;
+      }
+      function edHitHandle(p) {
+        var L = edSelLayer(); if (!L) return null;
+        var b = edLayerBox(L), pts = edBoxCorners(b), sc = edScale(), tol = 20 / sc;
+        var top = pts[4];
+        var rx = top.x, ry = top.y - 70 / sc;
+        if (Math.hypot(p.x - rx, p.y - ry) <= tol) return { mode: "rotate" };
+        var names = ["nw", "ne", "se", "sw", "n", "e", "s", "w"];
+        for (var i = 0; i < pts.length; i++) {
+          if (Math.hypot(p.x - pts[i].x, p.y - pts[i].y) <= tol) return { mode: "resize", handle: names[i] };
+        }
+        return null;
+      }
+
+      /* ---------- histórico ---------- */
+      function edPushHistory() {
+        edUndoStack.push(edSerialize());
+        if (edUndoStack.length > 40) edUndoStack.shift();
+        edRedoStack = [];
+        edRenderUndoRedo();
+      }
+      function edRestore(snapshot) {
+        try { edRehydrate(JSON.parse(snapshot)); } catch (e) { return; }
+        edRenderAll();
+      }
+      function edUndo() {
+        if (!edUndoStack.length) return;
+        edRedoStack.push(edSerialize());
+        edRestore(edUndoStack.pop());
+        edRenderUndoRedo();
+      }
+      function edRedo() {
+        if (!edRedoStack.length) return;
+        edUndoStack.push(edSerialize());
+        edRestore(edRedoStack.pop());
+        edRenderUndoRedo();
+      }
+      function edRenderUndoRedo() {
+        var u = $("edUndo"), r = $("edRedo");
+        if (u) u.disabled = !edUndoStack.length;
+        if (r) r.disabled = !edRedoStack.length;
+      }
+
+      /* ---------- ferramentas ---------- */
+      function edSetTool(t) {
+        edTool = t;
+        document.querySelectorAll(".ed-tool").forEach(function (b) { b.classList.toggle("is-active", b.getAttribute("data-ed-tool") === t); });
+      }
+      function edAddLayerAt(tool, p) {
+        var L = null;
+        if (tool === "text") L = edNewLayer({ type: "text", text: "Seu texto aqui", fontSize: 48, bold: true, font: "Archivo, sans-serif", fill: "#ffffff", align: "center", x: p.x, y: p.y, role: "text" });
+        else if (tool === "rect") L = edNewLayer({ type: "rect", x: p.x, y: p.y, w: 240, h: 160, fill: "#f0b429", strokeWidth: 0, radius: 0 });
+        else if (tool === "circle") L = edNewLayer({ type: "circle", x: p.x, y: p.y, w: 180, h: 180, fill: "#f0b429", strokeWidth: 0 });
+        else if (tool === "line") L = edNewLayer({ type: "line", x: p.x, y: p.y, w: 300, fill: "#ffffff", strokeWidth: 6 });
+        else if (tool === "band") L = edNewLayer({ type: "rect", name: "Faixa", x: ED_W / 2, y: Math.max(95, Math.min(ED_H - 95, p.y)), w: ED_W, h: 190, fill: "#b3232a", strokeWidth: 0, radius: 0 });
+        else if (tool === "deco") {
+          var kind = ($("edDecoKind") || {}).value || "estrelas";
+          L = edNewLayer({ type: "deco", x: p.x, y: p.y, w: 720, h: 190, decoKind: kind, glyph: kind === "coracoes" ? "♥" : kind === "bolas" ? "●" : kind === "teia" ? "" : "★", colors: ["#ffffff", "#f0b429", "#e2543e", "#7df9ff"], count: 26, seed: 7 + Math.floor(Math.random() * 90) });
+        }
+        if (!L) return null;
+        edPushHistory();
+        edLayers.push(L);
+        edSel = L.id;
+        edSetTool("select");
+        edRenderAll();
+        edFlash([L.id]);
+        return L;
+      }
+      function edAddImageFile(file) {
+        if (!file) return;
+        var rd = new FileReader();
+        rd.onload = function () {
+          var src = rd.result;
+          var im = new Image();
+          im.onload = function () {
+            edImgCache[src] = im;
+            var maxW = 360, w = im.naturalWidth, h = im.naturalHeight;
+            if (w > maxW) { h = h * maxW / w; w = maxW; }
+            edPushHistory();
+            var L = edNewLayer({ type: "image", x: ED_W / 2, y: ED_H / 2, w: w, h: h, img: im, imgSrc: src });
+            edLayers.push(L);
+            edSel = L.id;
+            edRenderAll();
+            edFlash([L.id]);
+            toast("Imagem adicionada. Arraste para posicionar.");
+          };
+          im.src = src;
+        };
+        rd.readAsDataURL(file);
+      }
+
+      /* ---------- eventos do canvas ---------- */
+      function edCanvasDown(e) {
+        e.preventDefault();
+        var cv = $("edCanvas");
+        try { cv.setPointerCapture(e.pointerId); } catch (err) {}
+        var p = edPointerPos(e);
+        if (edTool === "image") { $("edImgInput").click(); return; }
+        if (edTool !== "select") { edAddLayerAt(edTool, p); return; }
+        var h = edHitHandle(p);
+        if (h) {
+          var L = edSelLayer();
+          edPushHistory();
+          edDrag = { mode: h.mode, handle: h.handle || null, startP: p, orig: JSON.parse(JSON.stringify(edSerializeLayer(L))), id: L.id };
+          return;
+        }
+        var hit = edHitLayer(p);
+        if (hit) {
+          edSel = hit.id;
+          edPushHistory();
+          edDrag = { mode: "move", startP: p, orig: JSON.parse(JSON.stringify(edSerializeLayer(hit))), id: hit.id };
+          edRenderAll();
+        } else {
+          edSel = null;
+          edRenderAll();
         }
       }
-      function wrapText(ctx, text, x, y, maxW, lh) {
-        var words = String(text || "").split(" "), lines = [], line = "";
-        words.forEach(function (w) {
-          var test = line ? line + " " + w : w;
-          if (ctx.measureText(test).width > maxW && line) { lines.push(line); line = w; } else line = test;
-        });
-        if (line) lines.push(line);
-        var startY = y - ((lines.length - 1) * lh) / 2;
-        lines.forEach(function (l, i) { ctx.fillText(l, x, startY + i * lh); });
+      function edCanvasMove(e) {
+        if (!edDrag) return;
+        e.preventDefault();
+        var p = edPointerPos(e);
+        var L = edLayerById(edDrag.id);
+        if (!L) return;
+        var o = edDrag.orig;
+        if (edDrag.mode === "move") {
+          L.x = Math.max(-200, Math.min(ED_W + 200, o.x + (p.x - edDrag.startP.x)));
+          L.y = Math.max(-200, Math.min(ED_H + 200, o.y + (p.y - edDrag.startP.y)));
+        } else if (edDrag.mode === "rotate") {
+          var ang = Math.atan2(p.y - o.y, p.x - o.x) * 180 / Math.PI + 90;
+          var snapped = Math.round(ang / 15) * 15;
+          if (Math.abs(ang - snapped) <= 4) ang = snapped;
+          L.rotation = Math.max(-180, Math.min(180, Math.round(ang)));
+        } else if (edDrag.mode === "resize") {
+          var rad = -(o.rotation || 0) * Math.PI / 180, c = Math.cos(rad), s = Math.sin(rad);
+          var dx = p.x - o.x, dy = p.y - o.y;
+          var lp = { x: dx * c - dy * s, y: dx * s + dy * c };
+          var hd = edDrag.handle || "se";
+          var ax = (hd.indexOf("w") >= 0 ? 1 : hd.indexOf("e") >= 0 ? -1 : 0) * o.w / 2;
+          var ay = (hd.indexOf("n") >= 0 ? 1 : hd.indexOf("s") >= 0 ? -1 : 0) * o.h / 2;
+          var isCorner = hd.length === 2;
+          var nW = o.w, nH = o.h;
+          if (isCorner || hd === "e" || hd === "w") nW = Math.max(24, Math.abs(lp.x - ax));
+          if (isCorner || hd === "n" || hd === "s") nH = Math.max(24, Math.abs(lp.y - ay));
+          var nCx = (lp.x + ax) / 2, nCy = (lp.y + ay) / 2;
+          if (hd === "e" || hd === "w") nCy = 0;
+          if (hd === "n" || hd === "s") nCx = 0;
+          var rad2 = (o.rotation || 0) * Math.PI / 180, c2 = Math.cos(rad2), s2 = Math.sin(rad2);
+          L.x = o.x + nCx * c2 - nCy * s2;
+          L.y = o.y + nCx * s2 + nCy * c2;
+          if (L.type === "text") {
+            var f = Math.max(nH / Math.max(1, o.h), 0.2);
+            L.fontSize = Math.max(12, Math.min(200, Math.round((o.fontSize || 48) * f)));
+            edMeasureText(L);
+          } else if (L.type === "line") {
+            L.w = nW;
+          } else {
+            L.w = nW; L.h = nH;
+          }
+        }
+        edDraw(false);
+        edRenderProps();
       }
-      ["fTopColor", "fBottomColor", "fGrad", "fTextColor", "fDeco"].forEach(function (id) {
-        $(id).addEventListener("input", drawFrame);
-      });
-      ["fTitle", "fSub"].forEach(function (id) { $(id).addEventListener("input", drawFrame); });
-      $("fBandH").addEventListener("input", function () { $("fBandHVal").textContent = this.value; drawFrame(); });
-      document.querySelectorAll("button[data-theme]").forEach(function (b) {
-        b.addEventListener("click", function () {
-          var t = THEMES[b.getAttribute("data-theme")];
-          $("fTopColor").value = t.top; $("fBottomColor").value = t.bottom;
-          $("fGrad").value = t.grad; $("fTextColor").value = t.text;
-          $("fDeco").value = t.deco; $("fTitle").value = t.title; $("fSub").value = t.sub;
-          drawFrame(); toast("Tema aplicado. Ajuste livremente.");
+      function edCanvasUp() {
+        if (!edDrag) return;
+        edDrag = null;
+        edRenderAll();
+      }
+      function edCanvasDbl(e) {
+        var p = edPointerPos(e);
+        var hit = edHitLayer(p);
+        if (hit && hit.type === "text") {
+          edSel = hit.id;
+          edRenderAll();
+          var t = $("edText");
+          if (t) { t.focus(); t.select(); }
+        }
+      }
+
+      /* ---------- painel de propriedades ---------- */
+      function edBuildSwatches(el, colors, onPick, active) {
+        if (!el) return;
+        el.innerHTML = "";
+        colors.forEach(function (col) {
+          var b = document.createElement("button");
+          b.type = "button";
+          b.className = "ed-swatch" + (active === col ? " is-active" : "");
+          b.style.background = col;
+          b.title = col;
+          b.addEventListener("click", function () { onPick(col); });
+          el.appendChild(b);
         });
-      });
-      $("fImg").addEventListener("change", function () {
-        var f = this.files && this.files[0];
-        if (!f) return;
-        var img = new Image();
-        img.onload = function () { frameImg = img; drawFrame(); URL.revokeObjectURL(img.src); };
-        img.src = URL.createObjectURL(f);
-      });
+      }
+      function edRenderProps() {
+        var L = edSelLayer();
+        var empty = $("edPropsEmpty"), body = $("edPropsBody");
+        if (empty) empty.hidden = !!L;
+        if (body) body.hidden = !L;
+        if (!L) return;
+        var isText = L.type === "text";
+        var isShape = L.type === "rect" || L.type === "circle";
+        var isLine = L.type === "line";
+        ["edPropTextWrap", "edPropFontWrap", "edPropSizeWrap", "edPropStyleWrap"].forEach(function (id) { var n = $(id); if (n) n.hidden = !isText; });
+        var sw = $("edPropStrokeWrap"); if (sw) sw.hidden = !(isShape || isLine);
+        var rw = $("edPropRadiusWrap"); if (rw) rw.hidden = !isShape || L.type !== "rect";
+        var t = $("edText"); if (t && t.value !== (L.text || "")) t.value = L.text || "";
+        var fs = $("edFontSize"); if (fs) { fs.value = L.fontSize || 48; var fv = $("edFontSizeVal"); if (fv) fv.textContent = Math.round(L.fontSize || 48); }
+        var fo = $("edFont"); if (fo) fo.value = L.font || "Archivo, sans-serif";
+        var b = $("edBold"); if (b) b.classList.toggle("is-active", !!L.bold);
+        var it = $("edItalic"); if (it) it.classList.toggle("is-active", !!L.italic);
+        [["edAlignL", "left"], ["edAlignC", "center"], ["edAlignR", "right"]].forEach(function (a) { var n = $(a[0]); if (n) n.classList.toggle("is-active", (L.align || "center") === a[1]); });
+        var fc = $("edFillColor"); if (fc) fc.value = L.fill || "#ffffff";
+        edBuildSwatches($("edFillSwatches"), ED_PALETTE, function (col) { edPropChange(function () { L.fill = col; }); }, L.fill);
+        var st = $("edStrokeW"); if (st) { st.value = L.strokeWidth == null ? 6 : L.strokeWidth; var sv = $("edStrokeWVal"); if (sv) sv.textContent = st.value; }
+        var ra = $("edRadius"); if (ra) { ra.value = L.radius || 0; var rv = $("edRadiusVal"); if (rv) rv.textContent = ra.value; }
+        var op = $("edOpacity"); if (op) { op.value = Math.round((L.opacity == null ? 1 : L.opacity) * 100); var ov = $("edOpacityVal"); if (ov) ov.textContent = op.value + "%"; }
+        var ro = $("edRotation"); if (ro) { ro.value = L.rotation || 0; var rv2 = $("edRotationVal"); if (rv2) rv2.textContent = (L.rotation || 0) + "°"; }
+        var lk = $("edLock"); if (lk) lk.textContent = L.locked ? "🔓 Destravar" : "🔒 Travar";
+      }
+      var edPropsHistArmed = false;
+      function edPropChange(fn) {
+        if (!edPropsHistArmed) { edPushHistory(); edPropsHistArmed = true; }
+        fn();
+        edDraw(false);
+        edRenderLayers();
+      }
+      function edPropChangeEnd() { edPropsHistArmed = false; edRenderProps(); }
+
+      /* ---------- lista de camadas ---------- */
+      function edRenderLayers() {
+        var box = $("edLayers"); if (!box) return;
+        box.innerHTML = "";
+        if (!edLayers.length) { box.innerHTML = "<p class='meta' style='margin:0'>Nenhum elemento ainda. Peça para a assistente montar ou use as ferramentas acima.</p>"; return; }
+        for (var i = edLayers.length - 1; i >= 0; i--) {
+          (function (L, idx) {
+            var row = document.createElement("div");
+            row.className = "ed-layer-row" + (edSel === L.id ? " is-active" : "");
+            var nm = document.createElement("span");
+            nm.className = "nm";
+            nm.textContent = (L.locked ? "🔒 " : "") + edLayerName(L);
+            row.appendChild(nm);
+            var up = document.createElement("button"); up.type = "button"; up.className = "btn small"; up.textContent = "↑"; up.title = "Para frente";
+            up.addEventListener("click", function (ev) { ev.stopPropagation(); edPushHistory(); edMoveLayer(L.id, 1); });
+            var dn = document.createElement("button"); dn.type = "button"; dn.className = "btn small"; dn.textContent = "↓"; dn.title = "Para trás";
+            dn.addEventListener("click", function (ev) { ev.stopPropagation(); edPushHistory(); edMoveLayer(L.id, -1); });
+            row.appendChild(up); row.appendChild(dn);
+            row.addEventListener("click", function () { edSel = L.id; edRenderAll(); });
+            box.appendChild(row);
+          })(edLayers[i], i);
+        }
+      }
+      function edMoveLayer(id, dir) {
+        var i = -1;
+        for (var k = 0; k < edLayers.length; k++) if (edLayers[k].id === id) { i = k; break; }
+        if (i < 0) return;
+        var j = i + dir;
+        if (j < 0 || j >= edLayers.length) return;
+        var tmp = edLayers[i]; edLayers[i] = edLayers[j]; edLayers[j] = tmp;
+        edRenderAll();
+      }
+      function edDuplicateLayer(id) {
+        var L = edLayerById(id); if (!L) return;
+        edPushHistory();
+        var c = JSON.parse(JSON.stringify(edSerializeLayer(L)));
+        delete c.id;
+        c = edNewLayer(c);
+        c.x = Math.min(ED_W - 40, (L.x || 360) + 24);
+        c.y = Math.min(ED_H - 40, (L.y || 640) + 24);
+        if (c.type === "image" && c.imgSrc) c.img = edImgCache[c.imgSrc] || null;
+        edLayers.push(c);
+        edSel = c.id;
+        edRenderAll();
+      }
+
+      /* ---------- salvar / carregar ---------- */
+      function edLoadSavedArts() { try { return JSON.parse(localStorage.getItem("mk360Arts-v1") || "[]"); } catch (e) { return []; } }
+      function edSaveSavedArts(list) { try { localStorage.setItem("mk360Arts-v1", JSON.stringify(list)); } catch (e) {} }
+      function edRenderSaved() {
+        var box = $("edSaved"); if (!box) return;
+        box.innerHTML = "";
+        var list = edLoadSavedArts();
+        if (!list.length) { box.innerHTML = "<p class='meta' style='margin:0'>Nenhuma arte salva neste aparelho ainda.</p>"; return; }
+        list.forEach(function (a) {
+          var row = document.createElement("div");
+          row.className = "ed-saved-row";
+          var nm = document.createElement("span");
+          nm.className = "nm";
+          nm.textContent = a.name + " · " + new Date(a.at).toLocaleDateString("pt-BR");
+          var open = document.createElement("button"); open.type = "button"; open.className = "btn small"; open.textContent = "Abrir";
+          open.addEventListener("click", function () {
+            edPushHistory();
+            edRehydrate({ bg: a.bg, layers: a.layers });
+            edRenderAll();
+            toast("Arte \"" + a.name + "\" aberta.");
+          });
+          var del = document.createElement("button"); del.type = "button"; del.className = "btn small"; del.textContent = "Excluir";
+          del.addEventListener("click", function () {
+            edSaveSavedArts(edLoadSavedArts().filter(function (x) { return x.id !== a.id; }));
+            edRenderSaved();
+          });
+          row.appendChild(nm); row.appendChild(open); row.appendChild(del);
+          box.appendChild(row);
+        });
+      }
+
+      /* ---------- exportar PNG ---------- */
+      function edRenderExportCanvas() {
+        var off = document.createElement("canvas");
+        off.width = ED_W; off.height = ED_H;
+        var ctx = off.getContext("2d");
+        var keep = edCtx;
+        edCtx = ctx;
+        ctx.save();
+        ctx.clearRect(0, 0, ED_W, ED_H);
+        if (edBg) { ctx.fillStyle = edBg; ctx.fillRect(0, 0, ED_W, ED_H); }
+        edLayers.forEach(function (L) { if (L.type === "text") edMeasureText(L, ctx); edDrawLayer(ctx, L); });
+        ctx.restore();
+        edCtx = keep;
+        return off;
+      }
+      function edExportPNG() {
+        var off = edRenderExportCanvas();
+        function done(url, blob) {
+          var a = document.createElement("a");
+          a.download = "moldura-360-mk.png";
+          a.href = url;
+          a.click();
+          if (blob) setTimeout(function () { try { URL.revokeObjectURL(url); } catch (e) {} }, 5000);
+          toast("PNG 720×1280 baixado, com o meio transparente.");
+        }
+        if (off.toBlob) off.toBlob(function (b) { if (b) done(URL.createObjectURL(b), true); else done(off.toDataURL("image/png")); });
+        else done(off.toDataURL("image/png"));
+      }
+
+      /* ---------- temas prontos ---------- */
+      function edDecoFor(kind) {
+        return kind === "teia" ? { decoKind: "teia", glyph: "", colors: ["#ffffff"] }
+          : kind === "coracoes" ? { decoKind: "coracoes", glyph: "♥", colors: ["#ffffff", "#f783ac", "#f0b429"] }
+          : kind === "bolas" ? { decoKind: "bolas", glyph: "●", colors: ["#ffffff", "#f0b429", "#e2543e", "#7df9ff"] }
+          : { decoKind: "estrelas", glyph: "★", colors: ["#ffffff", "#f0b429", "#e2543e", "#7df9ff"] };
+      }
+      function edApplyTheme(name, opts) {
+        var t = THEMES[name] || THEMES.niver;
+        opts = opts || {};
+        var bh = opts.bandH || 190;
+        edPushHistory();
+        edLayers = [];
+        edBg = null;
+        var top = edNewLayer({ type: "rect", name: "Faixa de cima", x: ED_W / 2, y: bh / 2, w: ED_W, h: bh, fill: opts.top || t.top, grad: t.grad, strokeWidth: 0, radius: 0 });
+        var bot = edNewLayer({ type: "rect", name: "Faixa de baixo", x: ED_W / 2, y: ED_H - bh / 2, w: ED_W, h: bh, fill: opts.bottom || t.bottom, grad: t.grad, strokeWidth: 0, radius: 0 });
+        var d1 = edDecoFor(t.deco), d2 = edDecoFor(t.deco);
+        var decoTop = edNewLayer({ type: "deco", x: ED_W / 2, y: bh / 2, w: ED_W, h: bh, decoKind: d1.decoKind, glyph: d1.glyph, colors: d1.colors, count: 26, seed: 7 });
+        var decoBot = edNewLayer({ type: "deco", x: ED_W / 2, y: ED_H - bh / 2, w: ED_W, h: bh, decoKind: d2.decoKind, glyph: d2.glyph, colors: d2.colors, count: 26, seed: 21 });
+        var title = edNewLayer({ type: "text", role: "title", text: opts.title || t.title, fontSize: 54, bold: true, font: "Archivo, sans-serif", fill: t.text, align: "center", x: ED_W / 2, y: bh / 2 });
+        var sub = edNewLayer({ type: "text", role: "sub", text: opts.sub || t.sub, fontSize: 40, bold: true, font: "Archivo, sans-serif", fill: t.text, align: "center", x: ED_W / 2, y: ED_H - bh / 2 });
+        edLayers = [top, bot, decoTop, decoBot, title, sub];
+        edSel = title.id;
+        edRenderAll();
+        edFlash([title.id, sub.id, top.id, bot.id]);
+        edShowCanvas();
+      }
+      function edBandLayers() { return edLayers.filter(function (L) { return L.type === "rect" && L.name && L.name.indexOf("Faixa") === 0; }); }
+      function edTitleLayer() {
+        for (var i = 0; i < edLayers.length; i++) if (edLayers[i].role === "title") return edLayers[i];
+        var best = null;
+        edLayers.forEach(function (L) { if (L.type === "text" && (!best || (L.fontSize || 0) > (best.fontSize || 0))) best = L; });
+        return best;
+      }
+      function edSubLayer() {
+        for (var i = 0; i < edLayers.length; i++) if (edLayers[i].role === "sub") return edLayers[i];
+        return null;
+      }
+
+      /* ---------- Assistente de arte (assistente local, não é a Muse) ---------- */
       function aiSay(text, who) {
         var chat = $("aiChat"); if (!chat) return;
         var d = document.createElement("div");
         d.style.cssText = who === "user" ? "background:#e8f0fe;color:#111;border-radius:12px;padding:10px 12px;max-width:92%;align-self:flex-end" : "background:#101116;color:#fff;border:1px solid #2c2d36;border-radius:12px;padding:10px 12px;max-width:92%";
         d.textContent = text; chat.appendChild(d); chat.scrollTop = chat.scrollHeight;
       }
-      var COLORS_PT = { vermelho: "#b3232a", vermelha: "#b3232a", azul: "#1d3fae", rosa: "#d6336c", verde: "#1c7a3d", preto: "#101116", preta: "#101116", dourado: "#c9a24b", dourada: "#c9a24b", roxo: "#7a2ea0", roxa: "#7a2ea0", laranja: "#e8590c", amarelo: "#f0b429", amarela: "#f0b429", branco: "#f3e9e4", branca: "#f3e9e4", lilás: "#9775fa", lilas: "#9775fa", cinza: "#868e96" };
-      function aiCreateFrame(raw) {
-        var p = (raw || "").toLowerCase();
-        var theme = "niver";
-        if (/aranha|spider/.test(p)) theme = "aranha";
-        else if (/batman|morcego/.test(p)) theme = "batman";
-        else if (/princesa|15 anos|quinze/.test(p)) theme = "princesa";
-        else if (/unic[oó]rnio/.test(p)) theme = "unicornio";
-        else if (/futebol|flamengo|corinthians|palmeiras/.test(p)) theme = "futebol";
-        else if (/neon/.test(p)) theme = "neon";
-        else if (/dourad|ouro|luxo/.test(p)) theme = "ouro";
-        else if (/casamento|noiv|formatura/.test(p)) theme = "casamento";
-        else if (/ch[aá] de beb[eê]|ch[aá] de fralda/.test(p)) theme = "cha";
-        else if (/estrela|noite/.test(p)) theme = "estrelas";
+      function edAISuggest(options) {
+        var chat = $("aiChat"); if (!chat) return;
+        var d = document.createElement("div");
+        d.style.cssText = "display:flex;flex-wrap:wrap;gap:6px";
+        options.forEach(function (opt) {
+          var b = document.createElement("button");
+          b.type = "button"; b.className = "btn small"; b.textContent = opt;
+          b.addEventListener("click", function () { var i = $("aiPrompt"); if (i) i.value = opt; aiSend(); });
+          d.appendChild(b);
+        });
+        chat.appendChild(d); chat.scrollTop = chat.scrollHeight;
+      }
+      function edAINorm(s) { return String(s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, ""); }
+      function edAIDetectTheme(p) {
+        if (/aranha|spider/.test(p)) return "aranha";
+        if (/batman|morcego/.test(p)) return "batman";
+        if (/princesa|15 anos|quinze/.test(p)) return "princesa";
+        if (/unicornio/.test(p)) return "unicornio";
+        if (/futebol|flamengo|corinthians|palmeiras/.test(p)) return "futebol";
+        if (/neon/.test(p)) return "neon";
+        if (/dourad|ouro|luxo/.test(p)) return "ouro";
+        if (/casamento|noiv|formatura/.test(p)) return "casamento";
+        if (/cha de bebe|cha de fralda/.test(p)) return "cha";
+        if (/estrela|noite/.test(p)) return "estrelas";
+        return null;
+      }
+      function edAIThemeName(key) {
+        return { aranha: "do Homem-Aranha", princesa: "de princesa", futebol: "de futebol", neon: "neon", ouro: "dourada", casamento: "de casamento", cha: "de chá de bebê", batman: "do herói", unicornio: "de unicórnio", estrelas: "de noite estrelada", niver: "de aniversário" }[key] || key;
+      }
+      function edAIFindColor(p) {
+        var found = [];
+        Object.keys(COLORS_PT).forEach(function (c) { if (p.indexOf(c) >= 0 && found.indexOf(c) < 0) found.push(c); });
+        return found;
+      }
+      function edAICreateFrom(raw) {
+        var p = edAINorm(raw);
+        var theme = edAIDetectTheme(p) || "niver";
         var tt = THEMES[theme];
-        $("fTopColor").value = tt.top; $("fBottomColor").value = tt.bottom;
-        $("fGrad").value = tt.grad; $("fTextColor").value = tt.text; $("fDeco").value = tt.deco;
-        var foundColors = Object.keys(COLORS_PT).filter(function (c) { return p.indexOf(c) >= 0; });
-        if (foundColors.length >= 1) $("fTopColor").value = COLORS_PT[foundColors[0]];
-        if (foundColors.length >= 2) $("fBottomColor").value = COLORS_PT[foundColors[1]];
-        var nameMatch = p.match(/(?:anivers[áa]rio|festa|casamento|niver)\s+(?:do|da|de)\s+([a-záéíóúãõç]+)/) || p.match(/(?:do|da|de)\s+([a-záéíóúãõç]+)/);
+        var foundColors = edAIFindColor(p);
+        var nameMatch = p.match(/(?:aniversario|festa|casamento|niver)\s+(?:do|da|de)\s+([a-z]+)/);
         var ageMatch = p.match(/(\d{1,3})\s*anos/);
         var title = tt.title, sub = "MK AUDIOVISUAL";
         if (/casamento/.test(p)) title = "NOSSO GRANDE DIA";
         else if (/15 anos|quinze/.test(p)) title = nameMatch ? "15 ANOS DA " + nameMatch[1].toUpperCase() : "15 ANOS";
         else if (/anivers|niver/.test(p) || ageMatch) title = "ANIVERSÁRIO" + (nameMatch ? " DO " + nameMatch[1].toUpperCase() : "");
         else if (nameMatch && /festa/.test(p)) title = "FESTA DO " + nameMatch[1].toUpperCase();
-        if (ageMatch) sub = ageMatch[1] + " ANOS \u2022 MK AUDIOVISUAL";
-        $("fTitle").value = title; $("fSub").value = sub;
-        drawFrame();
-        var reply = "Prontinho! Criei a moldura " + (theme === "aranha" ? "do Homem-Aranha" : theme === "princesa" ? "de princesa" : theme === "futebol" ? "de futebol" : theme === "neon" ? "neon" : theme === "ouro" ? "dourada" : theme === "casamento" ? "de casamento" : theme === "cha" ? "de chá de bebê" : theme) + (nameMatch ? " do " + nameMatch[1] : "") + (ageMatch ? ", " + ageMatch[1] + " anos" : "") + ", em 720x1280 com o meio transparente. ";
+        if (ageMatch) sub = ageMatch[1] + " ANOS • MK AUDIOVISUAL";
+        var opts = { title: title, sub: sub };
+        if (foundColors.length >= 1) opts.top = COLORS_PT[foundColors[0]];
+        if (foundColors.length >= 2) opts.bottom = COLORS_PT[foundColors[1]];
+        edApplyTheme(theme, opts);
+        var reply = "Prontinho! Criei a moldura " + edAIThemeName(theme) + (nameMatch ? " do " + nameMatch[1] : "") + (ageMatch ? ", " + ageMatch[1] + " anos" : "") + ", em 720x1280 com o fundo transparente. ";
         reply += foundColors.length ? "Usei as cores " + foundColors.join(" e ") + ". " : "";
-        reply += "Olha na prévia ao lado: se quiser outra cor, outro texto ou a faixa mais alta, é só falar, tipo \"deixa a faixa vermelha\" ou \"muda o texto pra Festa da Maria\".";
+        reply += "Olha na tela: se quiser outra cor, outro texto ou a faixa mais alta, é só falar — ou mexer direto com o dedo.";
         aiSay(reply, "bot");
         return { theme: theme, title: title };
+      }
+      function edAIProcess(raw) {
+        var p = edAINorm(raw);
+        var changed = [];
+        function done(reply) {
+          edRenderAll();
+          if (changed.length) edFlash(changed);
+          edShowCanvas();
+          aiSay(reply, "bot");
+        }
+        /* 1) nova arte / limpar */
+        if (/\b(nova arte|comecar do zero|comecar de novo|limpar tudo|apagar tudo|tela limpa)\b/.test(p)) {
+          edPushHistory();
+          edLayers = []; edBg = null; edSel = null;
+          done("Prontinho, tela limpa e fundo transparente. Peça uma moldura ou use as ferramentas para criar do zero.");
+          return true;
+        }
+        /* 2) correção de texto: "muda o texto pra Festa do Pedro" */
+        var mText = raw.match(/(?:muda|troca|altera|escreve|coloca|bota)\s+(?:o\s+)?(?:texto|t[ií]tulo|nome|subt[ií]tulo|frase)\s+(?:para|pra|por|em)\s+(.+)/i)
+          || raw.match(/(?:o\s+)?texto\s+(?:e|eh)\s+(.+)/i);
+        if (mText) {
+          var newText = mText[mText.length - 1].replace(/[.!?]+$/, "").trim();
+          var isSub = /subt[ií]tulo/i.test(raw);
+          var target = isSub ? edSubLayer() : edTitleLayer();
+          if (!target) {
+            edPushHistory();
+            target = edNewLayer({ type: "text", role: isSub ? "sub" : "title", text: newText, fontSize: isSub ? 40 : 54, bold: true, font: "Archivo, sans-serif", fill: "#ffffff", align: "center", x: ED_W / 2, y: isSub ? ED_H - 95 : 95 });
+            edLayers.push(target);
+          } else {
+            edPushHistory();
+            target.text = newText;
+          }
+          edSel = target.id;
+          changed.push(target.id);
+          done("Pronto! Mudei " + (isSub ? "o subtítulo" : "o texto") + " para “" + newText + "”. O resto continua igual — nada foi apagado.");
+          return true;
+        }
+        /* 3) cor da faixa: "deixa a faixa vermelha" */
+        var mBand = p.match(/(?:deixa|muda|troca|pinta)\s+(?:a\s+)?faixas?\s+(?:de\s+)?([a-z]+)/);
+        if (mBand && COLORS_PT[mBand[1]]) {
+          var bands = edBandLayers();
+          if (!bands.length) { aiSay("Não tem faixa na arte agora. Peça uma moldura primeiro, ou adicione uma faixa com a ferramenta ▬ Faixa.", "bot"); return true; }
+          edPushHistory();
+          bands.forEach(function (B) { B.fill = COLORS_PT[mBand[1]]; changed.push(B.id); });
+          edSel = bands[0].id;
+          done("Pronto! Deixei a faixa " + mBand[1] + ". O texto e o resto continuam iguais.");
+          return true;
+        }
+        if (/mais\s+dourad/.test(p)) {
+          var b2 = edBandLayers();
+          if (!b2.length) { aiSay("Não tem faixa na arte agora. Peça uma moldura primeiro.", "bot"); return true; }
+          edPushHistory();
+          b2.forEach(function (B) { B.fill = "#8a6404"; B.grad = "#f0b429"; changed.push(B.id); });
+          done("Pronto! Deixei as faixas mais douradas. O texto e o resto continuam iguais.");
+          return true;
+        }
+        /* 4) cor do texto */
+        var mTxtColor = p.match(/(?:cor\s+do\s+texto|texto)\s+(vermelh[oa]|azul|rosa|verde|pret[oa]|dourad[oa]|rox[oa]|laranja|amarel[oa]|branc[oa]|lilas|cinza|marrom|turquesa|bege)/);
+        if (mTxtColor && COLORS_PT[mTxtColor[1]]) {
+          var tt2 = edTitleLayer(), ss2 = edSubLayer();
+          if (!tt2 && !ss2) { aiSay("Não tem texto na arte agora. Peça uma moldura ou adicione um texto.", "bot"); return true; }
+          edPushHistory();
+          if (tt2) { tt2.fill = COLORS_PT[mTxtColor[1]]; changed.push(tt2.id); }
+          if (ss2) { ss2.fill = COLORS_PT[mTxtColor[1]]; changed.push(ss2.id); }
+          done("Pronto! O texto ficou " + mTxtColor[1] + ". O resto continua igual.");
+          return true;
+        }
+        /* 5) altura da faixa */
+        if (/faixas?\s+(mais\s+)?(alta|grande|grossa|maior)/.test(p)) {
+          var b3 = edBandLayers();
+          if (!b3.length) { aiSay("Não tem faixa na arte agora. Peça uma moldura primeiro.", "bot"); return true; }
+          edPushHistory();
+          b3.forEach(function (B) {
+            B.h = Math.min(420, (B.h || 190) + 40);
+            if (B.name === "Faixa de cima") B.y = B.h / 2;
+            else if (B.name === "Faixa de baixo") B.y = ED_H - B.h / 2;
+            changed.push(B.id);
+          });
+          done("Pronto! Deixei a faixa mais alta. O texto e o resto continuam iguais.");
+          return true;
+        }
+        if (/faixas?\s+(mais\s+)?(baixa|pequena|fina|menor)/.test(p)) {
+          var b4 = edBandLayers();
+          if (!b4.length) { aiSay("Não tem faixa na arte agora. Peça uma moldura primeiro.", "bot"); return true; }
+          edPushHistory();
+          b4.forEach(function (B) {
+            B.h = Math.max(60, (B.h || 190) - 40);
+            if (B.name === "Faixa de cima") B.y = B.h / 2;
+            else if (B.name === "Faixa de baixo") B.y = ED_H - B.h / 2;
+            changed.push(B.id);
+          });
+          done("Pronto! Deixei a faixa mais baixa. O texto e o resto continuam iguais.");
+          return true;
+        }
+        /* 6) tamanho do nome/texto */
+        if (/(aumenta|aumentar|maior)\s+(o\s+)?(nome|texto|titulo|letra)/.test(p)) {
+          var t3 = edTitleLayer();
+          if (!t3) { aiSay("Não tem texto na arte agora. Peça uma moldura ou adicione um texto.", "bot"); return true; }
+          edPushHistory();
+          t3.fontSize = Math.min(200, Math.round((t3.fontSize || 48) * 1.25));
+          edMeasureText(t3);
+          edSel = t3.id; changed.push(t3.id);
+          done("Pronto! Aumentei o nome. O resto continua igual.");
+          return true;
+        }
+        if (/(diminui|diminuir|menor)\s+(o\s+)?(nome|texto|titulo|letra)/.test(p)) {
+          var t4 = edTitleLayer();
+          if (!t4) { aiSay("Não tem texto na arte agora. Peça uma moldura ou adicione um texto.", "bot"); return true; }
+          edPushHistory();
+          t4.fontSize = Math.max(12, Math.round((t4.fontSize || 48) * 0.8));
+          edMeasureText(t4);
+          edSel = t4.id; changed.push(t4.id);
+          done("Pronto! Diminuí o nome. O resto continua igual.");
+          return true;
+        }
+        /* 7) remover */
+        if (/(tira|remove|apaga|exclui)\s+(a\s+)?(decoracao|estrelas|coracoes|confetes|teia)/.test(p)) {
+          var decos = edLayers.filter(function (L) { return L.type === "deco"; });
+          if (!decos.length) { aiSay("Não tem decoração na arte agora.", "bot"); return true; }
+          edPushHistory();
+          edLayers = edLayers.filter(function (L) { return L.type !== "deco"; });
+          edSel = null;
+          done("Pronto! Tirei a decoração. O resto continua igual.");
+          return true;
+        }
+        if (/(tira|remove|apaga|exclui)\s+(isso|isso aqui|ela|ele)\b/.test(p)) {
+          var sel = edSelLayer() || edLayers[edLayers.length - 1];
+          if (!sel) { aiSay("Não tem nada selecionado para tirar. Toque num elemento primeiro.", "bot"); return true; }
+          edPushHistory();
+          edLayers = edLayers.filter(function (L) { return L.id !== sel.id; });
+          edSel = null;
+          done("Pronto! Tirei “" + edLayerName(sel) + "”. O resto continua igual.");
+          return true;
+        }
+        if (/(tira|remove|apaga|exclui)\s+(o\s+)?texto/.test(p)) {
+          var t5 = edTitleLayer();
+          if (!t5) { aiSay("Não tem texto na arte agora.", "bot"); return true; }
+          edPushHistory();
+          edLayers = edLayers.filter(function (L) { return L.id !== t5.id; });
+          edSel = null;
+          done("Pronto! Tirei o texto. O resto continua igual.");
+          return true;
+        }
+        /* 8) adicionar decoração ou texto */
+        if (/(coloca|adiciona|inclui|bota)\s+(uma?\s+)?(estrela|coracao)/.test(p)) {
+          var kind = /coracao/.test(p) ? "coracoes" : "estrelas";
+          var d = edDecoFor(kind);
+          edPushHistory();
+          var dl = edNewLayer({ type: "deco", x: ED_W / 2, y: 95, w: ED_W, h: 190, decoKind: d.decoKind, glyph: d.glyph, colors: d.colors, count: 26, seed: 7 + Math.floor(Math.random() * 90) });
+          edLayers.push(dl);
+          edSel = dl.id; changed.push(dl.id);
+          done("Pronto! Coloquei a decoração. Dá para arrastar e mudar o tamanho com o dedo.");
+          return true;
+        }
+        /* 9) tema / criação — só aqui a arte é (re)montada. Só cria quando há
+           tema conhecido ou pedido explícito de moldura/festa; o resto cai no
+           "não entendi" (nunca aplicar tema padrão silenciosamente). */
+        var theme = edAIDetectTheme(p);
+        if (theme) {
+          edAICreateFrom(raw);
+          return true;
+        }
+        if ((/\bmoldura\b/.test(p) && /\b(cria|faz|quero|monte|monta|nova|tema)\b/.test(p))
+          || (/\b(aniversario|niver|festa|casamento|15 anos|cha de bebe)\b/.test(p) && /\b(cria|faz|quero|monte|monta)\b/.test(p))) {
+          edAICreateFrom(raw);
+          return true;
+        }
+        /* 10) não entendi — dizer e oferecer opções, nunca aplicar tema padrão */
+        aiSay("Não entendi esse pedido. Quer tentar um destes temas? É só tocar:", "bot");
+        edAISuggest(["moldura do Homem-Aranha pro aniversário", "moldura de princesa rosa e roxa", "moldura dourada de luxo pra casamento"]);
+        return false;
       }
       function aiSend() {
         var input = $("aiPrompt"); var raw = (input.value || "").trim();
@@ -3975,19 +4834,164 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
         aiSay(raw, "user"); input.value = "";
         if (/^(oi|ol[aá]|bom dia|boa tarde|boa noite)/i.test(raw)) { aiSay("Oi! Me fala o tema da moldura, de quem é a festa e as cores que você quer.", "bot"); return; }
         if (raw.length < 8) { aiSay("Me conta um pouquinho mais: qual é o tema? É aniversário, casamento, 15 anos? E as cores?", "bot"); return; }
-        aiCreateFrame(raw);
+        edAIProcess(raw);
       }
-      $("btnAI").addEventListener("click", aiSend);
-      $("aiPrompt").addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); aiSend(); } });
-      document.querySelectorAll("[data-ai-sug]").forEach(function (b) { b.addEventListener("click", function () { $("aiPrompt").value = b.getAttribute("data-ai-sug"); aiSend(); }); });
-      $("btnExportFrame").addEventListener("click", function () {
-        drawFrame();
-        var a = document.createElement("a");
-        a.download = "moldura-360-mk.png";
-        a.href = $("frameCanvas").toDataURL("image/png");
-        a.click();
-        toast("PNG 720×1280 baixado, com o meio transparente.");
-      });
+
+      /* ---------- zoom / render geral ---------- */
+      function edSetZoom(z) {
+        edZoom = Math.max(0.5, Math.min(2, z));
+        var cv = $("edCanvas");
+        if (cv) cv.style.width = Math.round(340 * edZoom) + "px";
+        var v = $("edZoomVal"); if (v) v.textContent = Math.round(edZoom * 100) + "%";
+      }
+      function edRenderAll() {
+        edDraw(false);
+        edRenderProps();
+        edRenderLayers();
+        edRenderUndoRedo();
+      }
+      function edInit() {
+        var cv = $("edCanvas");
+        if (!cv) return;
+        edCtx = cv.getContext("2d");
+        /* fontes do seletor */
+        var fo = $("edFont");
+        if (fo) {
+          fo.innerHTML = "";
+          ED_FONTS.forEach(function (f) { var o = document.createElement("option"); o.value = f.v; o.textContent = f.l; fo.appendChild(o); });
+          fo.value = ED_FONTS[0].v;
+        }
+        /* amostras de cor */
+        edBuildSwatches($("edBgSwatches"), ED_PALETTE, function (col) { edPushHistory(); edBg = col; edDraw(false); edRenderBgSwatches(); }, null);
+        edRenderBgSwatches();
+        /* ferramentas */
+        document.querySelectorAll(".ed-tool").forEach(function (b) {
+          b.addEventListener("click", function () {
+            var t = b.getAttribute("data-ed-tool");
+            if (t === "image") { $("edImgInput").click(); return; }
+            edSetTool(t);
+          });
+        });
+        /* canvas: toque/mouse */
+        cv.addEventListener("pointerdown", edCanvasDown);
+        cv.addEventListener("pointermove", edCanvasMove);
+        cv.addEventListener("pointerup", edCanvasUp);
+        cv.addEventListener("pointercancel", edCanvasUp);
+        cv.addEventListener("dblclick", edCanvasDbl);
+        $("edImgInput").addEventListener("change", function () { edAddImageFile(this.files && this.files[0]); this.value = ""; });
+        /* desfazer/refazer/zoom */
+        $("edUndo").addEventListener("click", edUndo);
+        $("edRedo").addEventListener("click", edRedo);
+        $("edZoomIn").addEventListener("click", function () { edSetZoom(edZoom + 0.25); });
+        $("edZoomOut").addEventListener("click", function () { edSetZoom(edZoom - 0.25); });
+        /* ações */
+        $("edExport").addEventListener("click", edExportPNG);
+        $("edNew").addEventListener("click", function () {
+          edPushHistory();
+          edLayers = []; edBg = null; edSel = null;
+          edRenderAll();
+          toast("Nova arte: tela limpa, fundo transparente.");
+        });
+        $("edSave").addEventListener("click", function () { edSaveArtPrompt(); });
+        $("edSaveNamed").addEventListener("click", function () { edSaveArtPrompt(); });
+        /* propriedades: ao mexer, atualiza na hora; o histórico entra no começo do gesto */
+        function bindProp(id, fn) {
+          var n = $(id); if (!n) return;
+          n.addEventListener("input", function () { edPropChange(function () { fn(n); }); edRenderProps(); });
+          n.addEventListener("change", function () { edPropChangeEnd(); });
+        }
+        bindProp("edText", function (n) { var L = edSelLayer(); if (L) { L.text = n.value; edMeasureText(L); } });
+        bindProp("edFont", function (n) { var L = edSelLayer(); if (L) { L.font = n.value; edMeasureText(L); } });
+        bindProp("edFontSize", function (n) { var L = edSelLayer(); if (L) { L.fontSize = Number(n.value); edMeasureText(L); } });
+        bindProp("edFillColor", function (n) { var L = edSelLayer(); if (L) L.fill = n.value; });
+        bindProp("edStrokeW", function (n) { var L = edSelLayer(); if (L) L.strokeWidth = Number(n.value); });
+        bindProp("edRadius", function (n) { var L = edSelLayer(); if (L) L.radius = Number(n.value); });
+        bindProp("edOpacity", function (n) { var L = edSelLayer(); if (L) L.opacity = Number(n.value) / 100; });
+        bindProp("edRotation", function (n) { var L = edSelLayer(); if (L) L.rotation = Number(n.value); });
+        $("edBold").addEventListener("click", function () { var L = edSelLayer(); if (!L) return; edPushHistory(); L.bold = !L.bold; edMeasureText(L); edRenderAll(); });
+        $("edItalic").addEventListener("click", function () { var L = edSelLayer(); if (!L) return; edPushHistory(); L.italic = !L.italic; edMeasureText(L); edRenderAll(); });
+        [["edAlignL", "left"], ["edAlignC", "center"], ["edAlignR", "right"]].forEach(function (a) {
+          $(a[0]).addEventListener("click", function () { var L = edSelLayer(); if (!L) return; edPushHistory(); L.align = a[1]; edMeasureText(L); edRenderAll(); });
+        });
+        $("edCenterH").addEventListener("click", function () { var L = edSelLayer(); if (!L) return; edPushHistory(); L.x = ED_W / 2; edRenderAll(); });
+        $("edCenterV").addEventListener("click", function () { var L = edSelLayer(); if (!L) return; edPushHistory(); L.y = ED_H / 2; edRenderAll(); });
+        $("edBringFwd").addEventListener("click", function () { var L = edSelLayer(); if (!L) return; edPushHistory(); edMoveLayer(L.id, 1); });
+        $("edSendBack").addEventListener("click", function () { var L = edSelLayer(); if (!L) return; edPushHistory(); edMoveLayer(L.id, -1); });
+        $("edDuplicate").addEventListener("click", function () { var L = edSelLayer(); if (L) edDuplicateLayer(L.id); });
+        $("edLock").addEventListener("click", function () { var L = edSelLayer(); if (!L) return; edPushHistory(); L.locked = !L.locked; edRenderAll(); });
+        $("edDelete").addEventListener("click", function () {
+          var L = edSelLayer(); if (!L) return;
+          edPushHistory();
+          edLayers = edLayers.filter(function (x) { return x.id !== L.id; });
+          edSel = null;
+          edRenderAll();
+        });
+        /* temas */
+        document.querySelectorAll("[data-ed-theme]").forEach(function (b) {
+          b.addEventListener("click", function () {
+            edApplyTheme(b.getAttribute("data-ed-theme"));
+            toast("Tema aplicado. Ajuste livremente.");
+          });
+        });
+        /* assistente de arte */
+        $("btnAI").addEventListener("click", aiSend);
+        $("aiPrompt").addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); aiSend(); } });
+        document.querySelectorAll("[data-ai-sug]").forEach(function (b) { b.addEventListener("click", function () { $("aiPrompt").value = b.getAttribute("data-ai-sug"); aiSend(); }); });
+        var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+        if (SR) {
+          var mic = $("edMic");
+          if (mic) {
+            mic.hidden = false;
+            mic.addEventListener("click", function () {
+              try {
+                var rec = new SR();
+                rec.lang = "pt-BR";
+                rec.interimResults = false;
+                rec.onresult = function (ev) {
+                  var txt = ev.results && ev.results[0] && ev.results[0][0] ? ev.results[0][0].transcript : "";
+                  if (txt) { $("aiPrompt").value = txt; aiSend(); }
+                };
+                rec.onerror = function () { toast("Não consegui ouvir. Tenta digitar o pedido."); };
+                rec.start();
+                toast("Ouvindo… fale o pedido.");
+              } catch (e) { toast("Não consegui ouvir. Tenta digitar o pedido."); }
+            });
+          }
+        }
+        edRenderSaved();
+        edRenderAll();
+      }
+      function edRenderBgSwatches() {
+        var box = $("edBgSwatches"); if (!box) return;
+        var t = document.createElement("button");
+        t.type = "button";
+        t.className = "ed-swatch transp" + (edBg === null ? " is-active" : "");
+        t.title = "Transparente";
+        t.addEventListener("click", function () { edPushHistory(); edBg = null; edDraw(false); edRenderBgSwatches(); });
+        box.innerHTML = "";
+        box.appendChild(t);
+        ED_PALETTE.forEach(function (col) {
+          var b = document.createElement("button");
+          b.type = "button";
+          b.className = "ed-swatch" + (edBg === col ? " is-active" : "");
+          b.style.background = col;
+          b.title = col;
+          b.addEventListener("click", function () { edPushHistory(); edBg = col; edDraw(false); edRenderBgSwatches(); });
+          box.appendChild(b);
+        });
+      }
+      function edSaveArtPrompt() {
+        var nameInput = $("edArtName");
+        var name = nameInput && nameInput.value ? nameInput.value.trim() : "";
+        if (!name) name = "Arte " + new Date().toLocaleDateString("pt-BR");
+        var list = edLoadSavedArts();
+        list.unshift({ id: "A" + Date.now(), name: name, at: Date.now(), bg: edBg, layers: edLayers.map(edSerializeLayer) });
+        edSaveSavedArts(list);
+        if (nameInput) nameInput.value = "";
+        edRenderSaved();
+        toast("Arte \"" + name + "\" salva neste aparelho.");
+      }
+
 
       /* ================= Configurações ================= */
       var CFG_CO = [["cfgCoNome", "coNome"], ["cfgCoResp", "coResp"], ["cfgCoCpfResp", "coCpfResp"], ["cfgCoCnpj", "coCnpj"], ["cfgCoTel", "coTel"], ["cfgCoEmail", "coEmail"], ["cfgCoEnd", "coEnd"]];
@@ -5662,7 +6666,7 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
       openEventFromLink();
       openSignPageFromLink();
       processSignedOutbox();
-      drawFrame();
+      edInit();
       renderReceiptPreview();
       updateInstallUI();
       startAutoSync();
