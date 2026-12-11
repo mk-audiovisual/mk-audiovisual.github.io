@@ -310,6 +310,15 @@
       .weather-box.level-media { background: var(--gold-soft); border: 1.5px solid var(--gold); color: var(--ink); }
       .weather-box.level-baixa { background: var(--green-soft); border: 1px solid var(--green); color: var(--ink); }
       .weather-box.level-none { background: var(--surface-2); border: 1px dashed var(--line); color: var(--ink-soft); }
+      .audio-aviso-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+      .audio-aviso-btn { border: 1.5px solid var(--gold); background: var(--surface); color: var(--ink); border-radius: 999px; padding: 5px 12px; font-size: .86rem; font-weight: 600; cursor: pointer; }
+      .audio-aviso-btn:active { transform: scale(.97); }
+      .weather-box .audio-aviso-btn { margin-left: 8px; vertical-align: middle; }
+      .defesa-civil { border: 3px solid var(--red); border-radius: var(--radius); padding: 14px; margin-bottom: 12px;
+        background: repeating-linear-gradient(45deg, var(--red-soft) 0 18px, var(--surface) 18px 36px); }
+      .defesa-civil .dc-inner { background: var(--surface); border-radius: calc(var(--radius) - 4px); padding: 12px 14px; }
+      .defesa-civil h3 { margin: 0 0 6px; color: var(--red); font-size: 1.15rem; letter-spacing: .02em; }
+      .defesa-civil .dc-meta { margin: 0; line-height: 1.5; }
 
       .chips { display: flex; flex-wrap: wrap; gap: 8px; }
       .chip {
@@ -914,6 +923,8 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
           <div class="card stat red"><div class="lbl">Despesas lançadas</div><div class="num" id="stDespesas">R$ 0</div></div>
           <div class="card stat gold"><div class="lbl">Resultado</div><div class="num" id="stLucro">R$ 0</div></div>
         </div>
+
+        <div id="alertaDefesaCivil"></div>
 
         <div class="card mt">
           <h3>Alertas de eventos próximos</h3>
@@ -2194,6 +2205,56 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
 
       /* ================= Eventos ================= */
       var expandedEvents = {}; /* cartões compactos da tela inicial abertos (por id do evento) */
+      /* ================= Áudios de aviso (biblioteca salva no site) =================
+         Áudios curtos gravados em audio/*.mp3, tocados só no toque do
+         usuário (regra do navegador: nada toca sozinho). */
+      var AVISOS_AUDIO = {
+        chuva: "audio/chuva-montagem.mp3",
+        semChuva: "audio/sem-chuva.mp3",
+        hoje: "audio/evento-hoje.mp3",
+        amanha: "audio/evento-amanha.mp3",
+        assinado: "audio/contrato-assinado.mp3",
+        saldo: "audio/saldo-receber.mp3"
+      };
+      var avisoAudioPlayer = null;
+      var avisoAudioAtual = "";
+      function audioAvisoBtn(key, label) {
+        if (!AVISOS_AUDIO[key]) return "";
+        return '<button class="audio-aviso-btn" type="button" data-audio-aviso="' + key + '" aria-label="Ouvir aviso: ' + esc(label) + '">🔊 ' + esc(label) + "</button>";
+      }
+      function tocarAvisoAudio(key) {
+        var src = AVISOS_AUDIO[key];
+        if (!src || typeof Audio === "undefined") return;
+        if (avisoAudioPlayer && avisoAudioAtual === key && !avisoAudioPlayer.paused) {
+          avisoAudioPlayer.pause();
+          return;
+        }
+        if (!avisoAudioPlayer) avisoAudioPlayer = new Audio();
+        avisoAudioAtual = key;
+        avisoAudioPlayer.src = src;
+        var p = avisoAudioPlayer.play();
+        if (p && p.catch) p.catch(function () { toast("Não consegui tocar o áudio agora. Confere a internet e tenta de novo."); });
+      }
+      document.addEventListener("click", function (e) {
+        var btn = e.target && e.target.closest ? e.target.closest("[data-audio-aviso]") : null;
+        if (!btn) return;
+        e.preventDefault();
+        e.stopPropagation();
+        tocarAvisoAudio(btn.getAttribute("data-audio-aviso"));
+      }, true);
+      /* Botões de áudio do evento: hoje/amanhã, contrato assinado e saldo. */
+      function eventAudioButtonsHtml(ev) {
+        if (!ev || !ev.date) return "";
+        var d = daysUntil(ev.date);
+        var btns = [];
+        if (d === 0) btns.push(audioAvisoBtn("hoje", "Ouvir: evento hoje"));
+        if (d === 1) btns.push(audioAvisoBtn("amanha", "Ouvir: evento amanhã"));
+        if (state.signed[ev.id]) btns.push(audioAvisoBtn("assinado", "Ouvir: contrato assinado"));
+        var saldo = (Number(ev.value) || 0) - (Number(ev.deposit) || 0);
+        if (saldo > 0 && d >= 0 && d <= 2) btns.push(audioAvisoBtn("saldo", "Ouvir: saldo a receber"));
+        return btns.length ? '<div class="audio-aviso-row">' + btns.join("") + "</div>" : "";
+      }
+      /* ================= Fim dos áudios de aviso ================= */
       /* ================= Aviso de chuva (previsão do tempo) =================
          Para eventos de hoje até 7 dias, busca a previsão gratuita do
          Open-Meteo (sem chave) pela cidade do endereço e avisa no cartão
@@ -2376,15 +2437,15 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
         if (data.level === "alta") {
           return '<span class="weather-line alert">⚠️ <strong>Chuva provável na montagem/festa</strong> — ' + esc(chances) + temp +
             (compact ? "" : " em " + esc(data.city)) +
-            ". Confirmar área coberta e energia protegida, levar lona/capas, conexões elevadas e longe de poça.</span>";
+            ". Confirmar área coberta e energia protegida, levar lona/capas, conexões elevadas e longe de poça.</span>" + audioAvisoBtn("chuva", "Ouvir aviso");
         }
         if (data.level === "media") {
           return '<span class="weather-line warn">🌦️ <strong>Chance de chuva</strong> — ' + esc(chances) + temp +
             (compact ? "" : " em " + esc(data.city)) +
-            ". Vale confirmar área coberta e levar lona/capas por precaução.</span>";
+            ". Vale confirmar área coberta e levar lona/capas por precaução.</span>" + audioAvisoBtn("chuva", "Ouvir aviso");
         }
         return '<span class="weather-line ok">☀️ Chuva improvável — ' + esc(chances) + temp +
-          (compact ? "" : " em " + esc(data.city)) + ".</span>";
+          (compact ? "" : " em " + esc(data.city)) + ".</span>" + audioAvisoBtn("semChuva", "Ouvir aviso");
       }
       /* Caixa do aviso dentro do cartão. Se ainda não tem previsão em
          cache, mostra "buscando" e preenche quando a resposta chegar,
@@ -2410,6 +2471,51 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
           '<span class="weather-line muted">🌦️ Buscando previsão do tempo…</span></div>';
       }
       /* ================= Fim do aviso de chuva ================= */
+      /* Alerta estilo Defesa Civil: no dia do evento (e na véspera, se a
+         chuva estiver alta) aparece chamativo no topo da tela inicial,
+         com os botões para ouvir os áudios certos da biblioteca. */
+      function defesaCivilNivel(ev) {
+        var d = daysUntil(ev.date);
+        if (d === 0) return "hoje";
+        if (d === 1) {
+          var cached = weatherCached(ev);
+          if (cached && cached.data && cached.data.level === "alta") return "vespera-chuva";
+        }
+        return "";
+      }
+      function defesaCivilHtml(ev) {
+        var nivel = defesaCivilNivel(ev);
+        if (!nivel) return "";
+        var saldo = (Number(ev.value) || 0) - (Number(ev.deposit) || 0);
+        var titulo = nivel === "hoje" ? "🚨 ALERTA MK — EVENTO HOJE" : "🚨 ALERTA MK — CHUVA ALTA AMANHÃ";
+        var btns = [audioAvisoBtn(nivel === "hoje" ? "hoje" : "amanha", nivel === "hoje" ? "Ouvir: evento hoje" : "Ouvir: evento amanhã")];
+        var cached = weatherCached(ev);
+        if (cached && cached.data && cached.data.level !== "baixa") btns.push(audioAvisoBtn("chuva", "Ouvir: chuva na montagem"));
+        if (saldo > 0) btns.push(audioAvisoBtn("saldo", "Ouvir: saldo a receber"));
+        return '<div class="defesa-civil" role="alert"><div class="dc-inner"><h3>' + titulo + "</h3>" +
+          '<p class="dc-meta"><strong>' + esc(ev.client) + "</strong> · " + fmtDate(ev.date) +
+          (ev.time ? " às " + esc(ev.time) : "") + (ev.endTime ? "–" + esc(ev.endTime) : "") +
+          (ev.place ? "<br>📍 " + esc(ev.place) : "") +
+          (saldo > 0 ? "<br>💰 Saldo a receber: <strong>" + money(saldo) + "</strong>" : "") + "</p>" +
+          weatherBoxHtml(ev, false) +
+          '<div class="audio-aviso-row">' + btns.join("") + "</div></div></div>";
+      }
+      function renderDefesaCivil(upcoming) {
+        var box = $("alertaDefesaCivil");
+        if (!box) return;
+        var html = (upcoming || []).map(defesaCivilHtml).join("");
+        box.innerHTML = html;
+        /* Véspera sem previsão em cache: busca e, se a chuva estiver
+           alta, o alerta aparece sozinho quando a resposta chegar. */
+        (upcoming || []).forEach(function (ev) {
+          if (daysUntil(ev.date) === 1 && weatherEligible(ev) && !weatherCached(ev)) {
+            weatherLoad(ev).then(function () {
+              var b = $("alertaDefesaCivil");
+              if (b) b.innerHTML = (upcoming || []).map(defesaCivilHtml).join("");
+            });
+          }
+        });
+      }
       function eventStatusBadge(ev) {
         return state.signed[ev.id]
           ? '<span class="badge ok">Contrato assinado · data travada</span>'
@@ -2429,6 +2535,7 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
           (ev360Hours(ev) ? "<br>⏱ Plataforma 360: <strong>" + esc(fmtHours(ev360Hours(ev))) + " de evento</strong>" : "") +
           "<br>Valor: <strong>" + money(ev.value) + "</strong>" + (ev.deposit ? " · Sinal: <strong>" + money(ev.deposit) + "</strong> (" + esc(ev.depositMethod || "Pix") + ") · Saldo: <strong>" + money((Number(ev.value)||0) - (Number(ev.deposit)||0)) + "</strong>" : "") + "</p>";
         html += weatherBoxHtml(ev, false);
+        html += eventAudioButtonsHtml(ev);
         if (items.length) {
           var st = checklistState(ev);
           var done = items.filter(function (i) { return !!st[i]; }).length;
@@ -2467,6 +2574,7 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
           '<p class="meta" style="margin:0">📅 ' + fmtDate(ev.date) + time + " · " + when +
           "<br>Valor: <strong>" + money(ev.value) + "</strong> · <span class=\"expand-hint\">" + (expanded ? "▲ fechar detalhes" : "▼ ver detalhes") + "</span></p>" +
           weatherBoxHtml(ev, true) +
+          eventAudioButtonsHtml(ev) +
           "</div>" +
           '<div class="event-details"' + (expanded ? "" : " hidden") + ">" + eventCardBody(ev, true) + "</div>" +
           "</div>";
@@ -2689,6 +2797,7 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
           ? upcoming.slice(0, 5).map(function (e) { return eventCardCompact(e); }).join("")
           : '<div class="empty">Nenhum evento cadastrado ainda. Cadastre o primeiro na aba “Novo evento”.</div>';
         bindEventCardActions($("proximos"));
+        renderDefesaCivil(upcoming);
 
         var alerts = upcoming.filter(function (e) { return daysUntil(e.date) <= (Number(cfg().alertsDays) || 2); });
         $("alertas").innerHTML = alerts.length
