@@ -16,6 +16,24 @@
       } catch (e) {}
     </script>
     <script src="https://accounts.google.com/gsi/client" async defer></script>
+    <!-- OneSignal (push) — aplicativo "MK Audiovisual", App ID 5ab248d7-6f8f-4bfa-b1df-7242ba0ba838.
+         O service worker do OneSignal está em push/onesignal/OneSignalSDKWorker.js
+         (não na raiz: o sw.js do sistema já ocupa o escopo "/"). No painel do
+         OneSignal, em Settings > Push & in-app setup > Web > Advanced Push
+         Settings, ativar "Customize service worker paths and filenames" com
+         caminho /push/onesignal/, arquivo OneSignalSDKWorker.js e escopo
+         /push/onesignal/. A inicialização NÃO roda na página isolada de
+         assinatura do cliente (?contrato=): lá só aparece o contrato dele. -->
+    <script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>
+    <script>
+      window.OneSignalDeferred = window.OneSignalDeferred || [];
+      window.OneSignalDeferred.push(function (OneSignal) {
+        try {
+          if (new URLSearchParams(location.search).has("contrato")) return;
+        } catch (e) {}
+        OneSignal.init({ appId: "5ab248d7-6f8f-4bfa-b1df-7242ba0ba838" });
+      });
+    </script>
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
