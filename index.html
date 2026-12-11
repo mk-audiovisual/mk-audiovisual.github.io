@@ -304,6 +304,12 @@
       }
       .alert-item { border-left: 4px solid var(--gold); }
       .alert-item.soon { border-left-color: var(--red); }
+      .weather-box { margin-top: 10px; border-radius: var(--radius); padding: 10px 12px; font-size: .92rem; line-height: 1.45; }
+      .weather-box.compact { margin-top: 8px; padding: 8px 10px; font-size: .88rem; }
+      .weather-box.level-alta { background: var(--red-soft); border: 1.5px solid var(--red); color: var(--ink); }
+      .weather-box.level-media { background: var(--gold-soft); border: 1.5px solid var(--gold); color: var(--ink); }
+      .weather-box.level-baixa { background: var(--green-soft); border: 1px solid var(--green); color: var(--ink); }
+      .weather-box.level-none { background: var(--surface-2); border: 1px dashed var(--line); color: var(--ink-soft); }
 
       .chips { display: flex; flex-wrap: wrap; gap: 8px; }
       .chip {
@@ -2188,6 +2194,222 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
 
       /* ================= Eventos ================= */
       var expandedEvents = {}; /* cartões compactos da tela inicial abertos (por id do evento) */
+      /* ================= Aviso de chuva (previsão do tempo) =================
+         Para eventos de hoje até 7 dias, busca a previsão gratuita do
+         Open-Meteo (sem chave) pela cidade do endereço e avisa no cartão
+         do evento: chance de chuva na montagem e nas horas da festa.
+         É aviso INTERNO: nada é enviado a cliente/equipe automaticamente.
+         Sem internet ou sem achar a cidade, mostra "previsão indisponível"
+         e o sistema segue normal. Cache de 3h no aparelho. */
+      var WEATHER_CACHE_KEY = "mk-weather-cache-v1";
+      var WEATHER_TTL = 3 * 60 * 60 * 1000;
+      var WEATHER_FAIL_TTL = 30 * 60 * 1000;
+      var weatherPending = {};
+      var WEATHER_UF = { AC: "Acre", AL: "Alagoas", AP: "Amapá", AM: "Amazonas", BA: "Bahia", CE: "Ceará", DF: "Distrito Federal", ES: "Espírito Santo", GO: "Goiás", MA: "Maranhão", MT: "Mato Grosso", MS: "Mato Grosso do Sul", MG: "Minas Gerais", PA: "Pará", PB: "Paraíba", PR: "Paraná", PE: "Pernambuco", PI: "Piauí", RJ: "Rio de Janeiro", RN: "Rio Grande do Norte", RS: "Rio Grande do Sul", RO: "Rondônia", RR: "Roraima", SC: "Santa Catarina", SP: "São Paulo", SE: "Sergipe", TO: "Tocantins" };
+      function weatherEligible(ev) {
+        if (!ev || !ev.date || !ev.place) return false;
+        var d = daysUntil(ev.date);
+        return d >= 0 && d <= 7;
+      }
+      function weatherKey(ev) {
+        return [ev.place || "", ev.date || "", ev.time || "", ev.endTime || ""].join("|");
+      }
+      function weatherCacheRead() {
+        try { return JSON.parse(localStorage.getItem(WEATHER_CACHE_KEY) || "{}") || {}; }
+        catch (e) { return {}; }
+      }
+      function weatherCacheWrite(cache) {
+        try { localStorage.setItem(WEATHER_CACHE_KEY, JSON.stringify(cache)); } catch (e) {}
+      }
+      function weatherCached(ev) {
+        var entry = weatherCacheRead()[weatherKey(ev)];
+        if (!entry || !entry.at) return null;
+        var ttl = entry.data ? WEATHER_TTL : WEATHER_FAIL_TTL;
+        return (Date.now() - entry.at < ttl) ? entry : null;
+      }
+      /* Extrai candidatos a cidade do endereço livre, do fim para o começo:
+         "Av. Dom Pedro I, 546 - Jd. Guanciale, Campo Limpo Paulista-SP"
+         vira [{name:"Campo Limpo Paulista",uf:"SP"}, {name:"Jd. Guanciale"}] */
+      function weatherCityCandidates(place) {
+        var parts = String(place || "").split(",").map(function (p) { return p.trim(); }).filter(Boolean);
+        var out = [], seen = {};
+        for (var i = parts.length - 1; i >= 0; i--) {
+          var part = parts[i].replace(/\b\d{5}-?\d{3}\b/g, "").trim();
+          var uf = "";
+          var m = part.match(/[-/]\s*([A-Z]{2})\s*$/);
+          if (m && WEATHER_UF[m[1]]) { uf = m[1]; part = part.slice(0, m.index).trim(); }
+          if (/^(av\.?|avenida|rua|r\.|rod\.?|rodovia|estrada|alameda|travessa|praça|praca)\b/i.test(part)) continue;
+          if (/^\d/.test(part)) continue;
+          /* "546 - Jd. Guanciale": fica só o trecho depois do número */
+          var dash = part.split(/\s+-\s+/);
+          if (dash.length > 1 && /^\d/.test(dash[0])) part = dash.slice(1).join(" - ").trim();
+          part = part.replace(/\s+/g, " ").trim();
+          if (part.length < 3 || WEATHER_UF[part.toUpperCase()]) continue;
+          var key = part.toLowerCase();
+          if (seen[key]) continue;
+          seen[key] = true;
+          out.push({ name: part, uf: uf });
+        }
+        return out;
+      }
+      function weatherFetchJson(url) {
+        var ctrl = (typeof AbortController !== "undefined") ? new AbortController() : null;
+        var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, 8000) : null;
+        return fetch(url, ctrl ? { signal: ctrl.signal } : undefined).then(function (res) {
+          if (timer) clearTimeout(timer);
+          if (!res.ok) throw new Error("http " + res.status);
+          return res.json();
+        }).catch(function (err) { if (timer) clearTimeout(timer); throw err; });
+      }
+      function weatherGeocode(candidates) {
+        if (!candidates.length) return Promise.resolve(null);
+        var cand = candidates[0];
+        var url = "https://geocoding-api.open-meteo.com/v1/search?name=" + encodeURIComponent(cand.name) +
+          "&count=5&language=pt&format=json";
+        return weatherFetchJson(url).then(function (data) {
+          var results = (data && data.results) || [];
+          var br = results.filter(function (r) { return r.country_code === "BR"; });
+          var pool = br.length ? br : results;
+          var pick = null;
+          if (cand.uf && WEATHER_UF[cand.uf]) {
+            pick = pool.filter(function (r) { return r.admin1 === WEATHER_UF[cand.uf]; })[0] || null;
+          }
+          if (!pick) pick = pool[0] || null;
+          if (pick) return { name: pick.name, admin1: pick.admin1 || "", latitude: pick.latitude, longitude: pick.longitude };
+          return weatherGeocode(candidates.slice(1));
+        });
+      }
+      function weatherAbsHour(dateISO, hour) {
+        var p = String(dateISO).split("-");
+        return Date.UTC(Number(p[0]), Number(p[1]) - 1, Number(p[2]), hour) / 3600000;
+      }
+      function weatherParseTime(t, fallback) {
+        var m = String(t || "").match(/^(\d{1,2}):(\d{2})/);
+        if (!m) return fallback;
+        return Number(m[1]) + Number(m[2]) / 60;
+      }
+      /* Resume a previsão horária nas janelas de montagem e do evento. */
+      function weatherSummarize(ev, city, hourly) {
+        var times = (hourly && hourly.time) || [];
+        var probs = (hourly && hourly.precipitation_probability) || [];
+        var temps = (hourly && hourly.temperature_2m) || [];
+        if (!times.length) return null;
+        var startH = weatherParseTime(ev.time, 19);
+        var endH = weatherParseTime(ev.endTime, startH + 3);
+        if (endH <= startH) endH += 24;
+        var startAbs = weatherAbsHour(ev.date, 0) + startH;
+        var endAbs = weatherAbsHour(ev.date, 0) + endH;
+        var setupFrom = Math.max(weatherAbsHour(ev.date, 0), Math.floor(startAbs) - 5);
+        var setupTo = Math.floor(startAbs) - 1;
+        var setupMax = null, eventMax = null, tempMin = null, tempMax = null;
+        times.forEach(function (t, i) {
+          var m = String(t).match(/^(\d{4}-\d{2}-\d{2})T(\d{2}):/);
+          if (!m) return;
+          var abs = weatherAbsHour(m[1], Number(m[2]));
+          var prob = probs[i] == null ? null : Number(probs[i]);
+          if (prob != null && abs >= setupFrom && abs <= setupTo) {
+            setupMax = setupMax == null ? prob : Math.max(setupMax, prob);
+          }
+          if (abs + 1 > startAbs && abs < endAbs) {
+            if (prob != null) eventMax = eventMax == null ? prob : Math.max(eventMax, prob);
+            if (temps[i] != null) {
+              var temp = Number(temps[i]);
+              tempMin = tempMin == null ? temp : Math.min(tempMin, temp);
+              tempMax = tempMax == null ? temp : Math.max(tempMax, temp);
+            }
+          }
+        });
+        if (setupMax == null && eventMax == null) return null;
+        var worst = Math.max(setupMax || 0, eventMax || 0);
+        return {
+          city: city.name, admin1: city.admin1,
+          setupMax: setupMax, eventMax: eventMax,
+          setupLabel: (setupFrom % 24) + "h–" + (setupTo % 24) + "h",
+          tempMin: tempMin, tempMax: tempMax,
+          level: worst >= 50 ? "alta" : worst >= 30 ? "media" : "baixa"
+        };
+      }
+      function weatherLoad(ev) {
+        var key = weatherKey(ev);
+        if (weatherPending[key]) return weatherPending[key];
+        var cached = weatherCached(ev);
+        if (cached) return Promise.resolve(cached.data);
+        var nextDay = new Date(ev.date + "T12:00:00");
+        nextDay.setDate(nextDay.getDate() + 1);
+        var endISO = nextDay.getFullYear() + "-" + String(nextDay.getMonth() + 1).padStart(2, "0") + "-" + String(nextDay.getDate()).padStart(2, "0");
+        var promise = weatherGeocode(weatherCityCandidates(ev.place)).then(function (city) {
+          if (!city) return null;
+          var url = "https://api.open-meteo.com/v1/forecast?latitude=" + city.latitude + "&longitude=" + city.longitude +
+            "&hourly=precipitation_probability,temperature_2m&timezone=America%2FSao_Paulo" +
+            "&start_date=" + ev.date + "&end_date=" + endISO;
+          return weatherFetchJson(url).then(function (data) {
+            return weatherSummarize(ev, city, data && data.hourly);
+          });
+        }).then(function (data) {
+          var cache = weatherCacheRead();
+          cache[key] = { at: Date.now(), data: data || null };
+          weatherCacheWrite(cache);
+          delete weatherPending[key];
+          return data || null;
+        }).catch(function () {
+          var cache = weatherCacheRead();
+          cache[key] = { at: Date.now(), data: null };
+          weatherCacheWrite(cache);
+          delete weatherPending[key];
+          return null;
+        });
+        weatherPending[key] = promise;
+        return promise;
+      }
+      function weatherBoxInner(ev, data, compact) {
+        if (!data) {
+          return '<span class="weather-line muted">🌦️ Previsão do tempo indisponível agora' +
+            (compact ? "" : " (sem internet ou cidade do endereço não encontrada)") + ".</span>";
+        }
+        var temp = "";
+        if (data.tempMin != null) {
+          temp = " · " + Math.round(data.tempMin) + (Math.round(data.tempMax) !== Math.round(data.tempMin) ? "–" + Math.round(data.tempMax) : "") + "°C";
+        }
+        var setupTxt = data.setupMax == null ? "" : "montagem (" + data.setupLabel + ") " + Math.round(data.setupMax) + "%";
+        var eventTxt = data.eventMax == null ? "" : "festa " + Math.round(data.eventMax) + "%";
+        var chances = [setupTxt, eventTxt].filter(Boolean).join(" · ");
+        if (data.level === "alta") {
+          return '<span class="weather-line alert">⚠️ <strong>Chuva provável na montagem/festa</strong> — ' + esc(chances) + temp +
+            (compact ? "" : " em " + esc(data.city)) +
+            ". Confirmar área coberta e energia protegida, levar lona/capas, conexões elevadas e longe de poça.</span>";
+        }
+        if (data.level === "media") {
+          return '<span class="weather-line warn">🌦️ <strong>Chance de chuva</strong> — ' + esc(chances) + temp +
+            (compact ? "" : " em " + esc(data.city)) +
+            ". Vale confirmar área coberta e levar lona/capas por precaução.</span>";
+        }
+        return '<span class="weather-line ok">☀️ Chuva improvável — ' + esc(chances) + temp +
+          (compact ? "" : " em " + esc(data.city)) + ".</span>";
+      }
+      /* Caixa do aviso dentro do cartão. Se ainda não tem previsão em
+         cache, mostra "buscando" e preenche quando a resposta chegar,
+         sem travar nem redesenhar a tela inteira. */
+      function weatherBoxHtml(ev, compact) {
+        if (!weatherEligible(ev)) return "";
+        var cached = weatherCached(ev);
+        if (cached) {
+          return '<div class="weather-box level-' + (cached.data ? cached.data.level : "none") + (compact ? " compact" : "") + '">' +
+            weatherBoxInner(ev, cached.data, compact) + "</div>";
+        }
+        var snapshot = { id: ev.id, date: ev.date, time: ev.time, endTime: ev.endTime, place: ev.place };
+        setTimeout(function () {
+          weatherLoad(snapshot).then(function (data) {
+            document.querySelectorAll('[data-weather-event="' + snapshot.id + '"]').forEach(function (box) {
+              var isCompact = box.classList.contains("compact");
+              box.className = "weather-box level-" + (data ? data.level : "none") + (isCompact ? " compact" : "");
+              box.innerHTML = weatherBoxInner(snapshot, data, isCompact);
+            });
+          });
+        }, 0);
+        return '<div class="weather-box level-none' + (compact ? " compact" : "") + '" data-weather-event="' + ev.id + '">' +
+          '<span class="weather-line muted">🌦️ Buscando previsão do tempo…</span></div>';
+      }
+      /* ================= Fim do aviso de chuva ================= */
       function eventStatusBadge(ev) {
         return state.signed[ev.id]
           ? '<span class="badge ok">Contrato assinado · data travada</span>'
@@ -2206,6 +2428,7 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
           (ev.services && ev.services.length ? "<br>Serviços: " + esc(servicesText(ev)) : "") +
           (ev360Hours(ev) ? "<br>⏱ Plataforma 360: <strong>" + esc(fmtHours(ev360Hours(ev))) + " de evento</strong>" : "") +
           "<br>Valor: <strong>" + money(ev.value) + "</strong>" + (ev.deposit ? " · Sinal: <strong>" + money(ev.deposit) + "</strong> (" + esc(ev.depositMethod || "Pix") + ") · Saldo: <strong>" + money((Number(ev.value)||0) - (Number(ev.deposit)||0)) + "</strong>" : "") + "</p>";
+        html += weatherBoxHtml(ev, false);
         if (items.length) {
           var st = checklistState(ev);
           var done = items.filter(function (i) { return !!st[i]; }).length;
@@ -2243,6 +2466,7 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
           '<div class="top"><h3>' + esc(ev.client) + "</h3>" + eventStatusBadge(ev) + "</div>" +
           '<p class="meta" style="margin:0">📅 ' + fmtDate(ev.date) + time + " · " + when +
           "<br>Valor: <strong>" + money(ev.value) + "</strong> · <span class=\"expand-hint\">" + (expanded ? "▲ fechar detalhes" : "▼ ver detalhes") + "</span></p>" +
+          weatherBoxHtml(ev, true) +
           "</div>" +
           '<div class="event-details"' + (expanded ? "" : " hidden") + ">" + eventCardBody(ev, true) + "</div>" +
           "</div>";
