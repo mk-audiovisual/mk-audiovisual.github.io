@@ -7842,8 +7842,75 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
     } catch(e){}
   }
   window.__mkLogUso = log;
-  if(document.readyState === "complete"){ log("abriu"); }
-  else { window.addEventListener("load", function(){ log("abriu"); }); }
+  /* Registro de dispositivo: qual aparelho esta usando o sistema.
+     Grava pessoa logada, tipo/modelo, navegador, instalado (PWA) e IP
+     publico em dispositivos_mk; se a tabela ainda nao existir, grava o
+     mesmo registro em uso_mk (event "dispositivo:{...}") para a Central ler. */
+  function sessaoAtual(){
+    try { var s = JSON.parse(localStorage.getItem("mk-sessao-" + APP) || "null");
+      if(s && s.exp && Date.now() < s.exp) return { login: s.login || null, nome: s.nome || null };
+    } catch(e){}
+    return { login: null, nome: null };
+  }
+  function detectarAparelho(){
+    var ua = navigator.userAgent || "";
+    var tipo = /Mobi|Android|iPhone|iPad/i.test(ua) ? "celular" : "computador";
+    var so = /Android/i.test(ua) ? "Android" : /iPhone|iPad|iPod/i.test(ua) ? "iPhone/iPad" :
+      /Windows/i.test(ua) ? "Windows" : /Macintosh|Mac OS/i.test(ua) ? "Mac" : /Linux/i.test(ua) ? "Linux" : "outro";
+    var nav = /Edg\//i.test(ua) ? "Edge" : /OPR\/|Opera/i.test(ua) ? "Opera" :
+      /SamsungBrowser/i.test(ua) ? "Samsung Internet" : /Chrome\//i.test(ua) ? "Chrome" :
+      /Firefox\//i.test(ua) ? "Firefox" : /Safari\//i.test(ua) ? "Safari" : "outro";
+    var modelo = "";
+    var m = ua.match(/Android [^;]*; ([^;)]+)\)/i);
+    if(m) modelo = m[1].replace(/\s+Build\/.*$/i, "").trim();
+    else if(/iPhone/i.test(ua)) modelo = "iPhone";
+    else if(/iPad/i.test(ua)) modelo = "iPad";
+    var instalado = false;
+    try { instalado = window.matchMedia("(display-mode: standalone)").matches || navigator.standalone === true; } catch(e){}
+    return { tipo: tipo, sistema_op: so, navegador: nav, modelo: modelo || null, instalado: instalado };
+  }
+  var ultimaAssinatura = "";
+  function registrarDispositivo(){
+    try {
+      var ses = sessaoAtual();
+      var info = detectarAparelho();
+      var assinatura = [ses.login || "", ses.nome || "", info.instalado ? "pwa" : "nav"].join("|");
+      if(assinatura === ultimaAssinatura) return;
+      ultimaAssinatura = assinatura;
+      var base = { device: device, app: APP, login: ses.login, nome: ses.nome,
+        tipo: info.tipo, sistema_op: info.sistema_op, navegador: info.navegador,
+        modelo: info.modelo, instalado: info.instalado, ip: null,
+        ultimo_visto: new Date().toISOString() };
+      function gravar(){
+        var hdrs = { "apikey": SB_KEY, "Authorization": "Bearer " + SB_KEY, "Content-Type": "application/json",
+          "Prefer": "resolution=merge-duplicates,return=minimal" };
+        fetch(SB_URL + "/rest/v1/dispositivos_mk?on_conflict=device,app",
+          { method: "POST", headers: hdrs, body: JSON.stringify(base) })
+        .then(function(r){
+          if(r.ok) return;
+          /* Tabela ainda nao criada: reserva em uso_mk, Central le de la. */
+          var reserva = { app: APP, device: device, usuario: ses.nome,
+            event: "dispositivo:" + JSON.stringify(base) };
+          fetch(SB_URL + "/rest/v1/uso_mk", { method: "POST",
+            headers: { "apikey": SB_KEY, "Authorization": "Bearer " + SB_KEY, "Content-Type": "application/json", "Prefer": "return=minimal" },
+            body: JSON.stringify(reserva) }).catch(function(){});
+        }).catch(function(){});
+      }
+      /* IP publico (gratis, sem chave); falha silenciosa, registra sem IP. */
+      var feito = false;
+      var timer = setTimeout(function(){ if(!feito){ feito = true; gravar(); } }, 2500);
+      fetch("https://api.ipify.org?format=json").then(function(r){ return r.json(); })
+        .then(function(j){ if(j && j.ip) base.ip = String(j.ip); })
+        .catch(function(){})
+        .then(function(){ if(!feito){ feito = true; clearTimeout(timer); gravar(); } });
+    } catch(e){}
+  }
+  window.__mkRegistrarDispositivo = registrarDispositivo;
+  function aoAbrir(){ log("abriu"); registrarDispositivo();
+    /* Se a pessoa logar depois de abrir, registra de novo com o nome. */
+    setInterval(registrarDispositivo, 10000); }
+  if(document.readyState === "complete"){ aoAbrir(); }
+  else { window.addEventListener("load", aoAbrir); }
 })();
 </script>
 </body>
