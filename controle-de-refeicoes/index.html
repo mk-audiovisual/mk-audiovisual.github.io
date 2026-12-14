@@ -840,7 +840,7 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
     <!-- Sincronização com o banco de dados (Supabase): roda em paralelo
          com o Google Drive, que continua como reserva até testar. -->
     <div id="refSbBar" class="max-w-7xl mx-auto px-4 pb-4 text-center">
-      <span id="refSbStatus" class="text-[11px] text-slate-500"></span> <span class="text-[11px] text-slate-400">v26</span>
+      <span id="refSbStatus" class="text-[11px] text-slate-500"></span> <span class="text-[11px] text-slate-400">v27</span>
       <span class="inline-flex gap-3 ml-1">
         <button id="btnRefSbSyncNow" type="button" class="text-[11px] font-bold text-slate-500 hover:text-slate-600 underline cursor-pointer">Sincronizar agora</button>
       </span>
@@ -1524,6 +1524,7 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
           appState.menuDates.janta = todayStr();
           if(!appState.menuUpdatedAt) appState.menuUpdatedAt = {};
           appState.menuUpdatedAt.janta = new Date().toISOString();
+          if (typeof window.__refMenuVaultSave === 'function') window.__refMenuVaultSave('janta');
           saveState();
           closeMenuModal();
           renderAll();
@@ -3294,6 +3295,9 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
             appState.menuUpdatedAt[meal] = new Date().toISOString();
             if(copiedToDinner){ appState.menuDates.janta = todayStr(); appState.menuUpdatedAt.janta = appState.menuUpdatedAt[meal]; }
             if (typeof window.__refV21Dirty === 'function') { window.__refV21Dirty('menu:' + meal); if(copiedToDinner) window.__refV21Dirty('menu:janta'); }
+            /* v27: cofre do cardapio gravado na hora da edicao, antes de
+               qualquer sincronizacao — pedido/pull nenhum apaga depois. */
+            if (typeof window.__refMenuVaultSave === 'function') { window.__refMenuVaultSave(meal); if(copiedToDinner) window.__refMenuVaultSave('janta'); }
             saveState();
             try { if (typeof window.__refSbCycle === 'function') window.__refSbCycle(); } catch(e) {}
             closeMenuModal();
@@ -3910,7 +3914,7 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
               cv.getContext("2d").drawImage(img,0,0,w,h);
               if(!appState.menuPhotos) appState.menuPhotos = { cafe:"", almoco:"", janta:"" };
               appState.menuPhotos[appState.activeMeal] = cv.toDataURL("image/jpeg", 0.8);
-              if (typeof window.__refV21Dirty === 'function') window.__refV21Dirty('menu:' + appState.activeMeal); if(!appState.menuDates) appState.menuDates={}; appState.menuDates[appState.activeMeal]=todayStr(); if(!appState.menuUpdatedAt) appState.menuUpdatedAt={}; appState.menuUpdatedAt[appState.activeMeal]=new Date().toISOString(); saveState(); try { if (typeof window.__refSbCycle === 'function') window.__refSbCycle(); } catch(e) {} showMenuPhotoPreview(); showToast("Foto do cardápio adicionada.");
+              if (typeof window.__refV21Dirty === 'function') window.__refV21Dirty('menu:' + appState.activeMeal); if(!appState.menuDates) appState.menuDates={}; appState.menuDates[appState.activeMeal]=todayStr(); if(!appState.menuUpdatedAt) appState.menuUpdatedAt={}; appState.menuUpdatedAt[appState.activeMeal]=new Date().toISOString(); if (typeof window.__refMenuVaultSave === 'function') window.__refMenuVaultSave(appState.activeMeal); saveState(); try { if (typeof window.__refSbCycle === 'function') window.__refSbCycle(); } catch(e) {} showMenuPhotoPreview(); showToast("Foto do cardápio adicionada.");
             };
             img.src = e.target.result;
           };
@@ -3923,7 +3927,7 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
         }
         function removeMenuPhoto(){
           if(appState.menuPhotos) appState.menuPhotos[appState.activeMeal] = "";
-          if (typeof window.__refV21Dirty === 'function') window.__refV21Dirty('menu:' + appState.activeMeal); if(!appState.menuDates) appState.menuDates={}; appState.menuDates[appState.activeMeal]=todayStr(); if(!appState.menuUpdatedAt) appState.menuUpdatedAt={}; appState.menuUpdatedAt[appState.activeMeal]=new Date().toISOString(); saveState(); try { if (typeof window.__refSbCycle === 'function') window.__refSbCycle(); } catch(e) {} showMenuPhotoPreview(); showToast("Foto do cardápio removida.");
+          if (typeof window.__refV21Dirty === 'function') window.__refV21Dirty('menu:' + appState.activeMeal); if(!appState.menuDates) appState.menuDates={}; appState.menuDates[appState.activeMeal]=todayStr(); if(!appState.menuUpdatedAt) appState.menuUpdatedAt={}; appState.menuUpdatedAt[appState.activeMeal]=new Date().toISOString(); if (typeof window.__refMenuVaultSave === 'function') window.__refMenuVaultSave(appState.activeMeal); saveState(); try { if (typeof window.__refSbCycle === 'function') window.__refSbCycle(); } catch(e) {} showMenuPhotoPreview(); showToast("Foto do cardápio removida.");
         }
         function encodeOrderPayload(obj){
           var s = unescape(encodeURIComponent(JSON.stringify(obj)));
@@ -4309,7 +4313,8 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
     var SB_URL = "https://pxgseazqbdsiqinrosio.supabase.co";
     var SB_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InB4Z3NlYXpxYmRzaXFpbnJvc2lvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY5MTMwNzksImV4cCI6MjExMjQ4OTA3OX0.D00byY4-gl_cq_DErYjOj2E335kQTkjDSz4e8VXgTPo";
     var META_KEY="refeicoes-v21-meta", OUTBOX_KEY="refeicoes-v21-outbox",
-        TOMBS_KEY="refeicoes-v21-tombs", DIRTY_KEY="refeicoes-v21-dirty";
+        TOMBS_KEY="refeicoes-v21-tombs", DIRTY_KEY="refeicoes-v21-dirty",
+        VAULT_KEY="refeicoes-menu-vault-v27";
     var booted=false, running=false, firstPullDone=false, lastError=null;
     function el(id){ return document.getElementById(id); }
     function nowIso(){ return new Date().toISOString(); }
@@ -4326,6 +4331,77 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
     function loadDirty(){ var d=lsGet(DIRTY_KEY); return (d&&typeof d==="object")?d:{}; }
     function markDirty(type){ var d=loadDirty(); d[type]=nowIso(); lsSet(DIRTY_KEY,d); }
     window.__refV21Dirty=markDirty;
+    /* ===== v27 COFRE DO CARDAPIO (causa: cardapio sumia apos 1o pedido) =====
+       Sequencia do erro: ele colocava o cardapio, fazia o primeiro pedido,
+       o pedido disparava ciclo pull->flush; o pull reaplicava o registro
+       antigo do banco por cima do cardapio novo, tirava o cardapio da fila
+       (dequeue no applyRecord) e o flush limpava a marca de edicao — o
+       cardapio novo sumia da tela e nunca subia. Agora toda edicao
+       explicita grava copia em chave separada (cofre) na hora; pull nunca
+       passa por cima de cofre de hoje mais novo, o cardapio pendente sobe
+       ANTES do pull, e marca de edicao so limpa com hash igual ao banco. */
+    function loadVault(){ var v=lsGet(VAULT_KEY); return (v&&typeof v==="object")?v:{}; }
+    function saveVault(v){
+      try{ localStorage.setItem(VAULT_KEY,JSON.stringify(v)); }
+      catch(e){ try{ var slim={}; Object.keys(v).forEach(function(k){ var c={}; for(var f in v[k])c[f]=v[k][f]; c.photo=""; slim[k]=c; });
+        localStorage.setItem(VAULT_KEY,JSON.stringify(slim)); }catch(e2){} }
+    }
+    function vaultEntry(meal){
+      var v=loadVault()[meal];
+      if(!v||v.date!==todayStr()||!v.updatedAt) return null;
+      return ((v.dishes||[]).length||(meal==="cafe"&&v.standardDesc))?v:null;
+    }
+    function vaultSave(meal){
+      try{
+        var m=(appState.menus&&appState.menus[meal])||{};
+        var upd=(appState.menuUpdatedAt&&appState.menuUpdatedAt[meal])||nowIso();
+        var v=loadVault();
+        v[meal]={meal:meal,date:todayStr(),dishes:(m.dishes||[]).slice(),sides:(m.sides||[]).slice(),
+          standardDesc:m.standardDesc||"",cafeDesc:m.cafeDesc||"",
+          photo:(appState.menuPhotos&&appState.menuPhotos[meal])||"",updatedAt:upd};
+        saveVault(v);
+      }catch(e){}
+    }
+    window.__refMenuVaultSave=vaultSave;
+    function vaultMatchesLocal(meal){
+      var v=vaultEntry(meal); if(!v) return false;
+      var m=(appState.menus&&appState.menus[meal])||{};
+      return JSON.stringify(m.dishes||[])===JSON.stringify(v.dishes||[])&&
+             JSON.stringify(m.sides||[])===JSON.stringify(v.sides||[]);
+    }
+    /* Restaura do cofre se a tela divergiu dele (pull/pedido sobrescreveu).
+       So restaura cofre de hoje mais novo que a edicao local conhecida. */
+    function restoreVaultMenus(){
+      var changed=false;
+      ["cafe","almoco","janta"].forEach(function(meal){
+        var v=vaultEntry(meal); if(!v) return;
+        var localU=(appState.menuUpdatedAt&&appState.menuUpdatedAt[meal])||"";
+        if(localU&&localU>v.updatedAt) return; /* edicao local mais nova manda */
+        if(vaultMatchesLocal(meal)&&localU===v.updatedAt) return;
+        if(!appState.menus) appState.menus={};
+        if(!appState.menuPhotos) appState.menuPhotos={};
+        appState.menus[meal]={dishes:(v.dishes||[]).slice(),sides:(v.sides||[]).slice(),
+          standardDesc:v.standardDesc||"",cafeDesc:v.cafeDesc||""};
+        if(v.photo) appState.menuPhotos[meal]=v.photo;
+        if(!appState.menuDates) appState.menuDates={};
+        appState.menuDates[meal]=v.date;
+        if(!appState.menuUpdatedAt) appState.menuUpdatedAt={};
+        appState.menuUpdatedAt[meal]=v.updatedAt;
+        markDirty("menu:"+meal);
+        enqueue("menu|"+meal+"|"+todayStr(),"upsert");
+        changed=true;
+      });
+      return changed;
+    }
+    /* Semeia o cofre com cardapio de hoje ja editado neste aparelho
+       (ex.: editado ainda na v26, antes do cofre existir). */
+    function seedVault(){
+      ["cafe","almoco","janta"].forEach(function(meal){
+        var v=loadVault()[meal];
+        var localU=(appState.menuUpdatedAt&&appState.menuUpdatedAt[meal])||"";
+        if(appState.menuDates&&appState.menuDates[meal]===todayStr()&&localU&&(!v||v.updatedAt<localU)) vaultSave(meal);
+      });
+    }
     function ensureDeleted(){
       if(!appState.sbDeleted||typeof appState.sbDeleted!=="object") appState.sbDeleted={};
       ["orders","teams","houses","people","menus","history","names"].forEach(function(c){
@@ -4414,6 +4490,10 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
       if(rec.type==="menu"&&rec.data&&rec.data.updatedAt&&rec.data.date===todayStr()){
         var base=meta&&meta.map[recKey];
         if(!base||!base.u||rec.data.updatedAt>base.u) return true;
+        /* v27: base.u e a hora do ENVIO (depois da edicao), nao da edicao;
+           comparar so com ela bloqueava reenvio legitimo. Cofre igual ao
+           cardapio local prova edicao explicita neste aparelho. */
+        if(vaultMatchesLocal(rec.data.meal)&&(!base.h||base.h!==hash(rec.data))) return true;
       }
       return false;
     }
@@ -4490,11 +4570,22 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
       loadDirtySnapshot=loadDirty();
       var items=loadOutbox().slice();
       if(!items.length){
-        /* v25: sem fila, edicao ja esta no banco (hash igual ao meta).
-           Limpa o dirty para ele nao autorizar empurrar dado velho depois. */
+        /* v27: fila vazia NAO prova que o cardapio subiu (a fila pode ter
+           sido tirada pelo pull). Cardapio do cofre com hash diferente do
+           banco volta pra fila e a marca fica; so limpa o resto. */
         try{
+          restoreVaultMenus();
           var dNow=loadDirty(),dBefore=loadDirtySnapshot||{};
-          Object.keys(dBefore).forEach(function(k){ if(dNow[k]===dBefore[k]) delete dNow[k]; });
+          var recsE=localRecords(),metaE=loadMeta();
+          Object.keys(dBefore).forEach(function(k){
+            if(k.indexOf("menu:")===0){
+              var mealE=k.slice(5),rkE="menu|"+mealE+"|"+todayStr(),recE=recsE[rkE];
+              if(recE&&(!metaE.map[rkE]||metaE.map[rkE].h!==hash(recE.data))){
+                enqueue(rkE,"upsert"); scheduleCycle(); return;
+              }
+            }
+            if(dNow[k]===dBefore[k]) delete dNow[k];
+          });
           lsSet(DIRTY_KEY,dNow);
         }catch(e){}
         return Promise.resolve(true);
@@ -4542,12 +4633,21 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
           });
         }catch(e){}
         if(ok){
-          /* Edicao explicita que ja subiu nao fica "suja" para sempre:
-             sem isso, aparelho desatualizado reempurrava cardapio/
-             equipe velhos por cima do oficial dias depois. */
+          /* Edicao explicita que ja subiu nao fica "suja" para sempre.
+             v27: marca de cardapio so limpa se o hash local for igual ao
+             que esta no banco — se divergiu (pull sobrescreveu no meio,
+             edicao durante o envio), restaura do cofre e reenfileira. */
           try{
+            restoreVaultMenus();
             var dirtyNow=loadDirty(),dirtyBefore=loadDirtySnapshot||{};
+            var recsF=localRecords(),metaF=loadMeta();
             Object.keys(dirtyBefore).forEach(function(k){
+              if(k.indexOf("menu:")===0){
+                var mealF=k.slice(5),rkF="menu|"+mealF+"|"+todayStr(),recF=recsF[rkF];
+                if(recF&&(!metaF.map[rkF]||metaF.map[rkF].h!==hash(recF.data))){
+                  enqueue(rkF,"upsert"); scheduleCycle(); return;
+                }
+              }
               if(dirtyNow[k]===dirtyBefore[k]) delete dirtyNow[k];
             });
             lsSet(DIRTY_KEY,dirtyNow);
@@ -4653,6 +4753,15 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
            sem data (v21) so vale se for de hoje — conferido no pull
            pelo carimbo; aqui, data explicita diferente de hoje fora. */
         if(menuDate&&menuDate!==todayStr()) return false;
+        /* v27: registro do banco mais velho que o cofre/edicao de hoje
+           deste aparelho NUNCA sobrescreve o cardapio da tela. */
+        var _vault=vaultEntry(mealKey);
+        var _inU=data.updatedAt||"";
+        if(_vault&&(!_inU||_vault.updatedAt>_inU)&&!vaultMatchesLocal(mealKey)){
+          restoreVaultMenus(); return false;
+        }
+        var _locU=(appState.menuUpdatedAt&&appState.menuUpdatedAt[mealKey])||"";
+        if(_locU&&appState.menuDates&&appState.menuDates[mealKey]===todayStr()&&_inU&&_locU>_inU) return false;
         var incomingDishes=data.dishes||[];
         var incomingHas = mealKey==="cafe" ? !!(data.standardDesc||incomingDishes.length) : incomingDishes.length>0;
         var localMenu=(appState.menus&&appState.menus[mealKey])||{};
@@ -4732,6 +4841,20 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
             var parts=rk.split("|"),type=parts[0],key=parts.slice(1).join("|");
             var base=meta.map[rk],remoteU=valor.u||"",isPend=!!pend[rk];
             var dirtyAt=dirty[type]||dirty[type+":"+String(key).split("|")[0]]||"";
+            /* v27: cofre de hoje mais novo que o registro do banco vence o
+               pull inteiro (datado ou legado) e volta pra fila de envio.
+               Sem isso, o ciclo disparado pelo primeiro pedido reaplicava
+               o cardapio antigo, tirava o novo da fila e ele sumia. */
+            if(type==="menu"&&!valor.del){
+              var _vMeal=String(key).split("|")[0],_v=vaultEntry(_vMeal);
+              var _rU=(valor.d&&valor.d.updatedAt)||remoteU||"";
+              if(_v&&(!_rU||_v.updatedAt>_rU)){
+                if(!vaultMatchesLocal(_vMeal)) restoreVaultMenus();
+                markDirty("menu:"+_vMeal);
+                enqueue("menu|"+_vMeal+"|"+todayStr(),"upsert");
+                return;
+              }
+            }
             if(type==="menu"&&String(key).indexOf("|")<0&&datedMenuToday[String(key)]) return;
             /* v26: registro legado sem data NUNCA passa por cima de
                cardapio editado hoje neste aparelho, mesmo se o registro
@@ -4824,6 +4947,7 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
           if(typeof syncEmployeesFromTeams==="function") syncEmployeesFromTeams();
           saveMeta(meta);
           firstPullDone=true;
+          try{ if(restoreVaultMenus()) changed=true; }catch(e){}
           return rescueOldOrders().then(function(rescued){
             try{ rawSave(); }catch(e){}
             if((changed||rescued)&&!isPublicPage()) renderAll();
@@ -4856,12 +4980,38 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
       cycleTimer=setTimeout(function(){ cycleTimer=null; cycle(); },1200);
     }
     var cyclePending=false;
+    /* v27: cardapio explicito pendente sobe ANTES do pull. Antes era
+       pull->flush: o pull do ciclo disparado pelo primeiro pedido podia
+       sobrescrever o cardapio novo com o antigo do banco antes do flush
+       ter chance de enviar. */
+    function flushMenusFirst(){
+      var items=loadOutbox().filter(function(x){ return x.op==="upsert"&&x.k.indexOf("menu|")===0; });
+      if(!items.length) return Promise.resolve(true);
+      try{ restoreVaultMenus(); }catch(e){}
+      var recs=localRecords(),meta=loadMeta(),chain=Promise.resolve(true);
+      items.forEach(function(entry){
+        chain=chain.then(function(){
+          var rec=recs[entry.k];
+          if(!rec) return true;
+          if(!canPush(entry.k,rec,meta)&&!vaultMatchesLocal(rec.data.meal)) return true;
+          if(meta.map[entry.k]&&meta.map[entry.k].h===hash(rec.data)&&!meta.map[entry.k].del){ dequeue(entry.k); return true; }
+          var u=nowIso();
+          return upsertRecord(entry.k,{d:rec.data,u:u,del:false}).then(function(done){
+            if(done){ meta.map[entry.k]={h:hash(rec.data),u:u,del:false}; saveMeta(meta); dequeue(entry.k); }
+            return true;
+          }).catch(function(){ return true; });
+        });
+      });
+      return chain;
+    }
     function cycle(){
       if(running){ cyclePending=true; return Promise.resolve(false); }
       if(!booted) return Promise.resolve(false);
       if(typeof navigator!=="undefined"&&navigator.onLine===false){ setStatus(); return Promise.resolve(false); }
       running=true; setStatus();
-      var work=isPublicPage()?flush():pull().then(function(ok){
+      var work=isPublicPage()?flush():flushMenusFirst().then(function(){
+        return pull();
+      }).then(function(ok){
         if(!ok) return false;
         return flush();
       });
@@ -4877,7 +5027,7 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
     window.__refSbCycle=function(){ return cycle(); };
     var rawSave=saveState,rawLoad=loadState;
     window.saveState=function(){ rawSave(); onLocalChange(); };
-    window.loadState=function(){ rawLoad(); booted=true; onLocalChange(); cycle(); };
+    window.loadState=function(){ rawLoad(); try{ seedVault(); restoreVaultMenus(); }catch(e){} booted=true; onLocalChange(); cycle(); };
     window.__refSbTest={pull:pull,flush:flush,cycle:cycle,onLocalChange:onLocalChange,
       localRecords:localRecords,loadMeta:loadMeta,loadOutbox:loadOutbox,
       registrar:registrarExclusao,getFirstPull:function(){return firstPullDone;}};
@@ -4888,6 +5038,7 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
     document.addEventListener("visibilitychange",function(){ if(!document.hidden) cycle(); });
     setInterval(function(){ cycle(); },60000);
     setStatus();
+    try{ seedVault(); }catch(e){}
     if(document.readyState!=="loading"&&!isPublicPage()){ booted=true; cycle(); }
   }catch(e){ /* sincronizacao nunca quebra o aplicativo */ }
 })();
