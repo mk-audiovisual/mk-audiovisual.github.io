@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mapa de Redes MK</title>
+<meta name="theme-color" content="#0f172a">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#0f172a;color:#111}
+header{position:fixed;inset:0 0 auto 0;height:54px;z-index:1200;background:#0f172a;color:#fff;display:flex;align-items:center;gap:8px;padding:6px 10px}
+header img{width:38px;height:38px;border-radius:9px}header b{font-size:17px}.v{background:#f59e0b;color:#111;font-weight:800;border-radius:999px;padding:2px 9px}
+header .sp{flex:1}button{border:0;border-radius:10px;padding:10px 12px;font-weight:700;background:#e2e8f0;color:#111;cursor:pointer}button.on{background:#f59e0b}button.azul{background:#2563eb;color:#fff}button.verde{background:#16a34a;color:#fff}button.verm{background:#dc2626;color:#fff}
+#map{position:fixed;inset:54px 0 0 0;z-index:1}
+#tools{position:fixed;z-index:1100;left:8px;right:8px;bottom:8px;background:rgba(255,255,255,.96);border-radius:16px;padding:8px;box-shadow:0 8px 30px rgba(0,0,0,.35)}
+.row{display:flex;gap:6px;overflow-x:auto;padding:2px}.row button{white-space:nowrap;flex:0 0 auto}
+#status{font-size:13px;padding:5px 4px 2px;color:#334155}
+#panel{position:fixed;z-index:1150;top:60px;right:8px;width:min(360px,calc(100vw - 16px));max-height:calc(100dvh - 190px);overflow:auto;background:#fff;border-radius:16px;padding:12px;box-shadow:0 8px 30px rgba(0,0,0,.35);display:none}
+#panel.open{display:block}#panel h3{margin:4px 0 8px}label{font-size:13px;font-weight:700;display:block;margin-top:9px}
+input,select,textarea{width:100%;padding:10px;border:1px solid #cbd5e1;border-radius:10px;font-size:16px}
+.item{border:1px solid #e2e8f0;border-radius:12px;padding:9px;margin:7px 0}.item.sel{border-color:#f59e0b;background:#fffbeb}.dot{display:inline-block;width:12px;height:12px;border-radius:50%;vertical-align:-1px}
+.small{font-size:12px;color:#64748b}.cred{font-size:11px;color:#cbd5e1}
+@media print{header,#tools,#panel,.leaflet-control-container{display:none!important}#map{inset:0;height:65vh;position:relative}#print{display:block!important}}
+#print{display:none;padding:16px;background:#fff}table{width:100%;border-collapse:collapse}td,th{border:1px solid #999;padding:6px;text-align:left}
+</style>
+</head>
+<body>
+<header><img src="icon-192.png" alt="MK"><div><b>Mapa de Redes MK</b><div class="cred">Desenvolvido por Claudinho Maceió</div></div><span class="v">v1</span><div class="sp"></div><button id="btnPanel">☰ Lista</button></header>
+<div id="map"></div>
+<div id="panel">
+ <h3>Projeto</h3>
+ <input id="projName" placeholder="Nome do projeto / obra">
+ <div class="row"><button id="btnPdf" class="verm">📄 PDF</button><button id="btnDxf" class="azul">📐 CAD (DXF)</button><button id="btnJson">💾 Backup</button></div>
+ <div class="row"><button id="btnImport">📂 Abrir backup</button><input id="fileJson" type="file" accept=".json,application/json" hidden></div>
+ <label>Foto da planta por cima do mapa</label>
+ <input id="filePhoto" type="file" accept="image/*">
+ <label>Transparência da planta</label><input id="photoOp" type="range" min="10" max="100" value="55">
+ <div class="row"><button id="btnPhotoFit">Encaixar planta na tela</button><button id="btnPhotoOff">Tirar planta</button></div>
+ <label>Buscar endereço / rua</label>
+ <div class="row"><input id="search" placeholder="Ex.: Rua José Ramos"><button id="btnSearch" class="azul">Buscar</button></div>
+ <h3>Camadas</h3><div id="layers"></div>
+ <h3>Desenhos</h3><div id="list"></div>
+ <div id="editBox"></div>
+ <p class="small">Salva sozinho neste aparelho. Faça Backup para guardar ou passar para outro celular.</p>
+</div>
+<div id="tools">
+ <div class="row">
+  <button data-tool="nav" class="on">👆 Mover</button>
+  <button data-tool="rede">〰️ Rede</button>
+  <button data-tool="pv">● PV</button>
+  <button data-tool="pi">◆ PI</button>
+  <button data-tool="eee">▲ EEE</button>
+  <button data-tool="ponto">📍 Ponto</button>
+  <button data-tool="medir">📏 Medir</button>
+ </div>
+ <div class="row">
+  <select id="tipoRede" style="width:auto;flex:1">
+   <option>Rede implantada</option><option>Rede manual</option><option>MD</option><option>HDR</option><option>Recalque</option><option>Outra rede</option>
+  </select>
+  <input id="cor" type="color" value="#2563eb" style="width:54px;padding:4px">
+  <button id="btnGps" class="verde">◎ GPS</button>
+  <button id="btnBase">🛰️ Satélite</button>
+ </div>
+ <div class="row" id="drawRow" style="display:none">
+  <button id="btnFinish" class="verde">✔ Terminar</button>
+  <button id="btnUndo">↩ Desfazer ponto</button>
+  <button id="btnCancel" class="verm">✖ Cancelar</button>
+ </div>
+ <div id="status">Toque em Rede e depois toque no mapa para marcar os pontos.</div>
+</div>
+<div id="print"></div>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+"use strict";
+var SB_URL="https://pxgseazqbdsiqinrosio.supabase.co";
+var SB_KEY="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InB4Z3NlYXpxYmRzaXFpbnJvc2lvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY5MTMwNzksImV4cCI6MjExMjQ4OTA3OX0.D00byY4-gl_cq_DErYjOj2E335kQTkjDSz4e8VXgTPo";
+function sbPost(tabela,body){try{fetch(SB_URL+"/rest/v1/"+tabela,{method:"POST",headers:{apikey:SB_KEY,Authorization:"Bearer "+SB_KEY,"Content-Type":"application/json",Prefer:"return=minimal"},body:JSON.stringify(body)}).catch(function(){});}catch(e){}}
+sbPost("uso_mk",{app:"mapa-redes",event:"abriu",device:navigator.userAgent.slice(0,120)});
+window.addEventListener("error",function(e){sbPost("erros_mk",{app:"mapa-redes",mensagem:String(e.message||"erro").slice(0,500),url:location.href});});
+var KEY="mapa-redes-mk-v1";
+var state={name:"",items:[],hidden:{}};
+try{var old=JSON.parse(localStorage.getItem(KEY)||"null");if(old&&old.items)state=old;}catch(e){}
+var tool="nav",draft=[],draftLayer=null,selected=null,photoOverlay=null,sat=false,gpsMarker=null;
+var map=L.map("map").setView([-23.21,-46.74],15);
+var osm=L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:20,attribution:"© OpenStreetMap"});
+var esri=L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",{maxZoom:20,attribution:"Esri"});
+osm.addTo(map);
+var group=L.layerGroup().addTo(map);
+function $(id){return document.getElementById(id)}
+function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
+function save(){state.name=$("projName").value;try{localStorage.setItem(KEY,JSON.stringify(state))}catch(e){status("Aparelho sem espaço para salvar. Faça Backup.")}}
+function status(t){$("status").textContent=t}
+function dist(a,b){return map.distance(L.latLng(a[0],a[1]),L.latLng(b[0],b[1]))}
+function lineLen(pts){var s=0;for(var i=1;i<pts.length;i++)s+=dist(pts[i-1],pts[i]);return s}
+function fmtM(m){return m>=1000?(m/1000).toFixed(2).replace(".",",")+" km":m.toFixed(1).replace(".",",")+" m"}
+function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,7)}
+function defaultName(tipo){var n=state.items.filter(function(i){return i.tipo===tipo}).length+1;return tipo+" "+n}
+function render(){
+ group.clearLayers();$("projName").value=state.name||"";
+ state.items.forEach(function(it){
+  if(state.hidden[it.tipo])return;
+  var layer;
+  if(it.kind==="linha"){
+   layer=L.polyline(it.pts,{color:it.cor,weight:5,opacity:.95});
+   it.pts.forEach(function(p){L.circleMarker(p,{radius:4,color:it.cor,fillColor:"#fff",fillOpacity:1}).addTo(group)});
+  }else{
+   var sym=it.tipo==="PV"?"●":it.tipo==="PI"?"◆":it.tipo==="EEE"?"▲":"📍";
+   layer=L.marker(it.pts[0],{icon:L.divIcon({className:"",html:'<div style="font-size:24px;color:'+it.cor+';text-shadow:0 1px 2px #fff;text-align:center;line-height:1">'+sym+'<div style="font-size:11px;font-weight:800;color:#111;background:rgba(255,255,255,.85);border-radius:4px;padding:0 3px">'+esc(it.nome)+'</div></div>',iconSize:[70,42],iconAnchor:[35,24]})});
+  }
+  layer.bindPopup("<b>"+esc(it.nome)+"</b><br>"+esc(it.tipo)+(it.kind==="linha"?"<br>Comprimento: "+fmtM(lineLen(it.pts)):"<br>"+it.pts[0][0].toFixed(6)+", "+it.pts[0][1].toFixed(6))+(it.obs?"<br>"+esc(it.obs):""));
+  layer.on("click",function(){select(it.id,false)});
+  layer.addTo(group);
+ });
+ renderList();renderLayers();save();
+}
+function renderLayers(){
+ var tipos={};state.items.forEach(function(i){tipos[i.tipo]=1});
+ $("layers").innerHTML=Object.keys(tipos).map(function(t){return '<label style="font-weight:400"><input type="checkbox" data-layer="'+esc(t)+'" '+(state.hidden[t]?"":"checked")+' style="width:auto"> '+esc(t)+'</label>'}).join("")||'<span class="small">Nada desenhado ainda.</span>';
+ Array.prototype.forEach.call(document.querySelectorAll("[data-layer]"),function(c){c.onchange=function(){state.hidden[c.dataset.layer]=!c.checked;render()}});
+}
+function renderList(){
+ $("list").innerHTML=state.items.map(function(it){
+  return '<div class="item '+(selected===it.id?"sel":"")+'" data-id="'+it.id+'"><span class="dot" style="background:'+it.cor+'"></span> <b>'+esc(it.nome)+'</b> <span class="small">'+esc(it.tipo)+(it.kind==="linha"?" • "+fmtM(lineLen(it.pts)):"")+'</span></div>';
+ }).join("")||'<span class="small">Nada desenhado ainda.</span>';
+ Array.prototype.forEach.call(document.querySelectorAll(".item"),function(el){el.onclick=function(){select(el.dataset.id,true)}});
+ renderEdit();
+}
+function select(id,zoom){
+ selected=id;var it=state.items.find(function(i){return i.id===id});
+ if(it&&zoom){if(it.kind==="linha")map.fitBounds(it.pts,{padding:[40,40]});else map.setView(it.pts[0],18)}
+ renderList();
+}
+function renderEdit(){
+ var it=state.items.find(function(i){return i.id===selected});
+ if(!it){$("editBox").innerHTML="";return}
+ $("editBox").innerHTML='<h3>Editar</h3><label>Nome</label><input id="edNome" value="'+esc(it.nome)+'"><label>Tipo</label><input id="edTipo" value="'+esc(it.tipo)+'"><label>Cor</label><input id="edCor" type="color" value="'+it.cor+'"><label>Observação</label><textarea id="edObs">'+esc(it.obs||"")+'</textarea><div class="row"><button id="edSave" class="verde">Salvar</button><button id="edDel" class="verm">Apagar</button></div><p class="small">'+(it.kind==="linha"?"Comprimento: "+fmtM(lineLen(it.pts))+" • "+it.pts.length+" pontos":"Localização: "+it.pts[0][0].toFixed(6)+", "+it.pts[0][1].toFixed(6))+'</p>';
+ $("edSave").onclick=function(){it.nome=$("edNome").value||it.nome;it.tipo=$("edTipo").value||it.tipo;it.cor=$("edCor").value;it.obs=$("edObs").value;render();status("Salvo.")};
+ $("edDel").onclick=function(){if(confirm("Apagar "+it.nome+"?")){state.items=state.items.filter(function(i){return i.id!==it.id});selected=null;render();status("Apagado.")}};
+}
+function setTool(t){
+ tool=t;draft=[];if(draftLayer){map.removeLayer(draftLayer);draftLayer=null}
+ Array.prototype.forEach.call(document.querySelectorAll("[data-tool]"),function(b){b.classList.toggle("on",b.dataset.tool===t)});
+ $("drawRow").style.display=(t==="rede"||t==="medir")?"flex":"none";
+ status(t==="rede"?"Toque no mapa em cada ponto da rede. Depois toque Terminar.":t==="medir"?"Toque no mapa para medir.":t==="nav"?"Arraste o mapa. Toque num desenho para editar.":"Toque no mapa onde fica o "+t.toUpperCase()+".");
+}
+Array.prototype.forEach.call(document.querySelectorAll("[data-tool]"),function(b){b.onclick=function(){setTool(b.dataset.tool)}});
+function addPoint(tipo,latlng){
+ var cores={PV:"#dc2626",PI:"#7c3aed",EEE:"#ea580c",Ponto:"#16a34a"};
+ var it={id:uid(),kind:"ponto",tipo:tipo,nome:defaultName(tipo),cor:cores[tipo]||$("cor").value,pts:[[latlng.lat,latlng.lng]],obs:""};
+ state.items.push(it);selected=it.id;render();status(it.nome+" marcado: "+latlng.lat.toFixed(6)+", "+latlng.lng.toFixed(6));
+}
+map.on("click",function(e){
+ if(tool==="pv")addPoint("PV",e.latlng);
+ else if(tool==="pi")addPoint("PI",e.latlng);
+ else if(tool==="eee")addPoint("EEE",e.latlng);
+ else if(tool==="ponto")addPoint("Ponto",e.latlng);
+ else if(tool==="rede"||tool==="medir"){
+  draft.push([e.latlng.lat,e.latlng.lng]);
+  if(draftLayer)map.removeLayer(draftLayer);
+  draftLayer=L.polyline(draft,{color:tool==="medir"?"#111":$("cor").value,weight:5,dashArray:"6 6"}).addTo(map);
+  status(draft.length+" ponto(s) • "+fmtM(lineLen(draft))+(tool==="rede"?" — toque Terminar quando acabar.":""));
+ }
+});
+$("btnFinish").onclick=function(){
+ if(tool==="medir"){status("Medida: "+fmtM(lineLen(draft)));return}
+ if(draft.length<2){status("Marque pelo menos 2 pontos da rede.");return}
+ var tipo=$("tipoRede").value;
+ var it={id:uid(),kind:"linha",tipo:tipo,nome:defaultName(tipo),cor:$("cor").value,pts:draft.slice(),obs:""};
+ state.items.push(it);selected=it.id;draft=[];if(draftLayer)map.removeLayer(draftLayer);draftLayer=null;render();
+ status(it.nome+" salva • "+fmtM(lineLen(it.pts)));
+};
+$("btnUndo").onclick=function(){draft.pop();if(draftLayer)map.removeLayer(draftLayer);draftLayer=draft.length?L.polyline(draft,{color:$("cor").value,weight:5,dashArray:"6 6"}).addTo(map):null;status(draft.length+" ponto(s) • "+fmtM(lineLen(draft)))};
+$("btnCancel").onclick=function(){setTool("nav")};
+$("btnPanel").onclick=function(){$("panel").classList.toggle("open")};
+$("projName").oninput=save;
+$("btnBase").onclick=function(){sat=!sat;if(sat){map.removeLayer(osm);esri.addTo(map);$("btnBase").textContent="🗺️ Mapa"}else{map.removeLayer(esri);osm.addTo(map);$("btnBase").textContent="🛰️ Satélite"}};
+$("btnGps").onclick=function(){
+ status("Procurando GPS…");
+ navigator.geolocation.getCurrentPosition(function(pos){
+  var ll=[pos.coords.latitude,pos.coords.longitude];
+  map.setView(ll,18);
+  if(gpsMarker)map.removeLayer(gpsMarker);
+  gpsMarker=L.circleMarker(ll,{radius:9,color:"#fff",weight:3,fillColor:"#2563eb",fillOpacity:1}).addTo(map).bindPopup("Você está aqui<br>"+ll[0].toFixed(6)+", "+ll[1].toFixed(6)).openPopup();
+  status("GPS: "+ll[0].toFixed(6)+", "+ll[1].toFixed(6)+" (±"+Math.round(pos.coords.accuracy)+" m)");
+ },function(){status("Não consegui pegar o GPS. Libere a localização do site.")},{enableHighAccuracy:true,timeout:15000});
+};
+$("btnSearch").onclick=function(){
+ var q=$("search").value.trim();if(!q)return;status("Buscando…");
+ fetch("https://nominatim.openstreetmap.org/search?format=json&limit=1&q="+encodeURIComponent(q)).then(function(r){return r.json()}).then(function(a){
+  if(!a.length){status("Não achei esse endereço.");return}
+  map.setView([+a[0].lat,+a[0].lon],17);status(a[0].display_name);
+ }).catch(function(){status("Busca sem internet agora.")});
+};
+$("filePhoto").onchange=function(){
+ var f=this.files[0];if(!f)return;
+ var rd=new FileReader();rd.onload=function(){
+  if(photoOverlay)map.removeLayer(photoOverlay);
+  photoOverlay=L.imageOverlay(rd.result,map.getBounds(),{opacity:$("photoOp").value/100,interactive:false}).addTo(map);
+  status("Planta por cima do mapa. Use Encaixar planta na tela.");
+ };rd.readAsDataURL(f);
+};
+$("photoOp").oninput=function(){if(photoOverlay)photoOverlay.setOpacity(this.value/100)};
+$("btnPhotoFit").onclick=function(){if(photoOverlay)photoOverlay.setBounds(map.getBounds())};
+$("btnPhotoOff").onclick=function(){if(photoOverlay){map.removeLayer(photoOverlay);photoOverlay=null}};
+function download(nome,conteudo,tipo){
+ var a=document.createElement("a");a.href=URL.createObjectURL(new Blob([conteudo],{type:tipo}));a.download=nome;document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},800);
+}
+function safeName(){return (state.name||"mapa-redes").normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-zA-Z0-9-_]+/g,"-").replace(/^-|-$/g,"")||"mapa-redes"}
+$("btnJson").onclick=function(){save();download(safeName()+".json",JSON.stringify(state,null,2),"application/json")};
+$("btnImport").onclick=function(){$("fileJson").click()};
+$("fileJson").onchange=function(){
+ var f=this.files[0];if(!f)return;var rd=new FileReader();
+ rd.onload=function(){try{var d=JSON.parse(rd.result);if(!d.items)throw 0;state=d;selected=null;render();fitAll();status("Backup aberto.")}catch(e){status("Arquivo inválido.")}};
+ rd.readAsText(f);
+};
+function fitAll(){
+ var pts=[];state.items.forEach(function(i){pts=pts.concat(i.pts)});
+ if(pts.length)map.fitBounds(pts,{padding:[50,50]});
+}
+$("btnPdf").onclick=function(){
+ var rows=state.items.map(function(it){return "<tr><td>"+esc(it.nome)+"</td><td>"+esc(it.tipo)+"</td><td>"+(it.kind==="linha"?fmtM(lineLen(it.pts)):it.pts[0][0].toFixed(6)+", "+it.pts[0][1].toFixed(6))+"</td><td>"+esc(it.obs||"")+"</td></tr>"}).join("");
+ $("print").innerHTML="<h1>"+esc(state.name||"Mapa de Redes MK")+"</h1><p>"+new Date().toLocaleString("pt-BR")+" • Desenvolvido por Claudinho Maceió</p><table><tr><th>Nome</th><th>Tipo</th><th>Comprimento / localização</th><th>Observação</th></tr>"+rows+"</table>";
+ fitAll();setTimeout(function(){window.print()},600);
+};
+function toXY(p,orig){
+ var R=6378137,la=orig[0]*Math.PI/180;
+ return [(p[1]-orig[1])*Math.PI/180*R*Math.cos(la),(p[0]-orig[0])*Math.PI/180*R];
+}
+function dxfLayer(t){return t.normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^A-Za-z0-9_-]+/g,"_").toUpperCase().slice(0,31)||"REDE"}
+function buildDXF(items){
+ var orig=null;items.forEach(function(i){if(!orig&&i.pts.length)orig=i.pts[0]});
+ if(!orig)orig=[map.getCenter().lat,map.getCenter().lng];
+ var out=["0","SECTION","2","HEADER","9","$ACADVER","1","AC1009","0","ENDSEC","0","SECTION","2","ENTITIES"];
+ items.forEach(function(it){
+  var lay=dxfLayer(it.tipo);
+  if(it.kind==="linha"){
+   out.push("0","POLYLINE","8",lay,"66","1","70","0");
+   it.pts.forEach(function(p){var xy=toXY(p,orig);out.push("0","VERTEX","8",lay,"10",xy[0].toFixed(3),"20",xy[1].toFixed(3),"30","0")});
+   out.push("0","SEQEND","8",lay);
+  }else{
+   var xy=toXY(it.pts[0],orig);
+   out.push("0","CIRCLE","8",lay,"10",xy[0].toFixed(3),"20",xy[1].toFixed(3),"30","0","40","1.5");
+   out.push("0","POINT","8",lay,"10",xy[0].toFixed(3),"20",xy[1].toFixed(3),"30","0");
+  }
+  var xy0=toXY(it.pts[0],orig);
+  out.push("0","TEXT","8",lay,"10",(xy0[0]+2).toFixed(3),"20",(xy0[1]+2).toFixed(3),"30","0","40","2.5","1",String(it.nome).replace(/[^\x20-\x7E]/g,""));
+ });
+ out.push("0","ENDSEC","0","EOF");
+ return out.join("\n");
+}
+$("btnDxf").onclick=function(){
+ if(!state.items.length){status("Desenhe alguma coisa antes de exportar o CAD.");return}
+ download(safeName()+".dxf",buildDXF(state.items),"application/dxf");
+ status("Arquivo CAD (DXF) baixado. Abre no AutoCAD.");
+};
+render();fitAll();
+if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(function(){});
+</script>
+</body>
+</html>
