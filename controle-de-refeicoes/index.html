@@ -181,7 +181,7 @@ header{box-shadow:0 10px 30px rgba(15,23,42,.35) !important}
 @keyframes mkspin{to{transform:rotate(360deg)}}
 </style>
 <div id="mk-gate" role="dialog" aria-label="Acesso restrito">
-  <div title="Versão do sistema" style="position:fixed;top:12px;right:12px;z-index:1;padding:3px 10px;border-radius:9999px;background:#fbbf24;color:#0f172a;border:1px solid #fde68a;font-size:12px;font-weight:900;letter-spacing:.02em">v30</div>
+  <div title="Versão do sistema" style="position:fixed;top:12px;right:12px;z-index:1;padding:3px 10px;border-radius:9999px;background:#fbbf24;color:#0f172a;border:1px solid #fde68a;font-size:12px;font-weight:900;letter-spacing:.02em">v31</div>
   <div class="mk-box" id="mk-gate-check">
     <div class="mk-logo">🔒</div>
     <h1>Verificando acesso...</h1>
@@ -424,7 +424,7 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
                 <div>
                     <h1 class="text-lg sm:text-xl font-extrabold tracking-tight leading-tight flex items-center gap-2">
                         <span>Controle de Refeições</span>
-                        <span id="seloVersaoTopo" title="Versão do sistema" class="shrink-0 px-2 py-0.5 rounded-full bg-amber-400 text-slate-900 border border-amber-200 text-[11px] sm:text-xs font-black tracking-wide shadow-sm">v30</span>
+                        <span id="seloVersaoTopo" title="Versão do sistema" class="shrink-0 px-2 py-0.5 rounded-full bg-amber-400 text-slate-900 border border-amber-200 text-[11px] sm:text-xs font-black tracking-wide shadow-sm">v31</span>
                     </h1>
                     <p class="text-xs text-slate-300">
                         Equipe Operacional • SJC / Caçapava
@@ -1015,7 +1015,7 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
     <!-- Sincronização com o banco de dados (Supabase): roda em paralelo
          com o Google Drive, que continua como reserva até testar. -->
     <div id="refSbBar" class="max-w-7xl mx-auto px-4 pb-4 text-center">
-      <span id="refSbStatus" class="text-[11px] text-slate-500"></span> <span class="text-[11px] font-bold text-slate-500">v30</span>
+      <span id="refSbStatus" class="text-[11px] text-slate-500"></span> <span class="text-[11px] font-bold text-slate-500">v31</span>
       <span class="inline-flex gap-3 ml-1">
         <button id="btnRefSbSyncNow" type="button" class="text-[11px] font-bold text-slate-500 hover:text-slate-600 underline cursor-pointer">Sincronizar agora</button>
       </span>
@@ -1387,7 +1387,11 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
             menuDates: {},
             // Carimbo ISO da ultima edicao explicita de cada cardapio (v26):
             // prova de intencao que sobrevive a dirty/fila perdidos.
-            menuUpdatedAt: {}
+            menuUpdatedAt: {},
+            // v31: origem do cardapio de hoje: "semana" (automatico do
+            // cardapio da semana) ou "admin" (alteracao dele, que vence
+            // o automatico e nunca e sobrescrita por ele).
+            menuSources: {}
         };
 
         let selectedDish = '';
@@ -1703,6 +1707,8 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
             if(!confirm("A janta já tem um cardápio próprio. Substituir pelo cardápio do almoço?")) return;
           }
           copyLunchMenuToDinner();
+          if(!appState.menuSources) appState.menuSources = {};
+          appState.menuSources.janta = 'admin'; /* v31: copia manual e alteracao dele */
           if (typeof window.__refV21Dirty === 'function') window.__refV21Dirty('menu:janta');
           if(!appState.menuDates) appState.menuDates = {};
           appState.menuDates.janta = todayStr();
@@ -1775,6 +1781,7 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
                         if (typeof parsed.restaurantPhone === 'string') appState.restaurantPhone = parsed.restaurantPhone;
                         if (parsed.menuDates && typeof parsed.menuDates === 'object') appState.menuDates = parsed.menuDates;
                         if (parsed.menuUpdatedAt && typeof parsed.menuUpdatedAt === 'object') appState.menuUpdatedAt = parsed.menuUpdatedAt;
+                        if (parsed.menuSources && typeof parsed.menuSources === 'object') appState.menuSources = parsed.menuSources;
                         if (parsed.menuPhotos && typeof parsed.menuPhotos === 'object') appState.menuPhotos = { cafe: parsed.menuPhotos.cafe || '', almoco: parsed.menuPhotos.almoco || '', janta: parsed.menuPhotos.janta || '' };
                         if (parsed.sbDeleted && typeof parsed.sbDeleted === 'object') appState.sbDeleted = parsed.sbDeleted;
                         if (Array.isArray(parsed.teams) && parsed.teams.length > 0) {
@@ -3496,7 +3503,12 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
             appState.menuDates[meal] = todayStr();
             if(!appState.menuUpdatedAt) appState.menuUpdatedAt = {};
             appState.menuUpdatedAt[meal] = new Date().toISOString();
-            if(copiedToDinner){ appState.menuDates.janta = todayStr(); appState.menuUpdatedAt.janta = appState.menuUpdatedAt[meal]; }
+            /* v31: salvar no editor e alteracao do administrador: vence o
+               cardapio automatico da semana e fica salva (local+servidor
+               pelo sync existente, com cofre). */
+            if(!appState.menuSources) appState.menuSources = {};
+            appState.menuSources[meal] = 'admin';
+            if(copiedToDinner){ appState.menuDates.janta = todayStr(); appState.menuUpdatedAt.janta = appState.menuUpdatedAt[meal]; appState.menuSources.janta = 'admin'; }
             if (typeof window.__refV21Dirty === 'function') { window.__refV21Dirty('menu:' + meal); if(copiedToDinner) window.__refV21Dirty('menu:janta'); }
             /* v27: cofre do cardapio gravado na hora da edicao, antes de
                qualquer sincronizacao — pedido/pull nenhum apaga depois. */
@@ -4119,7 +4131,7 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
               cv.getContext("2d").drawImage(img,0,0,w,h);
               if(!appState.menuPhotos) appState.menuPhotos = { cafe:"", almoco:"", janta:"" };
               appState.menuPhotos[appState.activeMeal] = cv.toDataURL("image/jpeg", 0.8);
-              if (typeof window.__refV21Dirty === 'function') window.__refV21Dirty('menu:' + appState.activeMeal); if(!appState.menuDates) appState.menuDates={}; appState.menuDates[appState.activeMeal]=todayStr(); if(!appState.menuUpdatedAt) appState.menuUpdatedAt={}; appState.menuUpdatedAt[appState.activeMeal]=new Date().toISOString(); if (typeof window.__refMenuVaultSave === 'function') window.__refMenuVaultSave(appState.activeMeal); saveState(); try { if (typeof window.__refSbCycle === 'function') window.__refSbCycle(); } catch(e) {} showMenuPhotoPreview(); showToast("Foto do cardápio adicionada.");
+              if (typeof window.__refV21Dirty === 'function') window.__refV21Dirty('menu:' + appState.activeMeal); if(!appState.menuDates) appState.menuDates={}; appState.menuDates[appState.activeMeal]=todayStr(); if(!appState.menuUpdatedAt) appState.menuUpdatedAt={}; appState.menuUpdatedAt[appState.activeMeal]=new Date().toISOString(); if(!appState.menuSources) appState.menuSources={}; appState.menuSources[appState.activeMeal]='admin'; if (typeof window.__refMenuVaultSave === 'function') window.__refMenuVaultSave(appState.activeMeal); saveState(); try { if (typeof window.__refSbCycle === 'function') window.__refSbCycle(); } catch(e) {} showMenuPhotoPreview(); showToast("Foto do cardápio adicionada.");
             };
             img.src = e.target.result;
           };
@@ -4132,7 +4144,7 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
         }
         function removeMenuPhoto(){
           if(appState.menuPhotos) appState.menuPhotos[appState.activeMeal] = "";
-          if (typeof window.__refV21Dirty === 'function') window.__refV21Dirty('menu:' + appState.activeMeal); if(!appState.menuDates) appState.menuDates={}; appState.menuDates[appState.activeMeal]=todayStr(); if(!appState.menuUpdatedAt) appState.menuUpdatedAt={}; appState.menuUpdatedAt[appState.activeMeal]=new Date().toISOString(); if (typeof window.__refMenuVaultSave === 'function') window.__refMenuVaultSave(appState.activeMeal); saveState(); try { if (typeof window.__refSbCycle === 'function') window.__refSbCycle(); } catch(e) {} showMenuPhotoPreview(); showToast("Foto do cardápio removida.");
+          if (typeof window.__refV21Dirty === 'function') window.__refV21Dirty('menu:' + appState.activeMeal); if(!appState.menuDates) appState.menuDates={}; appState.menuDates[appState.activeMeal]=todayStr(); if(!appState.menuUpdatedAt) appState.menuUpdatedAt={}; appState.menuUpdatedAt[appState.activeMeal]=new Date().toISOString(); if(!appState.menuSources) appState.menuSources={}; appState.menuSources[appState.activeMeal]='admin'; if (typeof window.__refMenuVaultSave === 'function') window.__refMenuVaultSave(appState.activeMeal); saveState(); try { if (typeof window.__refSbCycle === 'function') window.__refSbCycle(); } catch(e) {} showMenuPhotoPreview(); showToast("Foto do cardápio removida.");
         }
         function encodeOrderPayload(obj){
           var s = unescape(encodeURIComponent(JSON.stringify(obj)));
@@ -5177,7 +5189,8 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
         var v=loadVault();
         v[meal]={meal:meal,date:todayStr(),dishes:(m.dishes||[]).slice(),sides:(m.sides||[]).slice(),
           standardDesc:m.standardDesc||"",cafeDesc:m.cafeDesc||"",
-          photo:(appState.menuPhotos&&appState.menuPhotos[meal])||"",updatedAt:upd};
+          photo:(appState.menuPhotos&&appState.menuPhotos[meal])||"",updatedAt:upd,
+          source:(appState.menuSources&&appState.menuSources[meal])||""};
         saveVault(v);
       }catch(e){}
     }
@@ -5206,6 +5219,8 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
         appState.menuDates[meal]=v.date;
         if(!appState.menuUpdatedAt) appState.menuUpdatedAt={};
         appState.menuUpdatedAt[meal]=v.updatedAt;
+        if(!appState.menuSources) appState.menuSources={};
+        if(v.source) appState.menuSources[meal]=v.source;
         markDirty("menu:"+meal);
         enqueue("menu|"+meal+"|"+todayStr(),"upsert");
         changed=true;
@@ -5278,7 +5293,10 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
         var mkey=meal+"|"+todayStr();
         out["menu|"+mkey]={type:"menu",key:mkey,data:{meal:meal,date:todayStr(),dishes:dishes,sides:m.sides||[],
           standardDesc:m.standardDesc||"",cafeDesc:m.cafeDesc||"",
-          photo:(appState.menuPhotos&&appState.menuPhotos[meal])||"",updatedAt:(appState.menuUpdatedAt&&appState.menuUpdatedAt[meal])||""}};
+          photo:(appState.menuPhotos&&appState.menuPhotos[meal])||"",updatedAt:(appState.menuUpdatedAt&&appState.menuUpdatedAt[meal])||"",
+          /* v31: origem viaja junto: "semana" automatico nunca passa por
+             cima de "admin" (alteracao dele) em outro aparelho. */
+          source:(appState.menuSources&&appState.menuSources[meal])||""}};
       });
       out["prev|prevTotals"]={type:"prev",key:"prevTotals",data:{valor:appState.prevTotals||{cafe:0,almoco:0,janta:0}}};
       if(appState.restaurantPhone) out["config|restaurantPhone"]={type:"config",key:"restaurantPhone",data:{phone:String(appState.restaurantPhone)}};
@@ -5289,6 +5307,10 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
       return out;
     }
     function canPush(recKey,rec,meta){
+      /* v31: cardapio automatico da semana so sobe DEPOIS do primeiro
+         pull conferir o banco — antes disso ele poderia passar por cima
+         de alteracao do administrador que ja esta no servidor. */
+      if(rec.type==="menu"&&rec.data&&rec.data.source==="semana"&&!firstPullDone) return false;
       if(rec.type==="order"||rec.type==="history"||rec.type==="nameDel") return true;
       /* v25 CAUSA RAIZ: antes, ter baseline no meta autorizava empurrar
          qualquer diferenca local. Aparelho/aba com dado velho (ou estado
@@ -5581,6 +5603,10 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
         }
         var _locU=(appState.menuUpdatedAt&&appState.menuUpdatedAt[mealKey])||"";
         if(_locU&&appState.menuDates&&appState.menuDates[mealKey]===todayStr()&&_inU&&_locU>_inU) return false;
+        /* v31: cardapio automatico da semana vindo do banco NUNCA apaga
+           alteracao do administrador de hoje neste aparelho. */
+        if(data.source==="semana"&&appState.menuDates&&appState.menuDates[mealKey]===todayStr()&&
+           appState.menuSources&&appState.menuSources[mealKey]==="admin") return false;
         var incomingDishes=data.dishes||[];
         var incomingHas = mealKey==="cafe" ? !!(data.standardDesc||incomingDishes.length) : incomingDishes.length>0;
         var localMenu=(appState.menus&&appState.menus[mealKey])||{};
@@ -5596,6 +5622,10 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
         appState.menuDates[mealKey]=menuDate||todayStr();
         if(!appState.menuUpdatedAt) appState.menuUpdatedAt={};
         if(data.updatedAt) appState.menuUpdatedAt[mealKey]=data.updatedAt;
+        if(!appState.menuSources) appState.menuSources={};
+        /* Registro antigo sem origem, com carimbo de edicao: trata como
+           alteracao dele (seguro: automatico nao sobrescreve). */
+        appState.menuSources[mealKey]=data.source||(data.updatedAt?"admin":"");
         return true;
       }
       if(type==="prev"){
@@ -5864,6 +5894,136 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
 </script>
 
 <script>
+/* ======================================================================
+   v31 — CARDAPIO DA SEMANA (Cabeção, semana 51/2026) ja no sistema:
+   cada dia mostra o cardapio do seu dia, sozinho (almoco e janta o
+   mesmo, como ele pediu na v30; cafe continua so quantidade).
+   - Alteracao do administrador (editor com senha, foto, copia manual)
+     marca origem "admin", vence o automatico e fica salva no aparelho
+     e no servidor (sync/cofre existentes). Automatico NUNCA sobrescreve.
+   - O automatico entra com carimbo da meia-noite do dia: edicao dele
+     de hoje (mais nova) sempre vence, inclusive vinda do servidor.
+   - Domingo 20/12 vazio no cardapio: fica "ainda nao colocado", sem
+     herdar o sabado. Fora da semana, nada muda (comportamento v30).
+   ====================================================================== */
+(function(){
+  "use strict";
+  var WEEK = {
+    "14/12/2026": { dishes:["BIFE","PICADINHO DE CARNE","FILÉ DE FRANGO A MILANESA","BISTECA COM VIRADO","FRANGO XADREZ"],
+                    sides:["FAROFA","ABOBRINHA","RONDELLE"] },
+    "15/12/2026": { dishes:["BIFE","COSTELA COZIDA","LINGUIÇA COM OVO","FRANGO ASSADO","BIFE DE LOMBO ACEBOLADO"],
+                    sides:["FAROFA","SALPICÃO","MANDIOCA FRITA"] },
+    "16/12/2026": { dishes:["BIFE","FEIJOADA","CARNE DE PANELA","FILÉ DE FRANGO FRITO","TIRAS DE CARNE A MILANESA"],
+                    sides:["FAROFA","COUVE REF.","BATATA-FRITA"] },
+    "17/12/2026": { dishes:["BIFE","FRANGO AO MOLHO","TIRAS DE FRANGO A MILANESA","COSTELA ASSADA","STROGONOFF DE CARNE"],
+                    sides:["FAROFA","MACARRÃO","BOLINHO DE ARROZ"] },
+    "18/12/2026": { dishes:["BIFE","FILÉ DE FRANGO A PARMEGIANA","PEIXE FRITO","GALINHA CAIPIRA","BIFE A ROLÊ","TIRAS DE CARNE ACEBOLADA"],
+                    sides:["FAROFA","PURÊ","CUSCUZ"] },
+    "19/12/2026": { dishes:["BIFE","FEIJOADA","FRANGO A PASSARINHO","PANQUECA DE FRANGO","BIFE AO MOLHO"],
+                    sides:["FAROFA","BATATA FRITA","COUVE REF."] },
+    "20/12/2026": { dishes:[], sides:[] }
+  };
+  function seedIso(dateStr){
+    var p = dateStr.split("/");
+    return p[2] + "-" + p[1] + "-" + p[0] + "T03:00:00.000Z"; /* meia-noite BRT */
+  }
+  function sameMenu(m, w){
+    return JSON.stringify((m && m.dishes) || []) === JSON.stringify(w.dishes) &&
+           JSON.stringify((m && m.sides) || []) === JSON.stringify(w.sides);
+  }
+  /* Decide um cardapio: devolve "admin" (fica a alteracao dele),
+     "semana" (ja esta o automatico) ou "aplicar" (por o do dia). */
+  function decide(state, meal, today){
+    var w = WEEK[today];
+    if(!w) return "fora";
+    var date = (state.menuDates && state.menuDates[meal]) || "";
+    var upd  = (state.menuUpdatedAt && state.menuUpdatedAt[meal]) || "";
+    var src  = (state.menuSources && state.menuSources[meal]) || "";
+    var menu = (state.menus && state.menus[meal]) || {};
+    if(date === today && src === "admin") return "admin";
+    /* Edicao explicita de hoje mais nova que a meia-noite (dele, mesmo
+       de aparelho/versao anterior sem origem gravada) vence. */
+    if(date === today && upd > seedIso(today) && !sameMenu(menu, w)) return "admin";
+    if(date === today && sameMenu(menu, w)) return "semana";
+    return "aplicar";
+  }
+  var uploadedFor = "";
+  function applyWeekly(){
+    try {
+      if(typeof appState === "undefined" || typeof todayStr !== "function") return false;
+      var today = todayStr(), w = WEEK[today];
+      if(!w) return false;
+      if(!appState.menus) appState.menus = {};
+      if(!appState.menuDates) appState.menuDates = {};
+      if(!appState.menuUpdatedAt) appState.menuUpdatedAt = {};
+      if(!appState.menuSources) appState.menuSources = {};
+      if(!appState.menuPhotos) appState.menuPhotos = { cafe:"", almoco:"", janta:"" };
+      var changed = false;
+      ["almoco","janta"].forEach(function(meal){
+        var d = decide(appState, meal, today);
+        if(d === "admin"){
+          if(appState.menuSources[meal] !== "admin"){ appState.menuSources[meal] = "admin"; changed = true; }
+          return;
+        }
+        if(d === "semana"){
+          if(appState.menuSources[meal] !== "semana"){ appState.menuSources[meal] = "semana"; changed = true; }
+          if(!appState.menuUpdatedAt[meal]) appState.menuUpdatedAt[meal] = seedIso(today);
+          return;
+        }
+        appState.menus[meal] = { dishes: w.dishes.slice(), sides: w.sides.slice(), standardDesc:"", cafeDesc:"" };
+        appState.menuPhotos[meal] = ""; /* foto de outro dia nao fica no cardapio novo */
+        appState.menuDates[meal] = today;
+        appState.menuUpdatedAt[meal] = seedIso(today);
+        appState.menuSources[meal] = "semana";
+        changed = true;
+      });
+      if(changed && typeof saveState === "function") saveState();
+      return changed;
+    } catch(e){ return false; }
+  }
+  /* Depois do primeiro pull (banco ja conferido: se havia alteracao
+     dele no servidor, ela ja desceu e venceu), sobe o automatico uma
+     vez para o servidor, para aparelho em versao anterior tambem ver
+     o cardapio do dia. Domingo vazio nao sobe (vazio nunca sobe). */
+  function uploadWeeklyOnce(){
+    try {
+      var today = todayStr(), w = WEEK[today];
+      if(!w || !w.dishes.length || uploadedFor === today) return;
+      if(!(window.__refSbTest && window.__refSbTest.getFirstPull && window.__refSbTest.getFirstPull())) return;
+      var any = false;
+      ["almoco","janta"].forEach(function(meal){
+        if(appState.menuSources && appState.menuSources[meal] === "semana" &&
+           appState.menuDates && appState.menuDates[meal] === today){
+          if(typeof window.__refV21Dirty === "function") window.__refV21Dirty("menu:" + meal);
+          if(typeof window.__refMenuVaultSave === "function") window.__refMenuVaultSave(meal);
+          any = true;
+        }
+      });
+      uploadedFor = today;
+      if(any && typeof window.__refSbCycle === "function") window.__refSbCycle();
+    } catch(e){}
+  }
+  function tick(){ if(applyWeekly() && typeof renderAll === "function") renderAll(); uploadWeeklyOnce(); }
+
+  /* loadState: aplica o do dia logo ao abrir (antes da primeira tela) */
+  var origLoad = window.loadState;
+  if(typeof origLoad === "function"){
+    window.loadState = function(){ var r = origLoad.apply(this, arguments); applyWeekly(); return r; };
+  }
+  /* renderAll: virada do dia com o app aberto troca sozinho */
+  var origRender = window.renderAll;
+  if(typeof origRender === "function"){
+    window.renderAll = function(){ applyWeekly(); return origRender.apply(this, arguments); };
+  }
+  if(document.readyState === "loading") document.addEventListener("DOMContentLoaded", function(){ setTimeout(tick, 0); });
+  else setTimeout(tick, 0);
+  document.addEventListener("visibilitychange", function(){ if(!document.hidden) tick(); });
+  setInterval(tick, 60000);
+  window.__s31Test = { WEEK: WEEK, decide: decide, applyWeekly: applyWeekly, seedIso: seedIso };
+})();
+</script>
+
+<script>
     if ("serviceWorker" in navigator) { navigator.serviceWorker.register("sw.js").catch(function () {}); }
     /* Instalação PWA: guarda o convite do Chrome e mostra o botão
        "Instalar aplicativo" no modal quando ele estiver disponível. */
@@ -5893,7 +6053,7 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
       <div class="max-w-lg mx-auto bg-white rounded-2xl shadow p-5 space-y-4">
         <div class="text-center">
           <div class="text-3xl">🍱</div>
-          <h1 class="text-lg font-extrabold text-slate-800">Faça seu pedido <span title="Versão do sistema" class="align-middle px-2 py-0.5 rounded-full bg-amber-400 text-slate-900 border border-amber-200 text-[11px] font-black">v30</span></h1>
+          <h1 class="text-lg font-extrabold text-slate-800">Faça seu pedido <span title="Versão do sistema" class="align-middle px-2 py-0.5 rounded-full bg-amber-400 text-slate-900 border border-amber-200 text-[11px] font-black">v31</span></h1>
           <p id="orderPageTitle" class="text-sm text-slate-500">Escolha seu nome e o que você quer comer.</p>
         </div>
         <img id="orderMenuPhoto" class="w-full rounded-xl hidden" alt="Cardápio do dia">
