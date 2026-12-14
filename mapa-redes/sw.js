@@ -1,5 +1,5 @@
-/* Mapa de Redes MK — Service Worker v1 */
-var CACHE = "mapa-redes-v1";
+/* Mapa de Redes MK — Service Worker v2 */
+var CACHE = "mapa-redes-v2";
 var FILES = ["./", "index.html", "manifest.json", "icon-192.png", "icon-512.png", "icon-maskable-512.png", "icon-180.png"];
 self.addEventListener("install", function (e) {
   e.waitUntil(caches.open(CACHE).then(function (c) {

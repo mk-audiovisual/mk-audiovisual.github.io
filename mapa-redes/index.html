@@ -21,13 +21,13 @@ header .sp{flex:1}button{border:0;border-radius:10px;padding:10px 12px;font-weig
 #panel.open{display:block}#panel h3{margin:4px 0 8px}label{font-size:13px;font-weight:700;display:block;margin-top:9px}
 input,select,textarea{width:100%;padding:10px;border:1px solid #cbd5e1;border-radius:10px;font-size:16px}
 .item{border:1px solid #e2e8f0;border-radius:12px;padding:9px;margin:7px 0}.item.sel{border-color:#f59e0b;background:#fffbeb}.dot{display:inline-block;width:12px;height:12px;border-radius:50%;vertical-align:-1px}
-.small{font-size:12px;color:#64748b}.cred{font-size:11px;color:#cbd5e1}
+.small{font-size:12px;color:#64748b}.chip{display:inline-block;border-radius:999px;padding:1px 8px;font-size:11px;font-weight:800}.chip.exec{background:#dcfce7;color:#166534}.chip.plan{background:#fef9c3;color:#854d0e}.filtros{display:flex;gap:6px;margin:6px 0}.filtros button{flex:1;padding:9px 4px}.syncbox{border-radius:12px;padding:9px;margin:8px 0;background:#f1f5f9;font-size:13px}.syncbox.ok{background:#dcfce7}.syncbox.warn{background:#fef9c3}#syncBadge{font-size:12px;background:#334155;border-radius:999px;padding:3px 8px;white-space:nowrap}.cred{font-size:11px;color:#cbd5e1}
 @media print{header,#tools,#panel,.leaflet-control-container{display:none!important}#map{inset:0;height:65vh;position:relative}#print{display:block!important}}
 #print{display:none;padding:16px;background:#fff}table{width:100%;border-collapse:collapse}td,th{border:1px solid #999;padding:6px;text-align:left}
 </style>
 </head>
 <body>
-<header><img src="icon-192.png" alt="MK"><div><b>Mapa de Redes MK</b><div class="cred">Desenvolvido por Claudinho Maceió</div></div><span class="v">v1</span><div class="sp"></div><button id="btnPanel">☰ Lista</button></header>
+<header><img src="icon-192.png" alt="MK"><div><b>Mapa de Redes MK</b><div class="cred">Desenvolvido por Claudinho Maceió</div></div><span class="v">v2</span><span id="syncBadge">☁️ …</span><div class="sp"></div><button id="btnPanel">☰ Lista</button></header>
 <div id="map"></div>
 <div id="panel">
  <h3>Projeto</h3>
@@ -38,12 +38,20 @@ input,select,textarea{width:100%;padding:10px;border:1px solid #cbd5e1;border-ra
  <input id="filePhoto" type="file" accept="image/*">
  <label>Transparência da planta</label><input id="photoOp" type="range" min="10" max="100" value="55">
  <div class="row"><button id="btnPhotoFit">Encaixar planta na tela</button><button id="btnPhotoOff">Tirar planta</button></div>
- <label>Buscar endereço / rua</label>
- <div class="row"><input id="search" placeholder="Ex.: Rua José Ramos"><button id="btnSearch" class="azul">Buscar</button></div>
+ <div class="syncbox" id="syncBox">☁️ Servidor: conferindo…</div>
+ <div class="row"><button id="btnSync" class="azul">🔄 Sincronizar agora</button></div>
+ <label>Pesquisar rua, rede, PV ou PI</label>
+ <div class="row"><input id="search" placeholder="Ex.: Rua José Ramos"><button id="btnSearch" class="azul">Buscar endereço</button></div>
+ <div class="filtros">
+  <button data-filtro="todas" class="on">Todas</button>
+  <button data-filtro="executada">✅ Executadas</button>
+  <button data-filtro="planejada">🕐 Planejadas</button>
+ </div>
+ <p class="small">✅ Executada = linha cheia. 🕐 Planejada = linha tracejada. Toque no ✅ da lista para marcar como executada.</p>
  <h3>Camadas</h3><div id="layers"></div>
  <h3>Desenhos</h3><div id="list"></div>
  <div id="editBox"></div>
- <p class="small">Salva sozinho neste aparelho. Faça Backup para guardar ou passar para outro celular.</p>
+ <p class="small">Grava no servidor e aparece nos outros aparelhos. Sem internet, guarda no aparelho e sobe quando voltar.</p>
 </div>
 <div id="tools">
  <div class="row">
@@ -59,6 +67,7 @@ input,select,textarea{width:100%;padding:10px;border:1px solid #cbd5e1;border-ra
   <select id="tipoRede" style="width:auto;flex:1">
    <option>Rede implantada</option><option>Rede manual</option><option>MD</option><option>HDR</option><option>Recalque</option><option>Outra rede</option>
   </select>
+  <select id="statusNovo" style="width:auto;flex:1"><option value="planejada">🕐 Planejada</option><option value="executada">✅ Executada</option></select>
   <input id="cor" type="color" value="#2563eb" style="width:54px;padding:4px">
   <button id="btnGps" class="verde">◎ GPS</button>
   <button id="btnBase">🛰️ Satélite</button>
@@ -79,9 +88,10 @@ var SB_KEY="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI
 function sbPost(tabela,body){try{fetch(SB_URL+"/rest/v1/"+tabela,{method:"POST",headers:{apikey:SB_KEY,Authorization:"Bearer "+SB_KEY,"Content-Type":"application/json",Prefer:"return=minimal"},body:JSON.stringify(body)}).catch(function(){});}catch(e){}}
 sbPost("uso_mk",{app:"mapa-redes",event:"abriu",device:navigator.userAgent.slice(0,120)});
 window.addEventListener("error",function(e){sbPost("erros_mk",{app:"mapa-redes",mensagem:String(e.message||"erro").slice(0,500),url:location.href});});
-var KEY="mapa-redes-mk-v1";
-var state={name:"",items:[],hidden:{}};
-try{var old=JSON.parse(localStorage.getItem(KEY)||"null");if(old&&old.items)state=old;}catch(e){}
+var KEY="mapa-redes-mk-v2";
+var state={name:"",nameUpdated:0,items:[],hidden:{},deleted:[],dirty:{}};
+try{var old=JSON.parse(localStorage.getItem(KEY)||localStorage.getItem("mapa-redes-mk-v1")||"null");if(old&&old.items)state=old;}catch(e){}
+if(!state.deleted)state.deleted=[];if(!state.dirty)state.dirty={};if(!state.hidden)state.hidden={};
 var tool="nav",draft=[],draftLayer=null,selected=null,photoOverlay=null,sat=false,gpsMarker=null;
 var map=L.map("map").setView([-23.21,-46.74],15);
 var osm=L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:20,attribution:"© OpenStreetMap"});
@@ -90,26 +100,109 @@ osm.addTo(map);
 var group=L.layerGroup().addTo(map);
 function $(id){return document.getElementById(id)}
 function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
-function save(){state.name=$("projName").value;try{localStorage.setItem(KEY,JSON.stringify(state))}catch(e){status("Aparelho sem espaço para salvar. Faça Backup.")}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(state))}catch(e){status("Aparelho sem espaço para salvar. Faça Backup.")}}
+function touch(it){it.updated=Date.now();state.dirty[it.id]=1;save();schedulePush()}
+function normItem(it){
+ if(!it.status)it.status=(it.tipo==="Rede implantada")?"executada":"planejada";
+ if(it.rua==null)it.rua="";if(it.obs==null)it.obs="";if(!it.updated)it.updated=0;
+ return it;
+}
+state.items.forEach(normItem);
 function status(t){$("status").textContent=t}
 function dist(a,b){return map.distance(L.latLng(a[0],a[1]),L.latLng(b[0],b[1]))}
 function lineLen(pts){var s=0;for(var i=1;i<pts.length;i++)s+=dist(pts[i-1],pts[i]);return s}
 function fmtM(m){return m>=1000?(m/1000).toFixed(2).replace(".",",")+" km":m.toFixed(1).replace(".",",")+" m"}
 function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,7)}
 function defaultName(tipo){var n=state.items.filter(function(i){return i.tipo===tipo}).length+1;return tipo+" "+n}
+
+//PURE-BEGIN
+function normTxt(s){return String(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase()}
+function itemMatches(it,q,filtro){
+ if(filtro&&filtro!=="todas"&&it.status!==filtro)return false;
+ q=normTxt(q).trim();if(!q)return true;
+ return normTxt(it.nome+" "+it.tipo+" "+(it.rua||"")+" "+(it.obs||"")+" "+it.status).indexOf(q)>=0;
+}
+function mergeItems(local,remote,deleted){
+ var byId={},del={};
+ (deleted||[]).forEach(function(d){del[d.id]=Math.max(del[d.id]||0,d.updated||0)});
+ (local||[]).forEach(function(it){byId[it.id]=it});
+ (remote||[]).forEach(function(r){
+  if(r.apagado){del[r.id]=Math.max(del[r.id]||0,r.updated||0);return}
+  var l=byId[r.id];
+  if(!l||(r.updated||0)>=(l.updated||0))byId[r.id]=r;
+ });
+ var items=Object.keys(byId).map(function(k){return byId[k]}).filter(function(it){
+  return !(del[it.id]&&(it.updated||0)<=del[it.id]);
+ });
+ var dels=Object.keys(del).map(function(id){return{id:id,updated:del[id]}});
+ return{items:items,deleted:dels};
+}
+//PURE-END
+var filtroStatus="todas",buscaTxt="",serverOk=null,pushTimer=null,syncing=false;
+function sbHeaders(extra){var o={apikey:SB_KEY,Authorization:"Bearer "+SB_KEY,"Content-Type":"application/json"};if(extra)for(var k in extra)o[k]=extra[k];return o}
+function setSync(ok,msg){
+ serverOk=ok;
+ var b=$("syncBadge"),box=$("syncBox");
+ if(b)b.textContent=ok?"☁️ Servidor":"⚠️ Só aparelho";
+ if(box){box.className="syncbox "+(ok?"ok":"warn");box.innerHTML=msg}
+}
+function rowToItem(r){return normItem({id:r.id,kind:r.kind,tipo:r.tipo,nome:r.nome,cor:r.cor,pts:r.pts||[],obs:r.obs||"",rua:r.rua||"",status:r.status||"planejada",updated:r.atualizado_ms||0,apagado:!!r.apagado})}
+function itemToRow(it){return{id:it.id,projeto:"principal",kind:it.kind,tipo:it.tipo,nome:it.nome,cor:it.cor,pts:it.pts,obs:it.obs||"",rua:it.rua||"",status:it.status,apagado:false,atualizado_ms:it.updated||Date.now(),atualizado_em:new Date(it.updated||Date.now()).toISOString()}}
+function schedulePush(){clearTimeout(pushTimer);pushTimer=setTimeout(pushServer,1200)}
+function pushServer(){
+ var ids=Object.keys(state.dirty);if(!ids.length)return Promise.resolve();
+ var rows=[];
+ ids.forEach(function(id){
+  var it=state.items.find(function(i){return i.id===id});
+  if(it)rows.push(itemToRow(it));
+  else{var d=state.deleted.find(function(x){return x.id===id});if(d)rows.push({id:id,projeto:"principal",kind:"ponto",tipo:"Apagado",nome:"",cor:"#000000",pts:[],obs:"",rua:"",status:"planejada",apagado:true,atualizado_ms:d.updated,atualizado_em:new Date(d.updated).toISOString()})}
+ });
+ if(!rows.length){state.dirty={};save();return Promise.resolve()}
+ return fetch(SB_URL+"/rest/v1/mapa_redes_itens",{method:"POST",headers:sbHeaders({Prefer:"resolution=merge-duplicates,return=minimal"}),body:JSON.stringify(rows)})
+ .then(function(r){
+  if(!r.ok)throw new Error("http "+r.status);
+  ids.forEach(function(id){delete state.dirty[id]});save();
+  setSync(true,"☁️ Gravado no servidor às "+new Date().toLocaleTimeString("pt-BR")+". Aparece nos outros aparelhos.");
+ }).catch(function(){
+  setSync(false,"⚠️ Ainda não gravou no servidor (sem internet ou tabela não criada). Guardado neste aparelho — sobe sozinho quando der. Se nunca subir, rode o arquivo schema-mapa-redes.sql no Supabase.");
+ });
+}
+function pullServer(){
+ return fetch(SB_URL+"/rest/v1/mapa_redes_itens?projeto=eq.principal&select=*&limit=5000",{headers:sbHeaders()})
+ .then(function(r){if(!r.ok)throw new Error("http "+r.status);return r.json()})
+ .then(function(rows){
+  var remote=rows.map(rowToItem);
+  var m=mergeItems(state.items,remote,state.deleted);
+  state.items=m.items;state.deleted=m.deleted;
+  setSync(true,"☁️ Servidor ligado — "+state.items.length+" desenho(s), sincronizado às "+new Date().toLocaleTimeString("pt-BR")+".");
+  render();
+ }).catch(function(){
+  setSync(false,"⚠️ Servidor ainda não respondeu (sem internet ou tabela não criada). Trabalhando neste aparelho; se nunca ligar, rode o arquivo schema-mapa-redes.sql no Supabase.");
+ });
+}
+function syncNow(){if(syncing)return;syncing=true;pushServer().then(pullServer).then(function(){syncing=false},function(){syncing=false})}
+function reverseRua(it){
+ var p=it.pts[0];if(!p||it.rua)return;
+ fetch("https://nominatim.openstreetmap.org/reverse?format=json&zoom=17&lat="+p[0]+"&lon="+p[1])
+ .then(function(r){return r.json()}).then(function(a){
+  var rua=(a.address&&(a.address.road||a.address.pedestrian||a.address.suburb))||"";
+  if(rua&&!it.rua){it.rua=rua;touch(it);renderList()}
+ }).catch(function(){});
+}
 function render(){
  group.clearLayers();$("projName").value=state.name||"";
  state.items.forEach(function(it){
   if(state.hidden[it.tipo])return;
+  if(filtroStatus!=="todas"&&it.status!==filtroStatus)return;
   var layer;
   if(it.kind==="linha"){
-   layer=L.polyline(it.pts,{color:it.cor,weight:5,opacity:.95});
+   layer=L.polyline(it.pts,{color:it.cor,weight:it.status==="executada"?7:5,opacity:.95,dashArray:it.status==="executada"?null:"8 8"});
    it.pts.forEach(function(p){L.circleMarker(p,{radius:4,color:it.cor,fillColor:"#fff",fillOpacity:1}).addTo(group)});
   }else{
    var sym=it.tipo==="PV"?"●":it.tipo==="PI"?"◆":it.tipo==="EEE"?"▲":"📍";
-   layer=L.marker(it.pts[0],{icon:L.divIcon({className:"",html:'<div style="font-size:24px;color:'+it.cor+';text-shadow:0 1px 2px #fff;text-align:center;line-height:1">'+sym+'<div style="font-size:11px;font-weight:800;color:#111;background:rgba(255,255,255,.85);border-radius:4px;padding:0 3px">'+esc(it.nome)+'</div></div>',iconSize:[70,42],iconAnchor:[35,24]})});
+   layer=L.marker(it.pts[0],{icon:L.divIcon({className:"",html:'<div style="font-size:24px;color:'+it.cor+';text-shadow:0 1px 2px #fff;text-align:center;line-height:1;opacity:'+(it.status==="executada"?"1":".55")+'">'+sym+(it.status==="executada"?"✓":"")+'<div style="font-size:11px;font-weight:800;color:#111;background:rgba(255,255,255,.85);border-radius:4px;padding:0 3px">'+esc(it.nome)+'</div></div>',iconSize:[70,42],iconAnchor:[35,24]})});
   }
-  layer.bindPopup("<b>"+esc(it.nome)+"</b><br>"+esc(it.tipo)+(it.kind==="linha"?"<br>Comprimento: "+fmtM(lineLen(it.pts)):"<br>"+it.pts[0][0].toFixed(6)+", "+it.pts[0][1].toFixed(6))+(it.obs?"<br>"+esc(it.obs):""));
+  layer.bindPopup("<b>"+esc(it.nome)+"</b> "+(it.status==="executada"?"✅ Executada":"🕐 Planejada")+"<br>"+esc(it.tipo)+(it.rua?"<br>🛣️ "+esc(it.rua):"")+(it.kind==="linha"?"<br>Comprimento: "+fmtM(lineLen(it.pts)):"<br>"+it.pts[0][0].toFixed(6)+", "+it.pts[0][1].toFixed(6))+(it.obs?"<br>"+esc(it.obs):""));
   layer.on("click",function(){select(it.id,false)});
   layer.addTo(group);
  });
@@ -121,10 +214,12 @@ function renderLayers(){
  Array.prototype.forEach.call(document.querySelectorAll("[data-layer]"),function(c){c.onchange=function(){state.hidden[c.dataset.layer]=!c.checked;render()}});
 }
 function renderList(){
- $("list").innerHTML=state.items.map(function(it){
-  return '<div class="item '+(selected===it.id?"sel":"")+'" data-id="'+it.id+'"><span class="dot" style="background:'+it.cor+'"></span> <b>'+esc(it.nome)+'</b> <span class="small">'+esc(it.tipo)+(it.kind==="linha"?" • "+fmtM(lineLen(it.pts)):"")+'</span></div>';
- }).join("")||'<span class="small">Nada desenhado ainda.</span>';
+ var vis=state.items.filter(function(it){return itemMatches(it,buscaTxt,filtroStatus)});
+ $("list").innerHTML=vis.map(function(it){
+  return '<div class="item '+(selected===it.id?"sel":"")+'" data-id="'+it.id+'"><span class="dot" style="background:'+it.cor+'"></span> <b>'+esc(it.nome)+'</b> <span class="chip '+(it.status==="executada"?"exec":"plan")+'">'+(it.status==="executada"?"✅ Executada":"🕐 Planejada")+'</span><br><span class="small">'+esc(it.tipo)+(it.rua?" • 🛣️ "+esc(it.rua):"")+(it.kind==="linha"?" • "+fmtM(lineLen(it.pts)):"")+'</span> <button data-toggle="'+it.id+'" title="Marcar executada/planejada">'+(it.status==="executada"?"↩":"✅")+'</button></div>';
+ }).join("")||'<span class="small">Nada encontrado. Desenhe ou limpe a pesquisa/filtro.</span>';
  Array.prototype.forEach.call(document.querySelectorAll(".item"),function(el){el.onclick=function(){select(el.dataset.id,true)}});
+ Array.prototype.forEach.call(document.querySelectorAll("[data-toggle]"),function(b){b.onclick=function(ev){ev.stopPropagation();var it=state.items.find(function(i){return i.id===b.dataset.toggle});if(it){it.status=it.status==="executada"?"planejada":"executada";touch(it);render();status(it.nome+": "+(it.status==="executada"?"✅ executada":"🕐 planejada"))}}});
  renderEdit();
 }
 function select(id,zoom){
@@ -135,9 +230,9 @@ function select(id,zoom){
 function renderEdit(){
  var it=state.items.find(function(i){return i.id===selected});
  if(!it){$("editBox").innerHTML="";return}
- $("editBox").innerHTML='<h3>Editar</h3><label>Nome</label><input id="edNome" value="'+esc(it.nome)+'"><label>Tipo</label><input id="edTipo" value="'+esc(it.tipo)+'"><label>Cor</label><input id="edCor" type="color" value="'+it.cor+'"><label>Observação</label><textarea id="edObs">'+esc(it.obs||"")+'</textarea><div class="row"><button id="edSave" class="verde">Salvar</button><button id="edDel" class="verm">Apagar</button></div><p class="small">'+(it.kind==="linha"?"Comprimento: "+fmtM(lineLen(it.pts))+" • "+it.pts.length+" pontos":"Localização: "+it.pts[0][0].toFixed(6)+", "+it.pts[0][1].toFixed(6))+'</p>';
- $("edSave").onclick=function(){it.nome=$("edNome").value||it.nome;it.tipo=$("edTipo").value||it.tipo;it.cor=$("edCor").value;it.obs=$("edObs").value;render();status("Salvo.")};
- $("edDel").onclick=function(){if(confirm("Apagar "+it.nome+"?")){state.items=state.items.filter(function(i){return i.id!==it.id});selected=null;render();status("Apagado.")}};
+ $("editBox").innerHTML='<h3>Editar</h3><label>Nome</label><input id="edNome" value="'+esc(it.nome)+'"><label>Tipo</label><input id="edTipo" value="'+esc(it.tipo)+'"><label>Cor</label><input id="edCor" type="color" value="'+it.cor+'"><label>Situação</label><select id="edStatus"><option value="planejada"'+(it.status==="planejada"?" selected":"")+'>🕐 Planejada</option><option value="executada"'+(it.status==="executada"?" selected":"")+'>✅ Executada</option></select><label>Rua</label><input id="edRua" value="'+esc(it.rua||"")+'" placeholder="Nome da rua"><label>Observação</label><textarea id="edObs">'+esc(it.obs||"")+'</textarea><div class="row"><button id="edSave" class="verde">Salvar</button><button id="edDel" class="verm">Apagar</button></div><p class="small">'+(it.kind==="linha"?"Comprimento: "+fmtM(lineLen(it.pts))+" • "+it.pts.length+" pontos":"Localização: "+it.pts[0][0].toFixed(6)+", "+it.pts[0][1].toFixed(6))+'</p>';
+ $("edSave").onclick=function(){it.nome=$("edNome").value||it.nome;it.tipo=$("edTipo").value||it.tipo;it.cor=$("edCor").value;it.obs=$("edObs").value;it.status=$("edStatus").value;it.rua=$("edRua").value;touch(it);render();status("Salvo e subindo pro servidor.")};
+ $("edDel").onclick=function(){if(confirm("Apagar "+it.nome+"? Apaga em todos os aparelhos.")){state.items=state.items.filter(function(i){return i.id!==it.id});state.deleted.push({id:it.id,updated:Date.now()});state.dirty[it.id]=1;selected=null;save();schedulePush();render();status("Apagado.")}};
 }
 function setTool(t){
  tool=t;draft=[];if(draftLayer){map.removeLayer(draftLayer);draftLayer=null}
@@ -148,8 +243,8 @@ function setTool(t){
 Array.prototype.forEach.call(document.querySelectorAll("[data-tool]"),function(b){b.onclick=function(){setTool(b.dataset.tool)}});
 function addPoint(tipo,latlng){
  var cores={PV:"#dc2626",PI:"#7c3aed",EEE:"#ea580c",Ponto:"#16a34a"};
- var it={id:uid(),kind:"ponto",tipo:tipo,nome:defaultName(tipo),cor:cores[tipo]||$("cor").value,pts:[[latlng.lat,latlng.lng]],obs:""};
- state.items.push(it);selected=it.id;render();status(it.nome+" marcado: "+latlng.lat.toFixed(6)+", "+latlng.lng.toFixed(6));
+ var it=normItem({id:uid(),kind:"ponto",tipo:tipo,nome:defaultName(tipo),cor:cores[tipo]||$("cor").value,pts:[[latlng.lat,latlng.lng]],obs:"",status:$("statusNovo").value,updated:Date.now()});
+ state.items.push(it);selected=it.id;touch(it);render();reverseRua(it);status(it.nome+" marcado: "+latlng.lat.toFixed(6)+", "+latlng.lng.toFixed(6));
 }
 map.on("click",function(e){
  if(tool==="pv")addPoint("PV",e.latlng);
@@ -167,14 +262,15 @@ $("btnFinish").onclick=function(){
  if(tool==="medir"){status("Medida: "+fmtM(lineLen(draft)));return}
  if(draft.length<2){status("Marque pelo menos 2 pontos da rede.");return}
  var tipo=$("tipoRede").value;
- var it={id:uid(),kind:"linha",tipo:tipo,nome:defaultName(tipo),cor:$("cor").value,pts:draft.slice(),obs:""};
- state.items.push(it);selected=it.id;draft=[];if(draftLayer)map.removeLayer(draftLayer);draftLayer=null;render();
+ var st=$("statusNovo").value;if(tipo==="Rede implantada"&&st==="planejada"&&!confirm("Rede implantada já está executada? OK = ✅ executada, Cancelar = 🕐 planejada."))st="planejada";else if(tipo==="Rede implantada")st="executada";
+ var it=normItem({id:uid(),kind:"linha",tipo:tipo,nome:defaultName(tipo),cor:$("cor").value,pts:draft.slice(),obs:"",status:st,updated:Date.now()});
+ state.items.push(it);selected=it.id;draft=[];if(draftLayer)map.removeLayer(draftLayer);draftLayer=null;touch(it);render();reverseRua(it);
  status(it.nome+" salva • "+fmtM(lineLen(it.pts)));
 };
 $("btnUndo").onclick=function(){draft.pop();if(draftLayer)map.removeLayer(draftLayer);draftLayer=draft.length?L.polyline(draft,{color:$("cor").value,weight:5,dashArray:"6 6"}).addTo(map):null;status(draft.length+" ponto(s) • "+fmtM(lineLen(draft)))};
 $("btnCancel").onclick=function(){setTool("nav")};
 $("btnPanel").onclick=function(){$("panel").classList.toggle("open")};
-$("projName").oninput=save;
+$("projName").oninput=function(){state.name=this.value;state.nameUpdated=Date.now();save()};
 $("btnBase").onclick=function(){sat=!sat;if(sat){map.removeLayer(osm);esri.addTo(map);$("btnBase").textContent="🗺️ Mapa"}else{map.removeLayer(esri);osm.addTo(map);$("btnBase").textContent="🛰️ Satélite"}};
 $("btnGps").onclick=function(){
  status("Procurando GPS…");
@@ -186,6 +282,9 @@ $("btnGps").onclick=function(){
   status("GPS: "+ll[0].toFixed(6)+", "+ll[1].toFixed(6)+" (±"+Math.round(pos.coords.accuracy)+" m)");
  },function(){status("Não consegui pegar o GPS. Libere a localização do site.")},{enableHighAccuracy:true,timeout:15000});
 };
+$("search").oninput=function(){buscaTxt=this.value;renderList()};
+Array.prototype.forEach.call(document.querySelectorAll("[data-filtro]"),function(b){b.onclick=function(){filtroStatus=b.dataset.filtro;Array.prototype.forEach.call(document.querySelectorAll("[data-filtro]"),function(x){x.classList.toggle("on",x===b)});render()}});
+$("btnSync").onclick=function(){status("Sincronizando com o servidor…");syncNow()};
 $("btnSearch").onclick=function(){
  var q=$("search").value.trim();if(!q)return;status("Buscando…");
  fetch("https://nominatim.openstreetmap.org/search?format=json&limit=1&q="+encodeURIComponent(q)).then(function(r){return r.json()}).then(function(a){
@@ -212,7 +311,7 @@ $("btnJson").onclick=function(){save();download(safeName()+".json",JSON.stringif
 $("btnImport").onclick=function(){$("fileJson").click()};
 $("fileJson").onchange=function(){
  var f=this.files[0];if(!f)return;var rd=new FileReader();
- rd.onload=function(){try{var d=JSON.parse(rd.result);if(!d.items)throw 0;state=d;selected=null;render();fitAll();status("Backup aberto.")}catch(e){status("Arquivo inválido.")}};
+ rd.onload=function(){try{var d=JSON.parse(rd.result);if(!d.items)throw 0;state=d;if(!state.deleted)state.deleted=[];state.dirty={};state.items.forEach(function(it){normItem(it);it.updated=Date.now();state.dirty[it.id]=1});selected=null;save();schedulePush();render();fitAll();status("Backup aberto e subindo pro servidor.")}catch(e){status("Arquivo inválido.")}};
  rd.readAsText(f);
 };
 function fitAll(){
@@ -220,8 +319,8 @@ function fitAll(){
  if(pts.length)map.fitBounds(pts,{padding:[50,50]});
 }
 $("btnPdf").onclick=function(){
- var rows=state.items.map(function(it){return "<tr><td>"+esc(it.nome)+"</td><td>"+esc(it.tipo)+"</td><td>"+(it.kind==="linha"?fmtM(lineLen(it.pts)):it.pts[0][0].toFixed(6)+", "+it.pts[0][1].toFixed(6))+"</td><td>"+esc(it.obs||"")+"</td></tr>"}).join("");
- $("print").innerHTML="<h1>"+esc(state.name||"Mapa de Redes MK")+"</h1><p>"+new Date().toLocaleString("pt-BR")+" • Desenvolvido por Claudinho Maceió</p><table><tr><th>Nome</th><th>Tipo</th><th>Comprimento / localização</th><th>Observação</th></tr>"+rows+"</table>";
+ var rows=state.items.map(function(it){return "<tr><td>"+esc(it.nome)+"</td><td>"+esc(it.tipo)+"</td><td>"+(it.status==="executada"?"Executada":"Planejada")+"</td><td>"+esc(it.rua||"")+"</td><td>"+(it.kind==="linha"?fmtM(lineLen(it.pts)):it.pts[0][0].toFixed(6)+", "+it.pts[0][1].toFixed(6))+"</td><td>"+esc(it.obs||"")+"</td></tr>"}).join("");
+ $("print").innerHTML="<h1>"+esc(state.name||"Mapa de Redes MK")+"</h1><p>"+new Date().toLocaleString("pt-BR")+" • Desenvolvido por Claudinho Maceió</p><table><tr><th>Nome</th><th>Tipo</th><th>Situação</th><th>Rua</th><th>Comprimento / localização</th><th>Observação</th></tr>"+rows+"</table>";
  fitAll();setTimeout(function(){window.print()},600);
 };
 function toXY(p,orig){
@@ -234,7 +333,7 @@ function buildDXF(items){
  if(!orig)orig=[map.getCenter().lat,map.getCenter().lng];
  var out=["0","SECTION","2","HEADER","9","$ACADVER","1","AC1009","0","ENDSEC","0","SECTION","2","ENTITIES"];
  items.forEach(function(it){
-  var lay=dxfLayer(it.tipo);
+  var lay=dxfLayer(it.tipo+"_"+(it.status==="executada"?"EXECUTADA":"PLANEJADA"));
   if(it.kind==="linha"){
    out.push("0","POLYLINE","8",lay,"66","1","70","0");
    it.pts.forEach(function(p){var xy=toXY(p,orig);out.push("0","VERTEX","8",lay,"10",xy[0].toFixed(3),"20",xy[1].toFixed(3),"30","0")});
@@ -255,7 +354,10 @@ $("btnDxf").onclick=function(){
  download(safeName()+".dxf",buildDXF(state.items),"application/dxf");
  status("Arquivo CAD (DXF) baixado. Abre no AutoCAD.");
 };
-render();fitAll();
+render();fitAll();syncNow();
+setInterval(function(){if(!document.hidden)syncNow()},30000);
+window.addEventListener("online",syncNow);
+document.addEventListener("visibilitychange",function(){if(!document.hidden)syncNow()});
 if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(function(){});
 </script>
 </body>
