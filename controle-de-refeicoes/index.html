@@ -113,6 +113,20 @@
             background: #94a3b8;
         }
     </style>
+
+<style id="v29-simple-css">
+/* v29 SIMPLES: tela inicial só cardápio + nomes. O sistema completo
+   (resumo, WhatsApp, relatórios, casas) só aparece com o administrador
+   destravado pela senha. Dados e sincronização são os mesmos. */
+body:not(.admin29) > main, body:not(.admin29) #driveBar, body:not(.admin29) #refSbBar { display:none !important; }
+body.admin29 #simple29 { border-bottom:4px solid #f59e0b; }
+#simple29 .s29-name{width:100%;text-align:left;padding:14px;border-radius:14px;border:1px solid #e2e8f0;background:#fff;font-weight:800;color:#1e293b;cursor:pointer}
+#simple29 .s29-name:active{background:#fff7ed;border-color:#fb923c}
+#simple29 .s29-opt{width:100%;text-align:left;padding:13px;border-radius:14px;border:2px solid #e2e8f0;background:#fff;font-weight:800;color:#334155;cursor:pointer}
+#simple29 .s29-opt.on{border-color:#ea580c;background:#fff7ed;color:#9a3412}
+#simple29 .s29-side{padding:10px 12px;border-radius:9999px;border:2px solid #e2e8f0;background:#fff;font-weight:700;font-size:13px;color:#475569;cursor:pointer}
+#simple29 .s29-side.on{border-color:#059669;background:#ecfdf5;color:#065f46}
+</style>
 </head>
 <body class="text-slate-800 antialiased pb-16">
 <!-- TRAVA DE LOGIN — Central de Uso MK (Supabase) -->
@@ -133,7 +147,7 @@
 @keyframes mkspin{to{transform:rotate(360deg)}}
 </style>
 <div id="mk-gate" role="dialog" aria-label="Acesso restrito">
-  <div title="Versão do sistema" style="position:fixed;top:12px;right:12px;z-index:1;padding:3px 10px;border-radius:9999px;background:#fbbf24;color:#0f172a;border:1px solid #fde68a;font-size:12px;font-weight:900;letter-spacing:.02em">v28</div>
+  <div title="Versão do sistema" style="position:fixed;top:12px;right:12px;z-index:1;padding:3px 10px;border-radius:9999px;background:#fbbf24;color:#0f172a;border:1px solid #fde68a;font-size:12px;font-weight:900;letter-spacing:.02em">v29</div>
   <div class="mk-box" id="mk-gate-check">
     <div class="mk-logo">🔒</div>
     <h1>Verificando acesso...</h1>
@@ -376,7 +390,7 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
                 <div>
                     <h1 class="text-lg sm:text-xl font-extrabold tracking-tight leading-tight flex items-center gap-2">
                         <span>Controle de Refeições</span>
-                        <span id="seloVersaoTopo" title="Versão do sistema" class="shrink-0 px-2 py-0.5 rounded-full bg-amber-400 text-slate-900 border border-amber-200 text-[11px] sm:text-xs font-black tracking-wide shadow-sm">v28</span>
+                        <span id="seloVersaoTopo" title="Versão do sistema" class="shrink-0 px-2 py-0.5 rounded-full bg-amber-400 text-slate-900 border border-amber-200 text-[11px] sm:text-xs font-black tracking-wide shadow-sm">v29</span>
                     </h1>
                     <p class="text-xs text-slate-300">
                         Equipe Operacional • SJC / Caçapava
@@ -426,6 +440,91 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
             </div>
         </div>
     </header>
+
+
+    <!-- v29 SIMPLES: cardápio do dia + nomes de quem ainda não pediu.
+         Quem já pediu some da lista. Admin (senha) vê o resto abaixo. -->
+    <section id="simple29" class="max-w-3xl mx-auto px-4 pt-5 pb-2 space-y-4">
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-4 sm:p-5">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h2 class="text-lg font-extrabold text-slate-800">🍱 <span id="s29MenuTitle">Cardápio de hoje</span></h2>
+          <span id="s29Count" class="px-3 py-1 rounded-full bg-orange-100 text-orange-800 text-xs font-extrabold"></span>
+        </div>
+        <img id="s29MenuPhoto" class="w-full rounded-xl mt-3 hidden" alt="Foto do cardápio do dia">
+        <div id="s29MenuBody" class="mt-3 space-y-2 text-sm"></div>
+        <p class="text-[11px] text-slate-500 mt-3">🔒 Cardápio travado — só o administrador muda, com a senha dele.</p>
+      </div>
+
+      <div id="s29OrderBox" class="bg-white rounded-2xl shadow-sm border-2 border-orange-300 p-4 sm:p-5 hidden">
+        <div class="flex items-center justify-between gap-2">
+          <h2 class="text-lg font-extrabold text-slate-800">Pedido de <span id="s29OrderName" class="text-orange-700"></span></h2>
+          <button type="button" onclick="s29Cancel()" class="px-3 py-1.5 rounded-xl bg-slate-100 text-slate-700 text-xs font-extrabold cursor-pointer">✕ Voltar</button>
+        </div>
+        <div id="s29KindRow" class="hidden grid-cols-2 gap-2 mt-3">
+          <button type="button" id="s29KindMarmita" onclick="s29PickKind('marmita')" class="s29-opt text-center">🍱 Marmita</button>
+          <button type="button" id="s29KindLanche" onclick="s29PickKind('lanche')" class="s29-opt text-center">🥪 Lanche</button>
+        </div>
+        <div id="s29DishWrap" class="mt-3">
+          <p class="text-xs font-extrabold text-slate-700 mb-2">Escolha o prato</p>
+          <div id="s29Dishes" class="grid grid-cols-1 sm:grid-cols-2 gap-2"></div>
+        </div>
+        <div id="s29SidesWrap" class="mt-3">
+          <p class="text-xs font-extrabold text-slate-700 mb-2">Acompanhamentos (toque para tirar/pôr)</p>
+          <div id="s29Sides" class="flex flex-wrap gap-2"></div>
+        </div>
+        <label id="s29NoBeansRow" class="hidden items-center gap-2 mt-3 px-3 py-2.5 rounded-xl border border-amber-200 bg-amber-50 cursor-pointer">
+          <input type="checkbox" id="s29NoBeans" class="w-4 h-4 accent-amber-600">
+          <span class="text-xs font-bold text-amber-800">🚫 Sem feijão</span>
+        </label>
+        <div id="s29HouseRow" class="hidden mt-3">
+          <label class="block text-xs font-extrabold text-slate-700 mb-1">🏠 Casa de entrega</label>
+          <select id="s29House" class="w-full p-3 rounded-xl border border-slate-300 text-sm font-semibold bg-white text-slate-800"></select>
+        </div>
+        <input id="s29Obs" type="text" placeholder="Observação (opcional) — ex.: sem cebola" class="w-full mt-3 px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm bg-white text-slate-800 outline-none">
+        <button type="button" id="s29Send" onclick="s29Submit()" class="w-full mt-3 py-3.5 rounded-xl bg-orange-600 hover:bg-orange-700 text-white font-extrabold text-base shadow-md cursor-pointer">✅ Enviar pedido</button>
+        <p class="text-[11px] text-slate-500 mt-2 text-center">Depois de enviar, o nome some da lista e não dá para pedir de novo nesta refeição.</p>
+      </div>
+
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-4 sm:p-5">
+        <h2 class="text-lg font-extrabold text-slate-800">👥 Quem ainda não pediu</h2>
+        <p class="text-xs text-slate-500 mt-0.5">Toque no seu nome, escolha a opção e envie. Quem já pediu não aparece aqui.</p>
+        <input id="s29Search" type="text" oninput="s29RenderNames()" placeholder="Buscar nome..." class="w-full mt-3 px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm bg-white text-slate-800 outline-none">
+        <div id="s29Names" class="grid grid-cols-2 sm:grid-cols-3 gap-2 mt-3"></div>
+        <p id="s29AllDone" class="hidden text-center text-sm font-extrabold text-emerald-700 py-4">✅ Todos já pediram nesta refeição. Obrigado!</p>
+      </div>
+
+      <div class="bg-slate-900 rounded-2xl shadow-sm p-4 sm:p-5 text-white">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h2 class="text-base font-extrabold">🔐 Administrador</h2>
+          <span id="s29AdminState" class="text-xs font-bold text-slate-300">Travado</span>
+        </div>
+        <p class="text-xs text-slate-300 mt-1">Editar cardápio, ver/apagar pedidos e gerenciar nomes: só com a senha do administrador.</p>
+        <div id="s29AdminLocked" class="mt-3">
+          <button type="button" onclick="s29AskAdmin()" class="w-full py-3 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-900 font-extrabold cursor-pointer">🔓 Entrar como administrador</button>
+        </div>
+        <div id="s29AdminOpen" class="hidden mt-3 grid grid-cols-2 gap-2">
+          <button type="button" onclick="openMenuModal()" class="py-3 rounded-xl bg-amber-400 text-slate-900 text-sm font-extrabold cursor-pointer">✏️ Editar cardápio</button>
+          <button type="button" onclick="openEmployeesModal()" class="py-3 rounded-xl bg-white text-slate-900 text-sm font-extrabold cursor-pointer">👥 Gerenciar nomes</button>
+          <button type="button" onclick="s29SeeOrders()" class="py-3 rounded-xl bg-white text-slate-900 text-sm font-extrabold cursor-pointer">🧾 Ver pedidos</button>
+          <button type="button" onclick="openClearConfirmModal()" class="py-3 rounded-xl bg-rose-100 text-rose-700 text-sm font-extrabold cursor-pointer">🗑️ Apagar pedidos</button>
+          <button type="button" onclick="s29LockAdmin()" class="col-span-2 py-3 rounded-xl bg-slate-700 text-white text-sm font-extrabold cursor-pointer">🔒 Travar de novo</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Senha do administrador (v29) -->
+    <div id="s29AdminModal" class="fixed inset-0 bg-slate-900/70 z-[60] hidden items-center justify-center p-4">
+      <div class="bg-white rounded-2xl shadow-xl max-w-sm w-full p-5 space-y-3">
+        <h3 class="text-base font-extrabold text-slate-800">🔐 Senha do administrador</h3>
+        <p class="text-xs text-slate-500">Digite a senha do administrador para mexer no cardápio, nos pedidos e nos nomes.</p>
+        <input id="s29AdminPass" type="password" autocomplete="current-password" placeholder="Senha do administrador" class="w-full p-3 rounded-xl border border-slate-300 text-base bg-white text-slate-800 outline-none">
+        <p id="s29AdminErr" class="hidden text-xs font-bold text-rose-700 bg-rose-50 border border-rose-200 rounded-lg px-2.5 py-2"></p>
+        <div class="flex gap-2">
+          <button type="button" onclick="s29CloseAdmin()" class="flex-1 py-3 rounded-xl bg-slate-100 text-slate-700 font-extrabold cursor-pointer">Cancelar</button>
+          <button type="button" id="s29AdminBtn" onclick="s29TryAdmin()" class="flex-1 py-3 rounded-xl bg-amber-400 text-slate-900 font-extrabold cursor-pointer">Entrar</button>
+        </div>
+      </div>
+    </div>
 
     <!-- Conteúdo Principal -->
     <main class="max-w-7xl mx-auto px-4 pt-6 grid grid-cols-1 lg:grid-cols-12 gap-6">
@@ -842,7 +941,7 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
     <!-- Sincronização com o banco de dados (Supabase): roda em paralelo
          com o Google Drive, que continua como reserva até testar. -->
     <div id="refSbBar" class="max-w-7xl mx-auto px-4 pb-4 text-center">
-      <span id="refSbStatus" class="text-[11px] text-slate-500"></span> <span class="text-[11px] font-bold text-slate-500">v28</span>
+      <span id="refSbStatus" class="text-[11px] text-slate-500"></span> <span class="text-[11px] font-bold text-slate-500">v29</span>
       <span class="inline-flex gap-3 ml-1">
         <button id="btnRefSbSyncNow" type="button" class="text-[11px] font-bold text-slate-500 hover:text-slate-600 underline cursor-pointer">Sincronizar agora</button>
       </span>
@@ -4294,6 +4393,282 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
             renderAll();
         });
     </script>
+
+<script>
+/* ======================================================================
+   v29 SIMPLES — tela inicial só cardápio + nomes.
+   - Quem já pediu SOME da lista (não pede de novo nesta refeição).
+   - Cardápio/pedidos/nomes só mexem com a senha do administrador
+     (config.admin_hash da Central; reserva: login admin da Central).
+   - Pedido apaga sozinho no outro dia (pruneStaleOrders existente)
+     ou o administrador apaga. Sync/cadastro único intactos.
+   ====================================================================== */
+(function(){
+  "use strict";
+  var SB_URL29 = "https://pxgseazqbdsiqinrosio.supabase.co";
+  var SB_KEY29 = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InB4Z3NlYXpxYmRzaXFpbnJvc2lvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY5MTMwNzksImV4cCI6MjExMjQ4OTA3OX0.D00byY4-gl_cq_DErYjOj2E335kQTkjDSz4e8VXgTPo";
+  var adminUntil = 0, pendingAction = null;
+  var selName = "", selDish = "", selSides = {}, selKind = "marmita";
+  function $(id){ return document.getElementById(id); }
+  function isAdmin(){ return Date.now() < adminUntil; }
+  function mealLabel(m){ return m === "cafe" ? "Café da Manhã" : (m === "janta" ? "Janta" : "Almoço (Marmita)"); }
+  function orderedToday(){ try { return ordersToday(appState.activeMeal); } catch(e){ return []; } }
+  function hasOrdered(name){ return orderedToday().some(function(o){ return samePerson(o.name, name); }); }
+  function availableNames(){
+    var seen = {}, out = [];
+    allEmployees().forEach(function(n){
+      n = String(n || "").trim();
+      if(!n || isNameDeleted(n)) return;
+      var k = normName(n); if(seen[k]) return; seen[k] = true;
+      if(hasOrdered(n)) return; /* já pediu: some da lista */
+      out.push(n);
+    });
+    return out.sort(function(a,b){ return a.localeCompare(b, "pt-BR"); });
+  }
+
+  window.s29RenderNames = function(){
+    var box = $("s29Names"); if(!box) return;
+    var q = normName(($("s29Search") && $("s29Search").value) || "");
+    var names = availableNames().filter(function(n){ return !q || normName(n).indexOf(q) !== -1; });
+    box.innerHTML = names.map(function(n){
+      return '<button type="button" class="s29-name" data-n="' + escapeHtml(n) + '" onclick="s29PickName(this.dataset.n)">' + escapeHtml(n) + '</button>';
+    }).join("");
+    var done = $("s29AllDone");
+    if(done) done.classList.toggle("hidden", !(availableNames().length === 0));
+    if(!names.length && availableNames().length) box.innerHTML = '<p class="col-span-full text-center text-xs text-slate-500 py-3">Nenhum nome com essa busca.</p>';
+  };
+
+  function renderSimple(){
+    if(!$("simple29")) return;
+    var meal = appState.activeMeal, menu = appState.menus[meal] || { dishes:[], sides:[] };
+    $("s29MenuTitle").textContent = "Cardápio de hoje — " + mealLabel(meal) + " • " + todayStr();
+    var photo = appState.menuPhotos && appState.menuPhotos[meal];
+    var img = $("s29MenuPhoto");
+    if(photo){ img.src = photo; img.classList.remove("hidden"); } else { img.classList.add("hidden"); img.removeAttribute("src"); }
+    var html = "";
+    if(meal === "cafe"){
+      html = '<p class="font-extrabold text-slate-800">' + escapeHtml(menu.standardDesc || "CAFÉ PRETO, LEITE, PÃO COM MANTEIGA E PÃO COM FRIOS") + '</p>';
+    } else {
+      html = (menu.dishes || []).map(function(d){ return '<div class="px-3 py-2 rounded-xl bg-orange-50 border border-orange-100 font-extrabold text-slate-800">🍽️ ' + escapeHtml(d) + '</div>'; }).join("")
+        || '<p class="text-slate-500">Cardápio ainda não colocado pelo administrador.</p>';
+      if((menu.sides || []).length) html += '<p class="text-xs text-slate-600 pt-1"><b>Acompanhamentos:</b> ' + escapeHtml(menu.sides.join(" • ")) + '</p>';
+    }
+    $("s29MenuBody").innerHTML = html;
+    var falta = availableNames().length, ja = orderedToday().length;
+    $("s29Count").textContent = falta + " faltam • " + ja + " já pediram";
+    /* nome selecionado que já pediu (outro aparelho) some e fecha o pedido */
+    if(selName && hasOrdered(selName)){ selName = ""; $("s29OrderBox").classList.add("hidden"); }
+    s29RenderNames();
+    renderAdminBar();
+    var dateInput = $("menuDateInput");
+    if(dateInput) dateInput.readOnly = !isAdmin();
+  }
+
+  function renderAdminBar(){
+    var open = isAdmin();
+    document.body.classList.toggle("admin29", open);
+    if($("s29AdminLocked")) $("s29AdminLocked").classList.toggle("hidden", open);
+    if($("s29AdminOpen")) $("s29AdminOpen").classList.toggle("hidden", !open);
+    if($("s29AdminOpen")) $("s29AdminOpen").classList.toggle("grid", open);
+    if($("s29AdminState")) $("s29AdminState").textContent = open ? "Destravado (15 min)" : "Travado";
+  }
+
+  window.s29PickName = function(name){
+    if(hasOrdered(name)){ showToast(name + " já pediu nesta refeição.", "⚠️"); renderSimple(); return; }
+    selName = name; selKind = "marmita";
+    var meal = appState.activeMeal, menu = appState.menus[meal] || { dishes:[], sides:[] };
+    selDish = (menu.dishes && menu.dishes[0]) || "";
+    selSides = {}; (menu.sides || []).forEach(function(s){ selSides[s] = true; });
+    try { if(noBeansOf(canonicalPersonName(name) || name)) (menu.sides || []).forEach(function(s){ if(isFeijaoSide(s)) selSides[s] = false; }); } catch(e){}
+    $("s29OrderName").textContent = name;
+    $("s29Obs").value = "";
+    $("s29NoBeans").checked = false;
+    try { $("s29NoBeans").checked = !!noBeansOf(canonicalPersonName(name) || name); } catch(e){}
+    renderOrderBox();
+    $("s29OrderBox").classList.remove("hidden");
+    $("s29OrderBox").scrollIntoView({ behavior:"smooth", block:"start" });
+  };
+  function renderOrderBox(){
+    var meal = appState.activeMeal, menu = appState.menus[meal] || { dishes:[], sides:[] };
+    var isJanta = meal === "janta", isCafe = meal === "cafe", lanche = isJanta && selKind === "lanche";
+    var kindRow = $("s29KindRow");
+    kindRow.classList.toggle("hidden", !isJanta); kindRow.classList.toggle("grid", isJanta);
+    $("s29KindMarmita").className = "s29-opt text-center" + (selKind === "marmita" ? " on" : "");
+    $("s29KindLanche").className = "s29-opt text-center" + (selKind === "lanche" ? " on" : "");
+    $("s29DishWrap").classList.toggle("hidden", isCafe || lanche);
+    $("s29SidesWrap").classList.toggle("hidden", isCafe || lanche || !(menu.sides || []).length);
+    var nb = $("s29NoBeansRow"); nb.classList.toggle("hidden", isCafe); nb.classList.toggle("flex", !isCafe);
+    var hs = $("s29HouseRow"); hs.classList.toggle("hidden", !isJanta);
+    if(isJanta){
+      var sel = $("s29House");
+      sel.innerHTML = '<option value="">Sem casa</option>' + (appState.houses || []).map(function(h){ return '<option value="' + escapeHtml(h) + '">' + escapeHtml(h) + '</option>'; }).join("");
+      try { sel.value = houseOf(canonicalPersonName(selName) || selName) || ""; } catch(e){}
+    }
+    $("s29Dishes").innerHTML = (menu.dishes || []).map(function(d){
+      return '<button type="button" class="s29-opt' + (d === selDish ? " on" : "") + '" data-v="' + escapeHtml(d) + '" onclick="s29PickDish(this.dataset.v)">' + escapeHtml(d) + '</button>';
+    }).join("") || '<p class="text-sm text-slate-500">Cardápio ainda não colocado.</p>';
+    $("s29Sides").innerHTML = (menu.sides || []).map(function(s){
+      return '<button type="button" class="s29-side' + (selSides[s] ? " on" : "") + '" data-v="' + escapeHtml(s) + '" onclick="s29ToggleSide(this.dataset.v)">' + (selSides[s] ? "✅ " : "") + escapeHtml(s) + '</button>';
+    }).join("");
+    $("s29Send").textContent = isCafe ? "✅ Confirmar café" : "✅ Enviar pedido";
+  }
+  window.s29PickDish = function(d){ selDish = d; renderOrderBox(); };
+  window.s29ToggleSide = function(s){ selSides[s] = !selSides[s]; renderOrderBox(); };
+  window.s29PickKind = function(k){ selKind = k === "lanche" ? "lanche" : "marmita"; renderOrderBox(); };
+  window.s29Cancel = function(){ selName = ""; $("s29OrderBox").classList.add("hidden"); };
+  window.s29Submit = function(){
+    if(!selName) return;
+    if(hasOrdered(selName)){ showToast(selName + " já pediu nesta refeição.", "⚠️"); s29Cancel(); renderSimple(); return; }
+    var meal = appState.activeMeal, menu = appState.menus[meal] || { dishes:[], sides:[] };
+    if(meal !== "cafe" && !(meal === "janta" && selKind === "lanche") && !selDish){ showToast("Escolha o prato!", "⚠️"); return; }
+    /* Reaproveita o lançamento existente: mesmo objeto, mesma gravação
+       local + Supabase + fila offline. Nada de caminho paralelo. */
+    document.getElementById("editingOrderId").value = "";
+    document.getElementById("employeeNameInput").value = selName;
+    document.getElementById("orderObsInput").value = $("s29Obs").value || "";
+    document.getElementById("mealSizeInput").value = "Padrão";
+    selectedKind = selKind;
+    selectedDish = selDish;
+    selectedSides = new Set((menu.sides || []).filter(function(s){ return selSides[s]; }));
+    var nb = document.getElementById("noBeansCheckbox"); if(nb) nb.checked = !!$("s29NoBeans").checked;
+    if(meal === "janta"){ renderOrderHouseOptions(); var hs = document.getElementById("orderHouseSelect"); if(hs) hs.value = $("s29House").value || ""; }
+    var sentName = selName;
+    handleOrderSubmit({ preventDefault:function(){} });
+    selName = ""; $("s29OrderBox").classList.add("hidden");
+    renderSimple();
+    if(hasOrdered(sentName)) showToast("Pedido de " + sentName + " enviado! O nome saiu da lista ✅", "✅");
+  };
+  window.s29SeeOrders = function(){
+    var el = document.getElementById("ordersCard");
+    if(el) el.scrollIntoView({ behavior:"smooth", block:"start" });
+  };
+
+  /* ---- senha do administrador ---- */
+  function sha256hex29(str){
+    return crypto.subtle.digest("SHA-256", new TextEncoder().encode(str)).then(function(buf){
+      return Array.from(new Uint8Array(buf)).map(function(b){ return ("0" + b.toString(16)).slice(-2); }).join("");
+    });
+  }
+  function adminErr(msg){ var e = $("s29AdminErr"); e.textContent = msg; e.classList.remove("hidden"); }
+  window.s29AskAdmin = function(action){
+    if(isAdmin()){ if(action) action(); return; }
+    pendingAction = action || null;
+    $("s29AdminErr").classList.add("hidden");
+    $("s29AdminPass").value = "";
+    var m = $("s29AdminModal"); m.classList.remove("hidden"); m.classList.add("flex");
+    setTimeout(function(){ $("s29AdminPass").focus(); }, 50);
+  };
+  window.s29CloseAdmin = function(){
+    var m = $("s29AdminModal"); m.classList.add("hidden"); m.classList.remove("flex");
+    pendingAction = null;
+  };
+  window.s29LockAdmin = function(){ adminUntil = 0; renderSimple(); showToast("Administrador travado de novo 🔒", "🔒"); };
+  function unlockAdmin(){
+    adminUntil = Date.now() + 15 * 60 * 1000;
+    var m = $("s29AdminModal"); m.classList.add("hidden"); m.classList.remove("flex");
+    renderSimple(); renderAll();
+    showToast("Administrador destravado por 15 minutos 🔓", "🔓");
+    var a = pendingAction; pendingAction = null;
+    if(a) a();
+  }
+  window.s29TryAdmin = function(){
+    var senha = $("s29AdminPass").value || "";
+    if(!senha){ adminErr("Digite a senha do administrador."); return; }
+    var bloq = null;
+    try { bloq = JSON.parse(localStorage.getItem("refeicoes-admin-bloq-v29") || "null"); } catch(e){}
+    if(bloq && bloq.ate && Date.now() < bloq.ate){ adminErr("Muitas tentativas erradas. Tente de novo em " + Math.ceil((bloq.ate - Date.now())/60000) + " min."); return; }
+    var btn = $("s29AdminBtn"); btn.disabled = true; btn.textContent = "Conferindo...";
+    function done(ok, semRede){
+      btn.disabled = false; btn.textContent = "Entrar";
+      if(ok){
+        try { localStorage.removeItem("refeicoes-admin-bloq-v29"); } catch(e){}
+        unlockAdmin();
+      } else if(semRede){
+        adminErr("Sem internet para conferir a senha. Tente de novo quando a internet voltar.");
+      } else {
+        var b = bloq || { n:0, ate:0 }; b.n = (b.n || 0) + 1;
+        if(b.n >= 5){ b.ate = Date.now() + 15 * 60000; b.n = 0; }
+        try { localStorage.setItem("refeicoes-admin-bloq-v29", JSON.stringify(b)); } catch(e){}
+        adminErr("Senha errada.");
+      }
+    }
+    sha256hex29("admin|" + senha).then(function(hashAdmin){
+      var headers = { "apikey": SB_KEY29, "Authorization": "Bearer " + SB_KEY29 };
+      return fetch(SB_URL29 + "/rest/v1/config?chave=eq.admin_hash&select=valor", { headers: headers })
+        .then(function(r){ if(!r.ok) throw new Error("http"); return r.json(); })
+        .then(function(rows){
+          var esperado = rows && rows[0] && rows[0].valor;
+          if(esperado){ try { localStorage.setItem("refeicoes-admin-hash-v29", esperado); } catch(e){} }
+          if(esperado && hashAdmin === esperado) return true;
+          /* reserva: senha do login administrador da Central (claudinho/admin) */
+          var cache = [];
+          try { cache = JSON.parse(localStorage.getItem("mk-logins-refeicoes") || "[]"); } catch(e){}
+          var admins = cache.filter(function(x){ return x && x.ativo === true && (x.admin === true || String(x.login||"").toLowerCase() === "claudinho"); });
+          return Promise.all(admins.map(function(x){
+            return sha256hex29(String(x.login).toLowerCase() + "|" + senha).then(function(h){ return h === x.senha_hash; });
+          })).then(function(rs){ return rs.some(Boolean); });
+        })
+        .catch(function(){
+          var esperado = null;
+          try { esperado = localStorage.getItem("refeicoes-admin-hash-v29"); } catch(e){}
+          if(esperado) return hashAdmin === esperado;
+          throw new Error("sem-rede");
+        });
+    }).then(function(ok){ done(!!ok, false); })
+      .catch(function(){ done(false, true); });
+  };
+  document.addEventListener("keydown", function(e){
+    if(e.key === "Enter" && !$("s29AdminModal").classList.contains("hidden")) s29TryAdmin();
+  });
+  setInterval(function(){ if(adminUntil && !isAdmin()){ adminUntil = 0; renderSimple(); } }, 30000);
+
+  /* ---- travas: sem senha ninguém mexe ---- */
+  function guard(nome){
+    var orig = window[nome];
+    if(typeof orig !== "function") return;
+    window[nome] = function(){
+      if(isAdmin()) return orig.apply(this, arguments);
+      var args = arguments, self = this;
+      s29AskAdmin(function(){ orig.apply(self, args); });
+    };
+  }
+  ["openMenuModal","saveMenuConfig","handleMenuPhoto","removeMenuPhoto",
+   "openEmployeesModal","openHousesModal","openClearConfirmModal",
+   "confirmClearCurrentMeal","deleteOrder","editOrder",
+   "generateCafeForAllEmployees"].forEach(guard);
+
+  /* pedido duplicado pelo formulário completo também não passa sem admin */
+  var origSubmit = window.handleOrderSubmit;
+  window.handleOrderSubmit = function(event){
+    var editing = document.getElementById("editingOrderId").value;
+    var name = (document.getElementById("employeeNameInput").value || "").trim();
+    if(!isAdmin() && (editing || (name && hasOrdered(name)))){
+      if(event && event.preventDefault) event.preventDefault();
+      showToast((name || "Essa pessoa") + " já pediu nesta refeição. Só o administrador altera.", "⚠️");
+      renderSimple();
+      return;
+    }
+    return origSubmit.apply(this, arguments);
+  };
+  var origSelect = window.selectEmployeeName;
+  window.selectEmployeeName = function(name){
+    if(!isAdmin() && hasOrdered(name)){ showToast(name + " já pediu nesta refeição.", "⚠️"); return; }
+    return origSelect.apply(this, arguments);
+  };
+
+  /* renderAll existente continua mandando; a tela simples acompanha */
+  var origRenderAll = window.renderAll;
+  window.renderAll = function(){
+    var r = origRenderAll.apply(this, arguments);
+    try { renderSimple(); } catch(e){}
+    return r;
+  };
+  window.__s29Test = { availableNames: availableNames, hasOrdered: hasOrdered, isAdmin: isAdmin, renderSimple: renderSimple };
+  if(document.readyState === "loading") document.addEventListener("DOMContentLoaded", function(){ setTimeout(renderSimple, 0); });
+  else setTimeout(renderSimple, 0);
+})();
+</script>
+
 <script>
 /* ==========================================================================
    SINCRONIZACAO v21 — BANCO COMO FONTE DA VERDADE (correcao definitiva)
@@ -5076,7 +5451,7 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
       <div class="max-w-lg mx-auto bg-white rounded-2xl shadow p-5 space-y-4">
         <div class="text-center">
           <div class="text-3xl">🍱</div>
-          <h1 class="text-lg font-extrabold text-slate-800">Faça seu pedido <span title="Versão do sistema" class="align-middle px-2 py-0.5 rounded-full bg-amber-400 text-slate-900 border border-amber-200 text-[11px] font-black">v28</span></h1>
+          <h1 class="text-lg font-extrabold text-slate-800">Faça seu pedido <span title="Versão do sistema" class="align-middle px-2 py-0.5 rounded-full bg-amber-400 text-slate-900 border border-amber-200 text-[11px] font-black">v29</span></h1>
           <p id="orderPageTitle" class="text-sm text-slate-500">Escolha seu nome e o que você quer comer.</p>
         </div>
         <img id="orderMenuPhoto" class="w-full rounded-xl hidden" alt="Cardápio do dia">

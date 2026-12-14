@@ -1,5 +1,5 @@
-/* Controle de Refeições — Service Worker v28 */
-var CACHE = "controle-refeicoes-v28";
+/* Controle de Refeições — Service Worker v29 */
+var CACHE = "controle-refeicoes-v29";
 var FILES = ["./", "index.html", "manifest.json", "icon-192.png", "icon-512.png", "icon-maskable-512.png", "icon-180.png"];
 self.addEventListener("install", function (e) {
   e.waitUntil(
