@@ -127,6 +127,40 @@ body.admin29 #simple29 { border-bottom:4px solid #f59e0b; }
 #simple29 .s29-side{padding:10px 12px;border-radius:9999px;border:2px solid #e2e8f0;background:#fff;font-weight:700;font-size:13px;color:#475569;cursor:pointer}
 #simple29 .s29-side.on{border-color:#059669;background:#ecfdf5;color:#065f46}
 </style>
+<style id="v30-layout-css">
+/* v30: layout bonito e simples no celular. So visual da tela simples;
+   dados, sync e sistema completo intactos. */
+body{background:linear-gradient(180deg,#fff7ed 0,#f8fafc 260px,#f1f5f9 100%) !important}
+header{box-shadow:0 10px 30px rgba(15,23,42,.35) !important}
+#seloVersaoTopo{font-size:13px !important;padding:4px 12px !important;box-shadow:0 4px 14px rgba(245,158,11,.55) !important}
+#simple29{max-width:44rem;padding-left:12px;padding-right:12px;padding-bottom:96px}
+#simple29>div{border-radius:22px !important;box-shadow:0 10px 28px rgba(15,23,42,.10) !important;border:1px solid rgba(226,232,240,.9) !important}
+#simple29 h2{letter-spacing:-.02em}
+#s29Count{background:linear-gradient(90deg,#ffedd5,#fef3c7);border:1px solid #fed7aa}
+#s29MenuBody>div{border-radius:16px !important;padding:13px 14px !important;font-size:15px;background:linear-gradient(90deg,#fff7ed,#fffbeb) !important;border-color:#fed7aa !important}
+#simple29 .s29-name{min-height:54px;border-radius:16px;font-size:15px;box-shadow:0 3px 10px rgba(15,23,42,.06);transition:transform .08s,border-color .15s,background .15s}
+#simple29 .s29-name:active{transform:scale(.98)}
+#simple29 .s29-opt{min-height:54px;border-radius:16px;font-size:15px}
+#simple29 .s29-opt.on{box-shadow:0 6px 18px rgba(234,88,12,.22)}
+#simple29 .s29-side{min-height:44px;font-size:14px}
+#simple29 input[type="text"],#simple29 select{min-height:50px;border-radius:14px !important;font-size:16px}
+#s29Send{min-height:58px;border-radius:16px !important;font-size:17px;background:linear-gradient(90deg,#ea580c,#f59e0b) !important;box-shadow:0 10px 24px rgba(234,88,12,.35) !important}
+.s30-toggle{min-height:52px;border-radius:16px;border:2px solid #e2e8f0;background:#fff;font-weight:900;color:#334155;cursor:pointer;width:100%}
+.s30-toggle.on{border-color:#059669;background:#ecfdf5;color:#065f46;box-shadow:0 6px 16px rgba(5,150,105,.18)}
+.s30-toggle.warn.on{border-color:#d97706;background:#fffbeb;color:#92400e}
+.s30-row{display:flex;gap:10px;align-items:flex-start;padding:11px 12px;border-radius:16px;background:#f8fafc;border:1px solid #e2e8f0}
+.s30-badge{flex:0 0 auto;min-width:30px;height:30px;border-radius:9999px;background:#ffedd5;color:#9a3412;font-weight:900;display:flex;align-items:center;justify-content:center;font-size:13px}
+#s30AdminBall{position:fixed;right:16px;bottom:18px;z-index:55;width:62px;height:62px;border-radius:9999px;border:3px solid #fde68a;background:linear-gradient(145deg,#f59e0b,#ea580c);color:#fff;font-size:26px;box-shadow:0 14px 34px rgba(234,88,12,.45);cursor:pointer}
+#s30AdminBall:active{transform:scale(.96)}
+#tab-cafe,#tab-almoco,#tab-janta{min-height:52px;border-radius:16px !important;font-size:14px}
+#simple29>div:first-child{background:linear-gradient(180deg,#ffffff,#fffbeb);border-top:6px solid #f59e0b !important}
+#s30TodayCard{border-top:6px solid #10b981 !important}
+#s30CafeCard{border-top:6px solid #f59e0b !important;background:linear-gradient(180deg,#ffffff,#fffbeb)}
+#s29OrderBox{border-top:6px solid #ea580c !important}
+#s30CafeQty{font-size:34px !important;font-weight:900;text-align:center;min-height:64px !important}
+.s30-qty-btn{width:58px;height:64px;border-radius:18px;border:2px solid #fed7aa;background:#fff7ed;font-size:28px;font-weight:900;color:#9a3412;cursor:pointer;flex:0 0 auto}
+@media (max-width:420px){#s29Names{grid-template-columns:1fr 1fr !important}#simple29{padding-left:10px;padding-right:10px}}
+</style>
 </head>
 <body class="text-slate-800 antialiased pb-16">
 <!-- TRAVA DE LOGIN — Central de Uso MK (Supabase) -->
@@ -147,7 +181,7 @@ body.admin29 #simple29 { border-bottom:4px solid #f59e0b; }
 @keyframes mkspin{to{transform:rotate(360deg)}}
 </style>
 <div id="mk-gate" role="dialog" aria-label="Acesso restrito">
-  <div title="Versão do sistema" style="position:fixed;top:12px;right:12px;z-index:1;padding:3px 10px;border-radius:9999px;background:#fbbf24;color:#0f172a;border:1px solid #fde68a;font-size:12px;font-weight:900;letter-spacing:.02em">v29</div>
+  <div title="Versão do sistema" style="position:fixed;top:12px;right:12px;z-index:1;padding:3px 10px;border-radius:9999px;background:#fbbf24;color:#0f172a;border:1px solid #fde68a;font-size:12px;font-weight:900;letter-spacing:.02em">v30</div>
   <div class="mk-box" id="mk-gate-check">
     <div class="mk-logo">🔒</div>
     <h1>Verificando acesso...</h1>
@@ -390,7 +424,7 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
                 <div>
                     <h1 class="text-lg sm:text-xl font-extrabold tracking-tight leading-tight flex items-center gap-2">
                         <span>Controle de Refeições</span>
-                        <span id="seloVersaoTopo" title="Versão do sistema" class="shrink-0 px-2 py-0.5 rounded-full bg-amber-400 text-slate-900 border border-amber-200 text-[11px] sm:text-xs font-black tracking-wide shadow-sm">v29</span>
+                        <span id="seloVersaoTopo" title="Versão do sistema" class="shrink-0 px-2 py-0.5 rounded-full bg-amber-400 text-slate-900 border border-amber-200 text-[11px] sm:text-xs font-black tracking-wide shadow-sm">v30</span>
                     </h1>
                     <p class="text-xs text-slate-300">
                         Equipe Operacional • SJC / Caçapava
@@ -455,6 +489,18 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
         <p class="text-[11px] text-slate-500 mt-3">🔒 Cardápio travado — só o administrador muda, com a senha dele.</p>
       </div>
 
+      <div id="s30CafeCard" class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-4 sm:p-5 hidden">
+        <h2 class="text-lg font-extrabold text-slate-800">☕ Café da manhã — só quantidade</h2>
+        <p class="text-xs text-slate-500 mt-1">Sem nomes no café. A quantidade fica gravada e todo mundo vê aqui.</p>
+        <div class="flex items-center gap-2 mt-4">
+          <button type="button" class="s30-qty-btn" onclick="s30CafeStep(-1)" aria-label="Diminuir café">−</button>
+          <input id="s30CafeQty" type="number" min="0" step="1" inputmode="numeric" class="flex-1 min-w-0 px-3 py-2 rounded-xl border border-slate-200 bg-white text-slate-800 outline-none" aria-label="Quantidade do café da manhã">
+          <button type="button" class="s30-qty-btn" onclick="s30CafeStep(1)" aria-label="Aumentar café">+</button>
+        </div>
+        <button type="button" onclick="s30SaveCafeQty()" class="w-full mt-3 py-3.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-900 font-extrabold cursor-pointer">🔐 Salvar quantidade (administrador)</button>
+        <p class="text-[11px] text-slate-500 mt-2 text-center">Só o administrador altera a quantidade e envia no WhatsApp.</p>
+      </div>
+
       <div id="s29OrderBox" class="bg-white rounded-2xl shadow-sm border-2 border-orange-300 p-4 sm:p-5 hidden">
         <div class="flex items-center justify-between gap-2">
           <h2 class="text-lg font-extrabold text-slate-800">Pedido de <span id="s29OrderName" class="text-orange-700"></span></h2>
@@ -472,6 +518,22 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
           <p class="text-xs font-extrabold text-slate-700 mb-2">Acompanhamentos (toque para tirar/pôr)</p>
           <div id="s29Sides" class="flex flex-wrap gap-2"></div>
         </div>
+        <div id="s30ChoiceRows" class="mt-4 space-y-3">
+          <div>
+            <p class="text-xs font-extrabold text-slate-700 mb-2">Complemento</p>
+            <div class="grid grid-cols-2 gap-2">
+              <button type="button" id="s30CompYes" class="s30-toggle" onclick="s30SetComplemento(true)">✅ Com complemento</button>
+              <button type="button" id="s30CompNo" class="s30-toggle warn" onclick="s30SetComplemento(false)">🚫 Sem complemento</button>
+            </div>
+          </div>
+          <div>
+            <p class="text-xs font-extrabold text-slate-700 mb-2">Feijão</p>
+            <div class="grid grid-cols-2 gap-2">
+              <button type="button" id="s30BeansYes" class="s30-toggle" onclick="s30SetFeijao(true)">✅ Com feijão</button>
+              <button type="button" id="s30BeansNo" class="s30-toggle warn" onclick="s30SetFeijao(false)">🚫 Sem feijão</button>
+            </div>
+          </div>
+        </div>
         <label id="s29NoBeansRow" class="hidden items-center gap-2 mt-3 px-3 py-2.5 rounded-xl border border-amber-200 bg-amber-50 cursor-pointer">
           <input type="checkbox" id="s29NoBeans" class="w-4 h-4 accent-amber-600">
           <span class="text-xs font-bold text-amber-800">🚫 Sem feijão</span>
@@ -485,12 +547,21 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
         <p class="text-[11px] text-slate-500 mt-2 text-center">Depois de enviar, o nome some da lista e não dá para pedir de novo nesta refeição.</p>
       </div>
 
-      <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-4 sm:p-5">
+      <div id="s29NamesCard" class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-4 sm:p-5">
         <h2 class="text-lg font-extrabold text-slate-800">👥 Quem ainda não pediu</h2>
-        <p class="text-xs text-slate-500 mt-0.5">Toque no seu nome, escolha a opção e envie. Quem já pediu não aparece aqui.</p>
+        <p class="text-xs text-slate-500 mt-0.5">Toque no seu nome, escolha a opção e envie. Quem já pediu some daqui. Na janta só aparece o pessoal da Casa 100 e da Casa 25.</p>
         <input id="s29Search" type="text" oninput="s29RenderNames()" placeholder="Buscar nome..." class="w-full mt-3 px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm bg-white text-slate-800 outline-none">
         <div id="s29Names" class="grid grid-cols-2 sm:grid-cols-3 gap-2 mt-3"></div>
         <p id="s29AllDone" class="hidden text-center text-sm font-extrabold text-emerald-700 py-4">✅ Todos já pediram nesta refeição. Obrigado!</p>
+      </div>
+
+      <div id="s30TodayCard" class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-4 sm:p-5">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h2 class="text-lg font-extrabold text-slate-800">🧾 Lista de pedidos de hoje</h2>
+          <span class="px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 text-xs font-extrabold">todo mundo vê</span>
+        </div>
+        <p class="text-xs text-slate-500 mt-1">Histórico do dia: café só quantidade; almoço e janta com nome e opção. Enviar no WhatsApp é só o administrador.</p>
+        <div id="s30TodayList" class="mt-3 space-y-4"></div>
       </div>
 
       <div class="bg-slate-900 rounded-2xl shadow-sm p-4 sm:p-5 text-white">
@@ -498,21 +569,24 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
           <h2 class="text-base font-extrabold">🔐 Administrador</h2>
           <span id="s29AdminState" class="text-xs font-bold text-slate-300">Travado</span>
         </div>
-        <p class="text-xs text-slate-300 mt-1">Editar cardápio, ver/apagar pedidos e gerenciar nomes: só com a senha do administrador.</p>
+        <p class="text-xs text-slate-300 mt-1">Cardápio, adicionar/tirar pessoas, WhatsApp, relatório/PDF e apagar pedidos: só com a senha do administrador.</p>
         <div id="s29AdminLocked" class="mt-3">
           <button type="button" onclick="s29AskAdmin()" class="w-full py-3 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-900 font-extrabold cursor-pointer">🔓 Entrar como administrador</button>
         </div>
         <div id="s29AdminOpen" class="hidden mt-3 grid grid-cols-2 gap-2">
           <button type="button" onclick="openMenuModal()" class="py-3 rounded-xl bg-amber-400 text-slate-900 text-sm font-extrabold cursor-pointer">✏️ Editar cardápio</button>
-          <button type="button" onclick="openEmployeesModal()" class="py-3 rounded-xl bg-white text-slate-900 text-sm font-extrabold cursor-pointer">👥 Gerenciar nomes</button>
+          <button type="button" onclick="openEmployeesModal()" class="py-3 rounded-xl bg-white text-slate-900 text-sm font-extrabold cursor-pointer">👥 Adicionar / tirar pessoas</button>
           <button type="button" onclick="s29SeeOrders()" class="py-3 rounded-xl bg-white text-slate-900 text-sm font-extrabold cursor-pointer">🧾 Ver pedidos</button>
+          <button type="button" onclick="sendToWhatsApp()" class="py-3 rounded-xl bg-emerald-500 text-white text-sm font-extrabold cursor-pointer">📲 Enviar no WhatsApp</button>
+          <button type="button" onclick="s30DownloadTotalPdf()" class="py-3 rounded-xl bg-rose-500 text-white text-sm font-extrabold cursor-pointer">📄 Relatório total em PDF</button>
           <button type="button" onclick="openClearConfirmModal()" class="py-3 rounded-xl bg-rose-100 text-rose-700 text-sm font-extrabold cursor-pointer">🗑️ Apagar pedidos</button>
           <button type="button" onclick="s29LockAdmin()" class="col-span-2 py-3 rounded-xl bg-slate-700 text-white text-sm font-extrabold cursor-pointer">🔒 Travar de novo</button>
         </div>
       </div>
     </section>
+    <button type="button" id="s30AdminBall" title="Administrador" aria-label="Administrador" onclick="s30AdminBall()">🔐</button>
 
-    <!-- Senha do administrador (v29) -->
+    <!-- Senha do administrador (v30) -->
     <div id="s29AdminModal" class="fixed inset-0 bg-slate-900/70 z-[60] hidden items-center justify-center p-4">
       <div class="bg-white rounded-2xl shadow-xl max-w-sm w-full p-5 space-y-3">
         <h3 class="text-base font-extrabold text-slate-800">🔐 Senha do administrador</h3>
@@ -941,7 +1015,7 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
     <!-- Sincronização com o banco de dados (Supabase): roda em paralelo
          com o Google Drive, que continua como reserva até testar. -->
     <div id="refSbBar" class="max-w-7xl mx-auto px-4 pb-4 text-center">
-      <span id="refSbStatus" class="text-[11px] text-slate-500"></span> <span class="text-[11px] font-bold text-slate-500">v29</span>
+      <span id="refSbStatus" class="text-[11px] text-slate-500"></span> <span class="text-[11px] font-bold text-slate-500">v30</span>
       <span class="inline-flex gap-3 ml-1">
         <button id="btnRefSbSyncNow" type="button" class="text-[11px] font-bold text-slate-500 hover:text-slate-600 underline cursor-pointer">Sincronizar agora</button>
       </span>
@@ -971,6 +1045,15 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
                         class="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold cursor-pointer">Adicionar</button>
                 </div>
                 <p id="quickAddWarn" class="hidden text-xs font-bold text-amber-800 bg-amber-100 border border-amber-200 rounded-lg px-2.5 py-2"></p>
+            </div>
+
+            <div class="border border-rose-200 bg-rose-50/60 rounded-xl p-3 space-y-2">
+                <p class="text-xs font-extrabold text-slate-700">➖ Tirar pessoa</p>
+                <div class="flex flex-col sm:flex-row gap-2">
+                    <select id="removePersonSelect" class="bg-white text-slate-800 flex-1 p-2.5 rounded-xl border border-slate-300 text-sm font-semibold outline-none"></select>
+                    <button type="button" onclick="s30RemovePerson()" class="px-3 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-extrabold cursor-pointer">Tirar pessoa</button>
+                </div>
+                <p class="text-[11px] text-slate-500">Cadastro único: a pessoa sai de todas as equipes e não volta sozinha. Pedidos já feitos ficam no histórico.</p>
             </div>
 
             <div id="teamsEditor" class="space-y-3 max-h-80 overflow-y-auto pr-1 custom-scrollbar"></div>
@@ -1990,6 +2073,7 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
             const hasOrderFor = (nm) => currentOrders.some(o => samePerson(o.name, nm));
 
             const filtered = allEmployees().filter(name => !isNameDeleted(name)).filter(name => {
+                if(appState.activeMeal === 'janta' && ['casa 100','casa 25'].indexOf(normName(houseOf(canonicalPersonName(name) || name) || '')) === -1) return false;
                 if(selectedTeam !== "Todas"){
                   var tm = appState.teams.find(function(x){ return x.name === selectedTeam; });
                   if(!tm || !(tm.members||[]).some(function(m){ return m.trim().toLowerCase() === name.trim().toLowerCase(); })) return false;
@@ -2552,6 +2636,24 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
                 almoco: '🍱',
                 janta: '🌙'
             };
+
+            // v30: cafe e SO quantidade no WhatsApp, sem nomes.
+            if (meal === 'cafe') {
+                const totalCafe = list.length;
+                const kitDescCafe = appState.menus.cafe.standardDesc || defaultMenus.cafe.standardDesc;
+                previewEl.value = [
+                  `${mealIcons.cafe} *${mealTitles.cafe} - ${dateStr}*`,
+                  `📦 *Quantidade: ${totalCafe} ${totalCafe === 1 ? 'kit café' : 'kits café'}*`,
+                  `------------------------------`,
+                  `• Kit Padrão: ${kitDescCafe}`,
+                  `• *${totalCafe}x* Pão com Manteiga`,
+                  `• *${totalCafe}x* Pão com Frios`,
+                  `• 🥖 *Total de Pães: ${totalCafe * 2} unidades*`,
+                  `• ☕ Café Preto e Leite para ${totalCafe} pessoas`,
+                  ``, `Obrigado! 🙏`
+                ].join('\n');
+                return;
+            }
 
             // Modo 2: Apenas lista nominal separada
             if (appState.reportMode === 'names') {
@@ -3353,7 +3455,7 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
             // janta estava vazia ou igual a ele (ou seja, acompanhando).
             var oldLunchMenu = (meal === 'almoco' && appState.menus.almoco) ? JSON.parse(JSON.stringify(appState.menus.almoco)) : null;
             var jantaWasEmpty = !(appState.menus.janta && (appState.menus.janta.dishes || []).length);
-            var jantaWasSynced = oldLunchMenu ? menusEqual(appState.menus.janta, oldLunchMenu) : false;
+            var jantaWasSynced = oldLunchMenu ? (menusEqual(appState.menus.janta, oldLunchMenu) || !appState.menuDates || appState.menuDates.janta !== todayStr()) : false;
 
             if (meal === 'cafe') {
                 const desc = document.getElementById('editCafeDescInput').value.trim();
@@ -3561,9 +3663,11 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
             var date = o.date || '';
             if(!byDateMap[date]) byDateMap[date] = { date: date, cafe: 0, almoco: 0, janta: 0, total: 0 };
             byDateMap[date][meal]++; byDateMap[date].total++;
-            var name = (o.name || 'Sem nome').trim() || 'Sem nome';
-            if(!byPersonMap[name]) byPersonMap[name] = { name: name, cafe: 0, almoco: 0, janta: 0, total: 0 };
-            byPersonMap[name][meal]++; byPersonMap[name].total++;
+            if(meal !== 'cafe'){ /* v30: cafe e so quantidade, sem pessoa no relatorio */
+              var name = (o.name || 'Sem nome').trim() || 'Sem nome';
+              if(!byPersonMap[name]) byPersonMap[name] = { name: name, cafe: 0, almoco: 0, janta: 0, total: 0 };
+              byPersonMap[name][meal]++; byPersonMap[name].total++;
+            }
           });
           function dateVal(d){ var p = (d || '').split('/'); return p.length === 3 ? (+p[2]) * 10000 + (+p[1]) * 100 + (+p[0]) : 0; }
           var weekDays = ['domingo','segunda','terça','quarta','quinta','sexta','sábado'];
@@ -4042,9 +4146,9 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
         function buildOrderLink(){
           var meal = appState.activeMeal;
           var menu = appState.menus[meal] || { dishes: [], sides: [] };
-          var visibleTeams = (appState.teams || []).map(function(tm){ return { name: tm.name, members: (tm.members || []).filter(function(n){ return !isNameDeleted(n); }) }; });
+          var visibleTeams = (appState.teams || []).map(function(tm){ return { name: tm.name, members: (tm.members || []).filter(function(n){ return !isNameDeleted(n) && (meal !== "janta" || ["casa 100","casa 25"].indexOf(normName(houseOf(canonicalPersonName(n) || n) || "")) !== -1); }) }; });
           var payload = { date: todayStr(), meal: meal, dishes: menu.dishes || [], sides: menu.sides || [],
-            employees: allEmployees().filter(function(n){ return !isNameDeleted(n); }), teams: visibleTeams, photo: (appState.menuPhotos && appState.menuPhotos[meal]) || "", cafeDesc: (menu.cafeDesc || ""),
+            employees: allEmployees().filter(function(n){ return !isNameDeleted(n) && (meal !== "janta" || ["casa 100","casa 25"].indexOf(normName(houseOf(canonicalPersonName(n) || n) || "")) !== -1); }), teams: visibleTeams, cafeQty: meal === "cafe" ? ordersToday("cafe").length : 0, photo: (appState.menuPhotos && appState.menuPhotos[meal]) || "", cafeDesc: (menu.cafeDesc || ""),
             // Quem não quer feijão e a casa de cada um viajam no link, para a
             // página de pedido já marcar "sem feijão" e a casa da pessoa.
             noBeans: allEmployees().filter(function(n){ return noBeansOf(n); }),
@@ -4415,10 +4519,15 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
   function orderedToday(){ try { return ordersToday(appState.activeMeal); } catch(e){ return []; } }
   function hasOrdered(name){ return orderedToday().some(function(o){ return samePerson(o.name, name); }); }
   function availableNames(){
+    if(appState.activeMeal === "cafe") return []; /* v30: cafe e so quantidade */
     var seen = {}, out = [];
     allEmployees().forEach(function(n){
       n = String(n || "").trim();
       if(!n || isNameDeleted(n)) return;
+      if(appState.activeMeal === "janta"){
+        var h30 = normName(houseOf(canonicalPersonName(n) || n) || "");
+        if(h30 !== "casa 100" && h30 !== "casa 25") return; /* v30: janta so Casa 100/25 */
+      }
       var k = normName(n); if(seen[k]) return; seen[k] = true;
       if(hasOrdered(n)) return; /* já pediu: some da lista */
       out.push(n);
@@ -4455,7 +4564,10 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
     }
     $("s29MenuBody").innerHTML = html;
     var falta = availableNames().length, ja = orderedToday().length;
-    $("s29Count").textContent = falta + " faltam • " + ja + " já pediram";
+    $("s29Count").textContent = meal === "cafe" ? ("☕ " + ja + (ja === 1 ? " kit café" : " kits café")) : (falta + " faltam • " + ja + " já pediram");
+    if($("s29NamesCard")) $("s29NamesCard").classList.toggle("hidden", meal === "cafe");
+    if($("s30CafeCard")) $("s30CafeCard").classList.toggle("hidden", meal !== "cafe");
+    if(meal === "cafe" && $("s29OrderBox")) $("s29OrderBox").classList.add("hidden");
     /* nome selecionado que já pediu (outro aparelho) some e fecha o pedido */
     if(selName && hasOrdered(selName)){ selName = ""; $("s29OrderBox").classList.add("hidden"); }
     s29RenderNames();
@@ -4474,6 +4586,11 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
   }
 
   window.s29PickName = function(name){
+    if(appState.activeMeal === "cafe"){ showToast("Café da manhã é só quantidade, sem nome.", "☕"); return; }
+    if(appState.activeMeal === "janta"){
+      var h30p = normName(houseOf(canonicalPersonName(name) || name) || "");
+      if(h30p !== "casa 100" && h30p !== "casa 25"){ showToast("Janta é só para o pessoal da Casa 100 e da Casa 25.", "🏠"); return; }
+    }
     if(hasOrdered(name)){ showToast(name + " já pediu nesta refeição.", "⚠️"); renderSimple(); return; }
     selName = name; selKind = "marmita";
     var meal = appState.activeMeal, menu = appState.menus[meal] || { dishes:[], sides:[] };
@@ -4501,7 +4618,7 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
     var hs = $("s29HouseRow"); hs.classList.toggle("hidden", !isJanta);
     if(isJanta){
       var sel = $("s29House");
-      sel.innerHTML = '<option value="">Sem casa</option>' + (appState.houses || []).map(function(h){ return '<option value="' + escapeHtml(h) + '">' + escapeHtml(h) + '</option>'; }).join("");
+      sel.innerHTML = ["Casa 100","Casa 25"].map(function(h){ return '<option value="' + h + '">' + h + '</option>'; }).join("");
       try { sel.value = houseOf(canonicalPersonName(selName) || selName) || ""; } catch(e){}
     }
     $("s29Dishes").innerHTML = (menu.dishes || []).map(function(d){
@@ -4635,7 +4752,14 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
   ["openMenuModal","saveMenuConfig","handleMenuPhoto","removeMenuPhoto",
    "openEmployeesModal","openHousesModal","openClearConfirmModal",
    "confirmClearCurrentMeal","deleteOrder","editOrder",
-   "generateCafeForAllEmployees"].forEach(guard);
+   "generateCafeForAllEmployees",
+   /* v30: WhatsApp/PDF/pessoas so administrador */
+   "sendToWhatsApp","sendOrderLinkWhatsApp","sendPeriodReportWhatsApp","sendMenuLinkTo",
+   "copyReportToClipboard","copyOrderLink","downloadChefReportPdf","shareChefReport",
+   "copyChefReport","savePeriodReportDrive","savePrevTotals","saveRestaurantPhone",
+   "quickAddPerson","saveEmployeesList","movePersonToTeam","moveSelectedPerson",
+   "addTeam","removeTeam","restoreDefaultEmployees","saveHouses","addHouse","removeHouse",
+   "copyLunchMenuToDinnerManual"].forEach(guard);
 
   /* pedido duplicado pelo formulário completo também não passa sem admin */
   var origSubmit = window.handleOrderSubmit;
@@ -4666,6 +4790,324 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
   window.__s29Test = { availableNames: availableNames, hasOrdered: hasOrdered, isAdmin: isAdmin, renderSimple: renderSimple };
   if(document.readyState === "loading") document.addEventListener("DOMContentLoaded", function(){ setTimeout(renderSimple, 0); });
   else setTimeout(renderSimple, 0);
+})();
+</script>
+
+
+<script>
+/* ======================================================================
+   v30 — simples de verdade:
+   - Cafe da manha SO quantidade (sem nomes), admin altera/envia.
+   - Almoco: nome + complemento sim/nao + feijao sim/nao.
+   - Cardapio do almoco continua na janta (admin altera a janta se
+     precisar); janta tem lanche e SO pessoal Casa 100 / Casa 25.
+   - Mesmo link: pessoa pede e ve a lista/historico de hoje; WhatsApp,
+     PDF, cardapio e adicionar/tirar pessoas so administrador (senha).
+   Reaproveita pedidos/sync existentes: quantidade do cafe = kits de
+   hoje gravados como pedidos cafe (relatorio/PDF continuam somando),
+   sem nome aparecendo na tela simples nem no WhatsApp.
+   ====================================================================== */
+(function(){
+  "use strict";
+  function $(id){ return document.getElementById(id); }
+  function isAdmin30(){ return document.body.classList.contains("admin29"); }
+  function houseKey(name){ try { return normName(houseOf(canonicalPersonName(name) || name) || ""); } catch(e){ return ""; } }
+  function isHousePerson(name){ var h = houseKey(name); return h === "casa 100" || h === "casa 25"; }
+  function askAdmin30(fn){ if(isAdmin30()){ fn(); return; } if(typeof window.s29AskAdmin === "function") window.s29AskAdmin(fn); }
+
+  /* cardapio do almoco continua na janta no mesmo dia */
+  function ensureDinnerMenu(){
+    try {
+      if(!appState.menus || !appState.menus.almoco || !(appState.menus.almoco.dishes || []).length) return false;
+      if(!appState.menuDates || appState.menuDates.almoco !== todayStr()) return false;
+      if(appState.menuDates.janta === todayStr()) return false; /* janta de hoje (igual ou alterada pelo admin) fica */
+      if(typeof copyLunchMenuToDinner !== "function" || !copyLunchMenuToDinner()) return false;
+      appState.menuDates.janta = todayStr();
+      if(!appState.menuUpdatedAt) appState.menuUpdatedAt = {};
+      appState.menuUpdatedAt.janta = appState.menuUpdatedAt.almoco || new Date().toISOString();
+      if(typeof window.__refV21Dirty === "function") window.__refV21Dirty("menu:janta");
+      if(typeof window.__refMenuVaultSave === "function") window.__refMenuVaultSave("janta");
+      saveState();
+      return true;
+    } catch(e){ return false; }
+  }
+
+  /* ---- cafe so quantidade ---- */
+  function cafePeople(){
+    var seen = {}, out = [];
+    allEmployees().forEach(function(n){
+      n = String(n || "").trim();
+      if(!n || isNameDeleted(n) || seen[normName(n)]) return;
+      seen[normName(n)] = true; out.push(n);
+    });
+    return out;
+  }
+  function planCafeQty(currentOrders, people, target){
+    target = Math.max(0, Math.min(people.length, parseInt(target, 10) || 0));
+    var cur = (currentOrders || []).slice();
+    var add = [], remove = [];
+    if(target > cur.length){
+      people.forEach(function(n){
+        if(add.length + cur.length >= target) return;
+        if(!cur.some(function(o){ return samePerson(o.name, n); })) add.push(n);
+      });
+    } else if(target < cur.length){
+      remove = cur.slice(target).map(function(o){ return o.id; });
+    }
+    return { target: target, add: add, remove: remove };
+  }
+  function renderCafeQty(){
+    var input = $("s30CafeQty"); if(!input) return;
+    if(document.activeElement !== input) input.value = ordersToday("cafe").length;
+    input.readOnly = !isAdmin30();
+  }
+  window.s30CafeStep = function(delta){
+    askAdmin30(function(){
+      var input = $("s30CafeQty");
+      var v = (parseInt(input && input.value, 10) || 0) + delta;
+      if(input) input.value = Math.max(0, Math.min(cafePeople().length, v));
+    });
+  };
+  window.s30SaveCafeQty = function(){
+    askAdmin30(function(){
+      var input = $("s30CafeQty");
+      var plan = planCafeQty(ordersToday("cafe"), cafePeople(), input ? input.value : 0);
+      var kit = (appState.menus.cafe && appState.menus.cafe.standardDesc) || "KIT CAFÉ DA MANHÃ PADRÃO";
+      plan.add.forEach(function(name, i){
+        appState.orders.cafe.push({ id: "cafe-qty-" + Date.now() + "-" + i, createdAt: new Date().toISOString(),
+          date: todayStr(), meal: "cafe", name: name, dish: kit, sides: [], size: "Padrão", obs: "", kind: "marmita", noBeans: false });
+      });
+      if(plan.remove.length){
+        var rm = {}; plan.remove.forEach(function(id){ rm[id] = true; });
+        appState.orders.cafe = (appState.orders.cafe || []).filter(function(o){ return !rm[o.id]; });
+        if(typeof window.__refSbRegistrar === "function") plan.remove.forEach(function(id){ try { window.__refSbRegistrar("orders", id); } catch(e){} });
+      }
+      saveState(); renderAll();
+      try { if(typeof window.__refSbCycle === "function") window.__refSbCycle(); } catch(e){}
+      showToast("Café da manhã: " + plan.target + " kits gravados ☕", "☕");
+    });
+  };
+
+  /* ---- complemento / feijao sim-nao (almoco e janta marmita) ---- */
+  function sideChips(){ return Array.prototype.slice.call(document.querySelectorAll("#s29Sides .s29-side")); }
+  function syncChoiceToggles(){
+    var box = $("s30ChoiceRows"); if(!box) return;
+    var meal = appState.activeMeal;
+    var lanche = meal === "janta" && $("s29KindLanche") && $("s29KindLanche").className.indexOf(" on") !== -1;
+    box.classList.toggle("hidden", meal === "cafe" || lanche);
+    var chips = sideChips();
+    var anySide = chips.some(function(c){ return c.className.indexOf(" on") !== -1; });
+    if($("s30CompYes")) $("s30CompYes").classList.toggle("on", anySide);
+    if($("s30CompNo")) $("s30CompNo").classList.toggle("on", !anySide);
+    var semFeijao = !!($("s29NoBeans") && $("s29NoBeans").checked);
+    if($("s30BeansYes")) $("s30BeansYes").classList.toggle("on", !semFeijao);
+    if($("s30BeansNo")) $("s30BeansNo").classList.toggle("on", semFeijao);
+  }
+  window.s30SetComplemento = function(yes){
+    sideChips().forEach(function(c){
+      var on = c.className.indexOf(" on") !== -1;
+      var feijao = isFeijaoSide(c.dataset.v || "");
+      var want = yes ? !(feijao && $("s29NoBeans") && $("s29NoBeans").checked) : false;
+      if(on !== want) c.click();
+    });
+    syncChoiceToggles();
+  };
+  window.s30SetFeijao = function(yes){
+    var nb = $("s29NoBeans"); if(nb) nb.checked = !yes;
+    sideChips().forEach(function(c){
+      if(!isFeijaoSide(c.dataset.v || "")) return;
+      var on = c.className.indexOf(" on") !== -1;
+      if(on !== yes) c.click();
+    });
+    syncChoiceToggles();
+  };
+  ["s29PickName","s29PickDish","s29ToggleSide","s29PickKind"].forEach(function(nome){
+    var orig = window[nome]; if(typeof orig !== "function") return;
+    window[nome] = function(){ var r = orig.apply(this, arguments); syncChoiceToggles(); return r; };
+  });
+  document.addEventListener("change", function(e){ if(e.target && e.target.id === "s29NoBeans") syncChoiceToggles(); });
+
+  /* ---- lista / historico de hoje (todo mundo ve) ---- */
+  function orderLine(o, meal, idx){
+    var parts = [];
+    if(o.kind === "lanche") parts.push("🥪 Lanche");
+    else {
+      parts.push("🍽️ " + escapeHtml(o.dish || "Marmita"));
+      var sides = displaySides(o, meal);
+      parts.push(sides.length ? "✅ Com complemento (" + escapeHtml(sides.join(", ")) + ")" : "🚫 Sem complemento");
+      parts.push(o.noBeans ? "🚫 Sem feijão" : "✅ Com feijão");
+    }
+    if(meal === "janta" && houseOfOrder(o)) parts.push("🏠 " + escapeHtml(houseOfOrder(o)));
+    if(o.obs) parts.push("⚠️ " + escapeHtml(o.obs));
+    return '<div class="s30-row"><span class="s30-badge">' + (idx + 1) + '</span><div class="min-w-0"><p class="font-extrabold text-slate-800">' +
+      escapeHtml(o.name || "") + '</p><p class="text-xs text-slate-600 mt-0.5">' + parts.join(" • ") + '</p></div></div>';
+  }
+  function renderTodayList(){
+    var box = $("s30TodayList"); if(!box) return;
+    var cafe = ordersToday("cafe"), almoco = ordersToday("almoco"), janta = ordersToday("janta");
+    function sec(title, inner){
+      return '<div><h3 class="text-sm font-extrabold text-slate-800 mb-2">' + title + '</h3><div class="space-y-2">' + inner + '</div></div>';
+    }
+    box.innerHTML =
+      sec("☕ Café da manhã — só quantidade",
+        '<div class="s30-row"><span class="s30-badge">☕</span><p class="font-extrabold text-slate-800">' + cafe.length + (cafe.length === 1 ? " kit café" : " kits café") + '</p></div>') +
+      sec("🍱 Almoço (" + almoco.length + ")",
+        almoco.length ? almoco.map(function(o,i){ return orderLine(o, "almoco", i); }).join("") : '<p class="text-xs text-slate-500">Nenhum pedido ainda.</p>') +
+      sec("🌙 Janta — Casa 100 e Casa 25 (" + janta.length + ")",
+        janta.length ? janta.map(function(o,i){ return orderLine(o, "janta", i); }).join("") : '<p class="text-xs text-slate-500">Nenhum pedido ainda.</p>');
+  }
+
+  /* ---- admin: bolinha, PDF total, tirar pessoa ---- */
+  window.s30AdminBall = function(){
+    if(isAdmin30()){
+      var el = $("s29AdminState");
+      if(el) el.scrollIntoView({ behavior:"smooth", block:"center" });
+    } else if(typeof window.s29AskAdmin === "function") window.s29AskAdmin();
+  };
+  window.s30DownloadTotalPdf = function(){
+    askAdmin30(function(){
+      if(typeof setReportPeriod === "function") setReportPeriod("mes");
+      if(typeof renderPeriodReport === "function") renderPeriodReport();
+      if(typeof downloadChefReportPdf === "function") downloadChefReportPdf();
+    });
+  };
+  function populateRemovePerson(){
+    var sel = $("removePersonSelect"); if(!sel) return;
+    var cur = sel.value;
+    var names = cafePeople().sort(function(a,b){ return a.localeCompare(b, "pt-BR"); });
+    sel.innerHTML = names.length
+      ? names.map(function(n){ return '<option value="' + escapeHtml(n) + '">' + escapeHtml(n) + '</option>'; }).join("")
+      : '<option value="">Nenhuma pessoa cadastrada</option>';
+    if(names.indexOf(cur) !== -1) sel.value = cur;
+  }
+  window.s30RemovePerson = function(){
+    askAdmin30(function(){
+      var sel = $("removePersonSelect");
+      var name = sel ? sel.value : "";
+      if(!name){ alert("Escolha a pessoa para tirar."); return; }
+      if(!confirm("Tirar " + name + " do cadastro? Ela sai de todas as equipes e não volta sozinha. Pedidos já feitos ficam no histórico.")) return;
+      if(typeof collectTeamsFromEditor === "function") collectTeamsFromEditor();
+      (appState.teams || []).forEach(function(tm){
+        tm.members = (tm.members || []).filter(function(n){ return normName(n) !== normName(name); });
+      });
+      if(appState.peopleMeta) delete appState.peopleMeta[normName(name)];
+      if(!appState.sbDeleted || typeof appState.sbDeleted !== "object") appState.sbDeleted = {};
+      if(!Array.isArray(appState.sbDeleted.names)) appState.sbDeleted.names = [];
+      if(appState.sbDeleted.names.indexOf(normName(name)) === -1) appState.sbDeleted.names.push(normName(name));
+      if(typeof window.__refSbRegistrar === "function"){ try { window.__refSbRegistrar("names", normName(name)); } catch(e){} }
+      if(typeof syncEmployeesFromTeams === "function") syncEmployeesFromTeams();
+      if(typeof renderTeamsEditor === "function") renderTeamsEditor();
+      if(typeof saveEmployeesList === "function") saveEmployeesList(true);
+      populateRemovePerson(); renderAll();
+      showToast(name + " tirado(a) do cadastro.", "👥");
+    });
+  };
+
+  /* ---- travas de regra no lancamento ---- */
+  var origSubmit30 = window.handleOrderSubmit;
+  if(typeof origSubmit30 === "function"){
+    window.handleOrderSubmit = function(event){
+      var meal = appState.activeMeal;
+      var name = ((document.getElementById("employeeNameInput") || {}).value || "").trim();
+      var editing = (document.getElementById("editingOrderId") || {}).value;
+      if(meal === "cafe"){
+        if(event && event.preventDefault) event.preventDefault();
+        showToast("Café da manhã é só quantidade — ajuste na quantidade do café.", "☕");
+        return;
+      }
+      if(meal === "janta" && !editing && name && !isHousePerson(name)){
+        if(event && event.preventDefault) event.preventDefault();
+        showToast("Janta é só para o pessoal da Casa 100 e da Casa 25.", "🏠");
+        return;
+      }
+      return origSubmit30.apply(this, arguments);
+    };
+  }
+  var origSelect30 = window.selectEmployeeName;
+  if(typeof origSelect30 === "function"){
+    window.selectEmployeeName = function(name){
+      if(appState.activeMeal === "cafe"){ showToast("Café da manhã é só quantidade, sem nome.", "☕"); return; }
+      if(appState.activeMeal === "janta" && !isHousePerson(name)){ showToast("Janta é só para o pessoal da Casa 100 e da Casa 25.", "🏠"); return; }
+      return origSelect30.apply(this, arguments);
+    };
+  }
+  var origBuildLink30 = window.buildOrderLink;
+  if(typeof origBuildLink30 === "function"){
+    window.buildOrderLink = function(){ ensureDinnerMenu(); return origBuildLink30.apply(this, arguments); };
+  }
+
+  /* ---- pagina do link: cafe quantidade, janta so casas ---- */
+  function filterPublicPayload(){
+    try {
+      if(typeof orderPayload === "undefined" || !orderPayload) return;
+      if(orderPayload.meal === "janta" && orderPayload.houses){
+        var ok = function(n){ var h = normName(orderPayload.houses[n] || ""); return h === "casa 100" || h === "casa 25"; };
+        orderPayload.employees = (orderPayload.employees || []).filter(ok);
+        orderPayload.teams = (orderPayload.teams || []).map(function(tm){
+          return { name: tm.name, members: (tm.members || []).filter(ok) };
+        });
+      }
+    } catch(e){}
+  }
+  var origRenderOrderNames30 = window.renderOrderNames;
+  if(typeof origRenderOrderNames30 === "function"){
+    window.renderOrderNames = function(){ filterPublicPayload(); return origRenderOrderNames30.apply(this, arguments); };
+  }
+  var origOpenOrderPage30 = window.openOrderPage;
+  if(typeof origOpenOrderPage30 === "function"){
+    window.openOrderPage = function(){
+      var r = origOpenOrderPage30.apply(this, arguments);
+      try {
+        if(r && typeof orderPayload !== "undefined" && orderPayload){
+          filterPublicPayload();
+          if(typeof renderOrderNames === "function") renderOrderNames();
+          if(orderPayload.meal === "cafe"){
+            ["orderTeamSelect","orderNameSelect","orderDishesRow","orderSidesRow","orderSizeSelect","publicOrderObsInput","orderSubmitBtn"].forEach(function(id){
+              var el = $(id); if(!el) return;
+              var wrap = (id === "orderTeamSelect" || id === "orderNameSelect" || id === "orderSizeSelect" || id === "publicOrderObsInput") ? el.parentElement : el;
+              if(wrap) wrap.classList.add("hidden");
+            });
+            var done = $("orderDoneMsg");
+            if(done){
+              done.textContent = "☕ Café da manhã é só quantidade: " + (orderPayload.cafeQty || 0) + " kits. Sem nome aqui.";
+              done.classList.remove("hidden");
+            }
+          }
+        }
+      } catch(e){}
+      return r;
+    };
+  }
+  var origSubmitPublic30 = window.submitPublicOrder;
+  if(typeof origSubmitPublic30 === "function"){
+    window.submitPublicOrder = function(){
+      try {
+        if(typeof orderPayload !== "undefined" && orderPayload){
+          if(orderPayload.meal === "cafe"){ alert("Café da manhã é só quantidade, sem nome."); return; }
+          if(orderPayload.meal === "janta"){
+            var name = ($("orderNameSelect") || {}).value || "";
+            var h = normName((orderPayload.houses && orderPayload.houses[name]) || "");
+            if(h !== "casa 100" && h !== "casa 25"){ alert("Janta é só para o pessoal da Casa 100 e da Casa 25."); return; }
+          }
+        }
+      } catch(e){}
+      return origSubmitPublic30.apply(this, arguments);
+    };
+  }
+
+  /* ---- render acompanha ---- */
+  var origRenderAll30 = window.renderAll;
+  if(typeof origRenderAll30 === "function"){
+    window.renderAll = function(){
+      ensureDinnerMenu();
+      var r = origRenderAll30.apply(this, arguments);
+      try { renderCafeQty(); renderTodayList(); syncChoiceToggles(); populateRemovePerson(); } catch(e){}
+      return r;
+    };
+  }
+  window.__s30Test = { isHousePerson: isHousePerson, planCafeQty: planCafeQty, ensureDinnerMenu: ensureDinnerMenu, renderTodayList: renderTodayList };
+  if(document.readyState === "loading") document.addEventListener("DOMContentLoaded", function(){ setTimeout(function(){ try { renderCafeQty(); renderTodayList(); } catch(e){} }, 0); });
+  else setTimeout(function(){ try { renderCafeQty(); renderTodayList(); } catch(e){} }, 0);
 })();
 </script>
 
@@ -5451,7 +5893,7 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
       <div class="max-w-lg mx-auto bg-white rounded-2xl shadow p-5 space-y-4">
         <div class="text-center">
           <div class="text-3xl">🍱</div>
-          <h1 class="text-lg font-extrabold text-slate-800">Faça seu pedido <span title="Versão do sistema" class="align-middle px-2 py-0.5 rounded-full bg-amber-400 text-slate-900 border border-amber-200 text-[11px] font-black">v29</span></h1>
+          <h1 class="text-lg font-extrabold text-slate-800">Faça seu pedido <span title="Versão do sistema" class="align-middle px-2 py-0.5 rounded-full bg-amber-400 text-slate-900 border border-amber-200 text-[11px] font-black">v30</span></h1>
           <p id="orderPageTitle" class="text-sm text-slate-500">Escolha seu nome e o que você quer comer.</p>
         </div>
         <img id="orderMenuPhoto" class="w-full rounded-xl hidden" alt="Cardápio do dia">
