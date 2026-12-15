@@ -116,7 +116,11 @@
 * { box-sizing: border-box; margin: 0; padding: 0; }
 body { font-family: Arial, Helvetica, sans-serif; background: var(--bg); color: var(--text); }
 header { background: #0d8282; color: #fff; padding: 14px 16px; }
-header h1 { font-size: 20px; }
+header h1 { font-size: 20px; display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+.version-badge { display:inline-block; background:#f59e0b; color:#111827; font-size:15px; font-weight:900; padding:3px 12px; border-radius:999px; letter-spacing:.5px; box-shadow:0 1px 4px rgba(0,0,0,.35); }
+.nota-box { border:2px dashed var(--teal); border-radius:12px; padding:12px; margin-top:14px; background:var(--step-bg); }
+.nota-box img { max-width:100%; border-radius:8px; margin-top:8px; }
+.edit-banner { background:var(--alert-hoje-bg); border:1px solid var(--alert-hoje-border); border-radius:10px; padding:12px; margin-bottom:12px; font-size:14px; line-height:1.5; }
 header p { font-size: 12px; }
 .tabs { display: flex; gap: 6px; padding: 12px 12px 0; flex-wrap: wrap; }
 .tabs button { flex: 1; min-width: 90px; padding: 10px 6px; border: none; border-radius: 10px 10px 0 0; background: var(--tab-inactive); color: var(--text); font-weight: bold; font-size: 13px; cursor: pointer; }
@@ -461,7 +465,7 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
 </script>
 
 <header>
-  <h1>Abastecimento — REP <span style="font-size:12px;opacity:.75">v12</span></h1>
+  <h1>Abastecimento — REP <span class="version-badge" title="Versão do sistema">v13</span></h1>
   <p>Foto do marcador, cálculo por máquina, relatório e pedido de diesel</p>
 </header>
 <div class="tabs">
@@ -472,6 +476,7 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
 </div>
 <main>
   <div id="viewAbast" class="card">
+    <div id="editBanner" class="edit-banner hidden"><b>✏️ Editando abastecimento salvo</b> <span id="editBannerInfo"></span><br>Corrija o que precisar e toque em <b>Salvar alterações</b>. <button class="btn btn-ghost" style="margin:6px 0 0;padding:6px 12px;font-size:13px" onclick="cancelEdit()">Cancelar edição</button></div>
     <div class="grid2">
       <div><label>Data do abastecimento</label><input id="aData" type="date"></div>
       <div><label>Combustível</label><input id="aComb" value="Óleo Diesel B S10"></div>
@@ -486,16 +491,25 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
       <button class="btn btn-primary" onclick="addStep()">+ Adicionar máquina</button>
     </div>
     <div class="total" id="totalDia">Total do dia: 0,0 L</div>
-    <div class="row">
-      <button class="btn btn-dark" onclick="saveDay()">Salvar abastecimento</button>
-      <button class="btn btn-green" onclick="shareReport()">Enviar relatório no WhatsApp</button>
-      <button class="btn btn-ghost" onclick="printReport()">Baixar / imprimir PDF</button>
+    <div class="nota-box">
+      <label style="margin-top:0">🧾 Foto da nota (vai no final do relatório e do PDF)</label>
+      <input type="file" accept="image/*" onchange="notaPhotoStep(event)">
+      <div id="notaPreview"></div>
     </div>
+    <div class="row">
+      <button class="btn btn-dark" id="btnSaveDay" onclick="saveDay()">Salvar abastecimento</button>
+      <button class="btn btn-green" onclick="shareReport()">Enviar relatório no WhatsApp</button>
+      <button class="btn btn-primary" onclick="downloadPdf()">📄 Gerar PDF</button>
+      <button class="btn btn-green" onclick="sharePdf()">📤 Enviar PDF</button>
+      <button class="btn btn-ghost" onclick="newDay()">Novo abastecimento</button>
+    </div>
+    <p style="font-size:12px;color:var(--muted-2);margin-top:8px">O PDF é gerado de verdade no aparelho, com a foto da nota no final. Em <b>Enviar PDF</b>, escolha o WhatsApp na tela de compartilhamento.</p>
     <div id="printArea" class="hidden">
       <h2 style="color:var(--teal-text)">Relatório de Abastecimento</h2>
       <p id="printMeta" style="font-size:13px;margin:6px 0"></p>
       <div id="printTable"></div>
       <div id="printPhotos"></div>
+      <div id="printNota"></div>
     </div>
   </div>
 
@@ -554,6 +568,8 @@ try { hist = JSON.parse(localStorage.getItem(KEY) || "[]"); } catch(e) { hist = 
 var cfg = { grupo: "", maquinas: ["Retroescavadeira 1","Retroescavadeira 2","Retroescavadeira 3","HR","Mini escavadeira"], intervalo: 2, ultimoPedido: "" };
 try { var c0 = JSON.parse(localStorage.getItem(CFGKEY) || "null"); if(c0) cfg = Object.assign(cfg, c0); } catch(e) {}
 var steps = [];
+var notaPhoto = "";
+var editingId = null;
 function todayISO(){ var d = new Date(); return d.getFullYear() + "-" + String(d.getMonth()+1).padStart(2,"0") + "-" + String(d.getDate()).padStart(2,"0"); }
 function tomorrowISO(){ var d = new Date(); d.setDate(d.getDate()+1); return d.getFullYear() + "-" + String(d.getMonth()+1).padStart(2,"0") + "-" + String(d.getDate()).padStart(2,"0"); }
 function fmtDate(iso){ if(!iso) return ""; var p = iso.split("-"); return p.length === 3 ? p[2] + "/" + p[1] + "/" + p[0] : iso; }
@@ -619,6 +635,28 @@ function photoStep(ev, i){
   };
   r.readAsDataURL(f);
 }
+function notaPhotoStep(ev){
+  var f = ev.target.files[0]; if(!f) return;
+  var r = new FileReader();
+  r.onload = function(){
+    var img = new Image();
+    img.onload = function(){
+      var max = 1400, w = img.width, h = img.height;
+      if(w > max){ h = Math.round(h * max / w); w = max; }
+      var cv = document.createElement("canvas"); cv.width = w; cv.height = h;
+      cv.getContext("2d").drawImage(img, 0, 0, w, h);
+      notaPhoto = cv.toDataURL("image/jpeg", 0.85);
+      renderNota();
+    };
+    img.src = r.result;
+  };
+  r.readAsDataURL(f);
+}
+function renderNota(){
+  var box = document.getElementById("notaPreview");
+  if(!box) return;
+  box.innerHTML = notaPhoto ? '<img src="' + notaPhoto + '"><div><button class="btn btn-ghost" style="padding:6px 12px;font-size:13px" onclick="notaPhoto=\'\';renderNota()">Remover foto da nota</button></div>' : '<p style="font-size:12px;color:var(--muted-2);margin-top:6px">Nenhuma foto da nota ainda.</p>';
+}
 /* v12: o marcador pode mostrar número inteiro (ex.: 120, sem decimal).
    Antes a leitura da foto só aceitava número com decimal, então o 120 era
    ignorado e outro número da foto (ex.: 100,0) entrava no lugar — a máquina
@@ -656,7 +694,7 @@ function ocrReading(canvas, i){
   });
 }
 function calcSteps(){
-  var prev = parseFloat(document.getElementById("aInicial").value.replace(",", ".")) || 0;
+  var prev = parseFloat(String(document.getElementById("aInicial").value).replace(",", ".")) || 0;
   var total = 0;
   steps.forEach(function(s, i){
     var r = parseFloat(String(s.reading).replace(",", ".")) || 0;
@@ -679,28 +717,74 @@ function calcSteps(){
 function readDay(){
   calcSteps();
   return {
-    id: Date.now(),
+    id: editingId !== null ? editingId : Date.now(),
     data: document.getElementById("aData").value || todayISO(),
     combustivel: document.getElementById("aComb").value,
     local: document.getElementById("aLocal").value,
-    inicial: parseFloat(document.getElementById("aInicial").value.replace(",", ".")) || 0,
+    inicial: parseFloat(String(document.getElementById("aInicial").value).replace(",", ".")) || 0,
     items: steps.filter(function(s){ return String(s.reading) !== ""; }).map(function(s){ return { machine: s.machine, leitura: parseFloat(String(s.reading).replace(",", ".")) || 0, litros: s.litros || 0, photo: s.photo || "" }; }),
-    total: calcSteps()
+    total: calcSteps(),
+    notaPhoto: notaPhoto || ""
   };
 }
 function persist(){ localStorage.setItem(KEY, JSON.stringify(hist)); document.getElementById("countHist").textContent = hist.length; }
 function saveDay(){
   var d = readDay();
   if(!d.items.length){ alert("Coloque ao menos uma leitura da bomba."); return; }
+  if(editingId !== null){
+    var idx = -1;
+    for(var i = 0; i < hist.length; i++){ if(String(hist[i].id) === String(editingId)){ idx = i; break; } }
+    if(idx >= 0) hist[idx] = d; else hist.unshift(d);
+    persist();
+    alert("Alterações salvas: " + fmtDate(d.data) + " — " + fmtL(d.total) + " litros.");
+    cancelEdit(true);
+    showTab("hist");
+    return;
+  }
   hist.unshift(d);
   persist();
   alert("Abastecimento de " + fmtDate(d.data) + " salvo: " + fmtL(d.total) + " litros.");
   showTab("hist");
 }
+function editHist(id){
+  var d = hist.find(function(x){ return String(x.id) === String(id); });
+  if(!d) return;
+  editingId = d.id;
+  document.getElementById("aData").value = d.data || todayISO();
+  document.getElementById("aComb").value = d.combustivel || "Óleo Diesel B S10";
+  document.getElementById("aLocal").value = d.local || "";
+  document.getElementById("aInicial").value = (d.inicial == null ? 0 : d.inicial);
+  steps = (d.items || []).map(function(it){ return { machine: it.machine || "Máquina", reading: String(it.leitura == null ? "" : it.leitura).replace(".", ","), photo: it.photo || "" }; });
+  if(!steps.length) steps = [{ machine: cfg.maquinas[0] || "Máquina", reading: "", photo: "" }];
+  notaPhoto = d.notaPhoto || "";
+  document.getElementById("editBannerInfo").textContent = "— " + fmtDate(d.data) + ", " + fmtL(d.total) + " litros.";
+  document.getElementById("editBanner").classList.remove("hidden");
+  document.getElementById("btnSaveDay").textContent = "Salvar alterações";
+  renderSteps(); renderNota();
+  showTab("abast");
+  window.scrollTo(0, 0);
+}
+function cancelEdit(keepForm){
+  editingId = null;
+  document.getElementById("editBanner").classList.add("hidden");
+  document.getElementById("btnSaveDay").textContent = "Salvar abastecimento";
+  if(!keepForm) newDay(true);
+}
+function newDay(fromCancel){
+  editingId = null;
+  document.getElementById("editBanner").classList.add("hidden");
+  document.getElementById("btnSaveDay").textContent = "Salvar abastecimento";
+  document.getElementById("aData").value = todayISO();
+  document.getElementById("aInicial").value = 0;
+  steps = []; notaPhoto = "";
+  addStep(); renderNota();
+  if(!fromCancel) showTab("abast");
+}
 function reportText(d){
   var lines = ["⛽ RELATÓRIO DE ABASTECIMENTO", "Data: " + fmtDate(d.data), "Local: " + d.local, "Combustível: " + d.combustivel, ""];
   d.items.forEach(function(it){ lines.push("• " + it.machine + ": " + fmtL(it.litros) + " litros"); });
   lines.push("", "TOTAL: " + fmtL(d.total) + " litros");
+  if(d.notaPhoto) lines.push("", "🧾 Foto da nota: anexada no final do PDF.");
   return lines.join("\n");
 }
 function shareReport(){
@@ -717,10 +801,186 @@ function printReport(){
     "</table><div class='rep-total'>TOTAL: " + fmtL(d.total) + " litros</div>";
   var photos = d.items.filter(function(it){ return it.photo; });
   document.getElementById("printPhotos").innerHTML = photos.length ? "<div class='print-photos'>" + photos.map(function(it){ return "<figure><img src='" + it.photo + "'><figcaption>" + esc(it.machine) + " — " + fmtL(it.litros) + " litros</figcaption></figure>"; }).join("") + "</div>" : "";
+  document.getElementById("printNota").innerHTML = d.notaPhoto ? "<h3 style='margin-top:16px;color:#0d8282'>Foto da nota</h3><img src='" + d.notaPhoto + "' style='width:100%;border-radius:8px'>" : "";
   document.getElementById("printArea").classList.remove("hidden");
-  window.print();
-  document.getElementById("printArea").classList.add("hidden");
+  setTimeout(function(){ window.print(); setTimeout(function(){ document.getElementById("printArea").classList.add("hidden"); }, 1500); }, 350);
 }
+/* ================= PDF DE VERDADE (v13) =================
+   Antes o "PDF" era só window.print(): no celular a área de impressão
+   era escondida de novo na mesma hora e muitas vezes não gerava nada
+   para enviar. Agora o aplicativo monta o arquivo PDF no próprio
+   aparelho (texto + fotos JPEG embutidas, foto da nota na última
+   página), sem biblioteca externa e sem internet: dá para baixar e
+   para enviar pelo compartilhamento do celular (WhatsApp). */
+function pdfLatin1(str){
+  /* Helvetica/WinAnsi: troca o que não existe na fonte por equivalente. */
+  return String(str == null ? "" : str)
+    .replace(/—|–/g, "-").replace(/⛽|🧾|📄|📤|✏️|•/g, function(c){ return c === "•" ? "-" : ""; })
+    .replace(/[^\x00-\xFF]/g, "?");
+}
+function pdfEsc(str){ return pdfLatin1(str).replace(/\\/g, "\\\\").replace(/\(/g, "\\(").replace(/\)/g, "\\)"); }
+function pdfWrap(text, maxChars){
+  var words = pdfLatin1(text).split(/\s+/), lines = [], cur = "";
+  words.forEach(function(w){
+    if(cur && (cur + " " + w).length > maxChars){ lines.push(cur); cur = w; }
+    else cur = cur ? cur + " " + w : w;
+  });
+  if(cur) lines.push(cur);
+  return lines.length ? lines : [""];
+}
+function jpegBytes(dataUrl){
+  var b64 = String(dataUrl || "").split(",")[1] || "";
+  var bin;
+  if(typeof atob === "function") bin = atob(b64);
+  else bin = Buffer.from(b64, "base64").toString("binary");
+  var bytes = new Uint8Array(bin.length);
+  for(var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i) & 255;
+  return bytes;
+}
+/* images: [{caption, dataUrl(jpeg), width, height}] — a foto da nota
+   entra por último em images, então sai na última página. */
+function buildPdfBytes(d, images){
+  images = images || [];
+  var W = 595, H = 842, M = 42;
+  var pages = []; /* cada página: {content:[linhas], imgs:[índices]} */
+  var page = { content: [], imgs: [] };
+  pages.push(page);
+  var y = H - 56;
+  function text(x, yy, size, bold, str, color){
+    page.content.push((color || "0 0 0") + " rg BT /" + (bold ? "F2" : "F1") + " " + size + " Tf " + x + " " + Math.round(yy) + " Td (" + pdfEsc(str) + ") Tj ET");
+  }
+  function line(yy){ page.content.push("0.05 0.51 0.51 RG 1.5 w " + M + " " + Math.round(yy) + " m " + (W - M) + " " + Math.round(yy) + " l S"); }
+  function need(h){ if(y - h < 56){ page = { content: [], imgs: [] }; pages.push(page); y = H - 56; } }
+  text(M, y, 19, true, "RELATÓRIO DE ABASTECIMENTO", "0.05 0.51 0.51"); y -= 26;
+  text(M, y, 12, true, "REP Engenharia e Serviços Ltda"); y -= 20;
+  pdfWrap("Data: " + fmtDate(d.data) + "   •   Combustível: " + (d.combustivel || ""), 78).forEach(function(l){ text(M, y, 12, false, l); y -= 17; });
+  pdfWrap("Local: " + (d.local || ""), 78).forEach(function(l){ text(M, y, 12, false, l); y -= 17; });
+  y -= 4; line(y); y -= 24;
+  text(M, y, 12, true, "Máquina"); text(W - M - 150, y, 12, true, "Leitura"); text(W - M - 70, y, 12, true, "Litros"); y -= 8; line(y); y -= 20;
+  (d.items || []).forEach(function(it){
+    need(20);
+    pdfWrap(it.machine, 42).forEach(function(l, idx){
+      text(M, y, 12, false, l);
+      if(idx === 0){ text(W - M - 150, y, 12, false, fmtL(it.leitura) + " L"); text(W - M - 70, y, 12, false, fmtL(it.litros) + " L"); }
+      y -= 18;
+    });
+  });
+  need(34); y -= 6; line(y); y -= 26;
+  text(M, y, 16, true, "TOTAL: " + fmtL(d.total) + " litros", "0.05 0.51 0.51"); y -= 22;
+  if(d.notaPhoto){ need(20); text(M, y, 11, false, "Foto da nota na última página."); y -= 18; }
+  text(M, 36, 9, false, "Abastecimento — REP v13 • Desenvolvido por Claudinho Maceió", "0.4 0.4 0.4");
+  /* páginas de fotos: marcador(es) e, por último, a nota */
+  images.forEach(function(im, idx){
+    page = { content: [], imgs: [idx] }; pages.push(page);
+    text(M, H - 56, 15, true, im.caption, "0.05 0.51 0.51");
+    var maxW = W - 2 * M, maxH = H - 170;
+    var scale = Math.min(maxW / im.width, maxH / im.height);
+    var w = Math.round(im.width * scale), h = Math.round(im.height * scale);
+    var x = Math.round((W - w) / 2), yy = H - 84 - h;
+    page.content.push("q " + w + " 0 0 " + h + " " + x + " " + yy + " cm /Im" + idx + " Do Q");
+    text(M, 36, 9, false, "Abastecimento — REP v13 • Desenvolvido por Claudinho Maceió", "0.4 0.4 0.4");
+  });
+  /* montar objetos */
+  var objects = []; /* {dict, stream(Uint8Array|null)} índice+1 = número */
+  function addObj(dict, stream){ objects.push({ dict: dict, stream: stream || null }); return objects.length; }
+  var font1 = addObj("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>");
+  var font2 = addObj("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>");
+  var imgObjs = images.map(function(im){
+    var bytes = jpegBytes(im.dataUrl);
+    return addObj("<< /Type /XObject /Subtype /Image /Width " + im.width + " /Height " + im.height + " /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length " + bytes.length + " >>", bytes);
+  });
+  var pageObjs = [];
+  var pagesObjPlaceholder = null;
+  pages.forEach(function(pg){
+    var contentStr = pg.content.join("\n");
+    var contentBytes = new Uint8Array(contentStr.length);
+    for(var i = 0; i < contentStr.length; i++) contentBytes[i] = contentStr.charCodeAt(i) & 255;
+    var contentObj = addObj("<< /Length " + contentBytes.length + " >>", contentBytes);
+    var xobj = pg.imgs.length ? " /XObject << " + pg.imgs.map(function(idx){ return "/Im" + idx + " " + imgObjs[idx] + " 0 R"; }).join(" ") + " >>" : "";
+    pageObjs.push(addObj("<< /Type /Page /Parent PAGESREF /MediaBox [0 0 " + W + " " + H + "] /Resources << /Font << /F1 " + font1 + " 0 R /F2 " + font2 + " 0 R >>" + xobj + " >> /Contents " + contentObj + " 0 R >>"));
+  });
+  var pagesObj = addObj("<< /Type /Pages /Kids [" + pageObjs.map(function(n){ return n + " 0 R"; }).join(" ") + "] /Count " + pageObjs.length + " >>");
+  var catalogObj = addObj("<< /Type /Catalog /Pages " + pagesObj + " 0 R >>");
+  /* serializar com xref */
+  var chunks = [], offsets = [0], pos = 0;
+  function pushBytes(b){ chunks.push(b); pos += b.length; }
+  function pushStr(str){ var b = new Uint8Array(str.length); for(var i = 0; i < str.length; i++) b[i] = str.charCodeAt(i) & 255; pushBytes(b); }
+  pushStr("%PDF-1.4\n");
+  objects.forEach(function(obj, idx){
+    offsets.push(pos);
+    pushStr((idx + 1) + " 0 obj\n" + obj.dict.replace("PAGESREF", pagesObj + " 0 R") + "\n");
+    if(obj.stream){ pushStr("stream\n"); pushBytes(obj.stream); pushStr("\nendstream\n"); }
+    pushStr("endobj\n");
+  });
+  var xrefPos = pos;
+  pushStr("xref\n0 " + (objects.length + 1) + "\n0000000000 65535 f \n");
+  for(var n = 1; n <= objects.length; n++) pushStr(String(offsets[n]).padStart(10, "0") + " 00000 n \n");
+  pushStr("trailer\n<< /Size " + (objects.length + 1) + " /Root " + catalogObj + " 0 R >>\nstartxref\n" + xrefPos + "\n%%EOF");
+  var out = new Uint8Array(pos), off = 0;
+  chunks.forEach(function(c){ out.set(c, off); off += c.length; });
+  return out;
+}
+function loadPdfImage(dataUrl, caption){
+  return new Promise(function(resolve){
+    if(!dataUrl){ resolve(null); return; }
+    var img = new Image();
+    img.onload = function(){
+      try {
+        var max = 1400, w = img.width, h = img.height;
+        if(w > max){ h = Math.round(h * max / w); w = max; }
+        var cv = document.createElement("canvas"); cv.width = w; cv.height = h;
+        var ctx = cv.getContext("2d"); ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, w, h); ctx.drawImage(img, 0, 0, w, h);
+        resolve({ caption: caption, dataUrl: cv.toDataURL("image/jpeg", 0.85), width: w, height: h });
+      } catch(e){ resolve(null); }
+    };
+    img.onerror = function(){ resolve(null); };
+    img.src = dataUrl;
+  });
+}
+function makePdfFile(d){
+  var jobs = (d.items || []).filter(function(it){ return it.photo; }).map(function(it){
+    return loadPdfImage(it.photo, "Foto do marcador — " + it.machine + " (" + fmtL(it.litros) + " litros)");
+  });
+  if(d.notaPhoto) jobs.push(loadPdfImage(d.notaPhoto, "Foto da nota"));
+  return Promise.all(jobs).then(function(images){
+    images = images.filter(Boolean);
+    var bytes = buildPdfBytes(d, images);
+    var name = "abastecimento-" + (d.data || todayISO()) + ".pdf";
+    return { file: new File([bytes], name, { type: "application/pdf" }), bytes: bytes, name: name };
+  });
+}
+function savePdfDownload(made){
+  var url = URL.createObjectURL(made.file);
+  var a = document.createElement("a");
+  a.href = url; a.download = made.name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(function(){ URL.revokeObjectURL(url); }, 4000);
+}
+function downloadPdfDay(d){
+  if(!d.items.length){ alert("Coloque ao menos uma leitura da bomba."); return; }
+  makePdfFile(d).then(function(made){
+    savePdfDownload(made);
+    alert("PDF gerado: " + made.name + (d.notaPhoto ? " (foto da nota na última página)" : ""));
+  }).catch(function(){ alert("Não consegui gerar o PDF. Tente de novo."); });
+}
+function sharePdfDay(d){
+  if(!d.items.length){ alert("Coloque ao menos uma leitura da bomba."); return; }
+  makePdfFile(d).then(function(made){
+    if(navigator.canShare && navigator.canShare({ files: [made.file] })){
+      return navigator.share({ files: [made.file], title: "Relatório de Abastecimento", text: reportText(d) });
+    }
+    savePdfDownload(made);
+    alert("PDF baixado (" + made.name + "). Agora é só anexar o arquivo no WhatsApp para enviar.");
+  }).catch(function(e){
+    if(e && e.name === "AbortError") return;
+    alert("Não consegui enviar o PDF. Use o botão Gerar PDF e anexe o arquivo.");
+  });
+}
+function downloadPdf(){ downloadPdfDay(readDay()); }
+function sharePdf(){ sharePdfDay(readDay()); }
+function downloadPdfHist(id){ var d = hist.find(function(x){ return String(x.id) === String(id); }); if(d) downloadPdfDay(d); }
+function sharePdfHist(id){ var d = hist.find(function(x){ return String(x.id) === String(id); }); if(d) sharePdfDay(d); }
+
 function nextOrderDate(){
   if(!cfg.ultimoPedido) return null;
   var d = new Date(cfg.ultimoPedido + "T12:00:00");
@@ -766,7 +1026,7 @@ function renderHist(){
   var box = document.getElementById("listaHist");
   if(!hist.length){ box.innerHTML = '<p class="empty">Nenhum abastecimento registrado ainda.</p>'; return; }
   box.innerHTML = hist.map(function(d){
-    return '<div class="item"><b>' + fmtDate(d.data) + ' — ' + fmtL(d.total) + ' litros</b><p>' + esc(d.local) + '<br>' + d.items.map(function(it){ return esc(it.machine) + ": " + fmtL(it.litros) + " L"; }).join(" • ") + '</p><div class="row"><button class="btn btn-green" onclick="shareHist(' + d.id + ')">Enviar no WhatsApp</button><button class="btn btn-ghost" onclick="deleteHist(' + d.id + ')">Excluir</button></div></div>';
+    return '<div class="item"><b>' + fmtDate(d.data) + ' — ' + fmtL(d.total) + ' litros</b>' + (d.notaPhoto ? ' 🧾' : '') + '<p>' + esc(d.local) + '<br>' + d.items.map(function(it){ return esc(it.machine) + ": " + fmtL(it.litros) + " L"; }).join(" • ") + (d.notaPhoto ? '<br>Foto da nota anexada' : '') + '</p><div class="row"><button class="btn btn-primary" onclick="editHist(' + d.id + ')">✏️ Editar</button><button class="btn btn-green" onclick="shareHist(' + d.id + ')">Enviar no WhatsApp</button><button class="btn btn-primary" onclick="downloadPdfHist(' + d.id + ')">📄 PDF</button><button class="btn btn-green" onclick="sharePdfHist(' + d.id + ')">📤 Enviar PDF</button><button class="btn btn-ghost" onclick="deleteHist(' + d.id + ')">Excluir</button></div></div>';
   }).join("");
 }
 function shareHist(id){
@@ -843,6 +1103,7 @@ document.getElementById("aData").value = todayISO();
 document.getElementById("pEntrega").value = tomorrowISO();
 document.getElementById("countHist").textContent = hist.length;
 addStep();
+renderNota();
 renderPedidoAlert();
 if("serviceWorker" in navigator){ navigator.serviceWorker.register("sw.js", { updateViaCache: "none" }).then(function(reg){ reg.update().catch(function(){}); document.addEventListener("visibilitychange", function(){ if(!document.hidden) reg.update().catch(function(){}); }); }).catch(function(){}); }
 </script>
@@ -956,9 +1217,9 @@ if("serviceWorker" in navigator){ navigator.serviceWorker.register("sw.js", { up
         id: String(d.id), data: d.data || null, combustivel: d.combustivel || "",
         local: d.local || "", inicial: (typeof d.inicial === "number" ? d.inicial : (parseFloat(d.inicial) || 0)),
         total: (typeof d.total === "number" ? d.total : (parseFloat(d.total) || 0)),
-        items: Array.isArray(d.items) ? d.items.map(function (it) {
+        items: (Array.isArray(d.items) ? d.items.map(function (it) {
           return { machine: it.machine || "", leitura: (typeof it.leitura === "number" ? it.leitura : (parseFloat(it.leitura) || 0)), litros: (typeof it.litros === "number" ? it.litros : (parseFloat(it.litros) || 0)), photo: it.photo || "" };
-        }) : [],
+        }) : []).concat(d.notaPhoto ? [{ machine: "__foto_nota__", leitura: 0, litros: 0, photo: d.notaPhoto }] : []),
         updated_at: u
       };
     }
@@ -970,9 +1231,10 @@ if("serviceWorker" in navigator){ navigator.serviceWorker.register("sw.js", { up
         id: numId(r.id), data: r.data || "", combustivel: r.combustivel || "",
         local: r.local || "", inicial: (typeof r.inicial === "number" ? r.inicial : (parseFloat(r.inicial) || 0)),
         total: (typeof r.total === "number" ? r.total : (parseFloat(r.total) || 0)),
-        items: items.map(function (it) {
+        items: items.filter(function (it) { return it.machine !== "__foto_nota__"; }).map(function (it) {
           return { machine: it.machine || "", leitura: (typeof it.leitura === "number" ? it.leitura : (parseFloat(it.leitura) || 0)), litros: (typeof it.litros === "number" ? it.litros : (parseFloat(it.litros) || 0)), photo: it.photo || "" };
-        })
+        }),
+        notaPhoto: (function () { for (var q = 0; q < items.length; q++) { if (items[q].machine === "__foto_nota__") return items[q].photo || ""; } return ""; })()
       };
     }
     function configList() {
