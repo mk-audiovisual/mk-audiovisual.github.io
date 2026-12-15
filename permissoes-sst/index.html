@@ -380,7 +380,7 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
 })();
 </script>
 <header>
-<h1>Permissões SST <span class="version-badge">v4</span></h1>
+<h1>Permissões SST <span class="version-badge">v2</span></h1>
 <p>1 Escavação · 2 DDS · 3 Içamento — confira as folhas, assine e baixe o PDF completo.</p>
 </header>
 <main>
@@ -458,9 +458,7 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
 <section id="tab-dds" class="card" style="display:none">
 <h2>📋 DDS — Diálogo Diário de Segurança (1 folha)</h2>
 <div class="grid">
-<div class="full"><label>Título da folha do DDS (manual — pode alterar este texto)</label><textarea id="f_tituloDds" rows="2" placeholder="LISTA DE PRESENÇA – DIÁLOGO DIÁRIO DE SEGURANÇA (DDS)"></textarea></div>
-<div class="full"><label>Tema do DDS (manual — digite o tema do dia)</label><input id="f_temaManual" placeholder="Digite o tema do DDS de hoje"></div>
-<div class="full"><label>Ajudinha (opcional): escolher um tema pronto</label><select id="f_ddsTemaAjuda"></select></div>
+<div class="full"><label>Tema do DDS (automático pela data)</label><select id="f_ddsTema"></select></div>
 <div><label>Instrutor</label><input id="f_instrutor"></div>
 <div><label>Local do DDS</label><input id="f_localDds"></div>
 <div class="full"><label>Descrição do tema (editável)</label><textarea id="f_descricaoTema" rows="4"></textarea></div>
@@ -506,7 +504,7 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
 
 <script>
 "use strict";
-/* ===== Temas DDS prontos (só ajudinha opcional; o tema é manual) ===== */
+/* ===== Temas DDS por data ===== */
 var TEMAS=[
  {data:"2026-12-14",tema:"Proteção nas operações de espaço confinado",folha:"folhas/ddsA-2.jpg",tipo:"AD",
   descricao:"Espaço confinado só com permissão, medição de gases, ventilação, vigia na entrada e plano de resgate. Ninguém entra sem liberação e sem comunicação com quem ficou fora."},
@@ -567,23 +565,25 @@ var PARTICIPANTES_PADRAO=[
 var AZUL="#173a9e";
 function hoje(){var d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");}
 function agora(){var d=new Date();return String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0");}
+function temaDaData(data){for(var i=0;i<TEMAS.length;i++)if(TEMAS[i].data===data)return i;return -1;}
 function padrao(){
+ var ti=temaDaData(hoje());
  return {data:hoje(),hora:"09:00",dataFim:"",horaFim:"",os:"",
   descricao:"Reparo no PV - Retirada de tubo",local:"Mantiqueira - Euclides Araújo Motta",
   municipio:"Caçapava",equipe:"",trabalhadores:"",empresa:"MRRT",
   contrato:"11583701",operador:"Yago Calasans Costa",equipamento:"Retroescavadeira",modelo:"",
   altura:"0,80",profundidade:"0,80",comprimento:"",largura:"",
   procedimento:"mecanico",resultado:"apto",observacoes:"",
-  xEmpresa:true,ddsTema:0,tituloDds:"LISTA DE PRESENÇA – DIÁLOGO DIÁRIO DE SEGURANÇA (DDS)",temaManual:"",instrutor:"Daniela Moura do Nascimento",
+  xEmpresa:true,ddsTema:ti>=0?ti:0,instrutor:"Daniela Moura do Nascimento",
   localDds:"Mantiqueira - Estrada Mario Galiotti",
-  descricaoTema:"",
+  descricaoTema:TEMAS[ti>=0?ti:0].descricao,
   marcas:marcasPadrao(),
   participantes:JSON.parse(JSON.stringify(PARTICIPANTES_PADRAO)),
   respEm:{nome:"Daniela Moura do Nascimento",cpf:"",cargo:"Tec. Segurança",vinculo:"terceirizado",assinatura:null},
   respLib:{nome:"João Paixão",cpf:"",cargo:"Encarregado",vinculo:"terceirizado",assinatura:null}};
 }
 var S;
-try{S=JSON.parse(localStorage.getItem("permissoes-sst-v4")||localStorage.getItem("permissoes-sst-v3"))||JSON.parse(localStorage.getItem("permissoes-sst-v2"))||JSON.parse(localStorage.getItem("permissoes-sst-v1"))||padrao();}catch(e){S=padrao();}
+try{S=JSON.parse(localStorage.getItem("permissoes-sst-v2"))||JSON.parse(localStorage.getItem("permissoes-sst-v1"))||padrao();}catch(e){S=padrao();}
 if(!S.participantes||!S.marcas||!S.respEm)S=padrao();
 /* Migracao da v1: completa o que estava vazio com a pre-carga, sem apagar o que ja foi digitado. */
 (function(){
@@ -595,9 +595,6 @@ if(!S.participantes||!S.marcas||!S.respEm)S=padrao();
  ["esc1","esc2","ica1","ica2"].forEach(function(k){
   if(!S.marcas[k]||!S.marcas[k].some(function(v){return v;}))S.marcas[k]=d.marcas[k];
  });
- if(S.tituloDds===undefined)S.tituloDds=d.tituloDds;
- if(S.temaManual===undefined)S.temaManual=(TEMAS[S.ddsTema]||TEMAS[0]).tema;
- if(S.descricaoTema===undefined)S.descricaoTema="";
  ["respEm","respLib"].forEach(function(k){
   if(!S[k].nome)S[k].nome=d[k].nome;
   if(!S[k].cargo)S[k].cargo=d[k].cargo;
@@ -612,9 +609,10 @@ if(S.data!==hoje()){
  S.participantes.forEach(function(p){p.assinatura=null;});
  S.respEm.assinatura=null;S.respLib.assinatura=null;
  S.marcas=marcasPadrao();
- /* Tema do DDS e manual: virar o dia nao troca tema nem descricao. */
+ var ti0=temaDaData(S.data);
+ if(ti0>=0){S.ddsTema=ti0;S.descricaoTema=TEMAS[ti0].descricao;}
 }
-function salvar(){try{localStorage.setItem("permissoes-sst-v4",JSON.stringify(S));}catch(e){}}
+function salvar(){try{localStorage.setItem("permissoes-sst-v2",JSON.stringify(S));}catch(e){}}
 function $(id){return document.getElementById(id);}
 function toast(m){var t=$("toast");t.textContent=m;t.style.display="block";setTimeout(function(){t.style.display="none";},3000);}
 function fmtData(iso){if(!iso)return"";var p=iso.split("-");return p.length===3?p[2]+"/"+p[1]+"/"+p[0]:iso;}
@@ -622,9 +620,7 @@ function trabalhadores(){return S.trabalhadores!==""&&S.trabalhadores!=null?Stri
 
 /* ===== Modelo de overlays (frações da folha) — mesmo desenho na prévia % e no canvas natural ===== */
 function T(text,x,y,size,maxW){return{type:"text",text:text==null?"":String(text),x:x,y:y,size:size||.019,maxW:maxW||0};}
-function W(x,y,w,h,color){return{type:"white",x:x,y:y,w:w,h:h,color:color||"#fff"};}
-function TITULO(text){var o=T(text,.331,String(text||"").length<=52?.0935:.0878,.0165,.55);o.wrap=true;o.maxLines=2;o.align="center";o.color="#fff";o.titulo=true;return o;}
-function TW(text,x,y,size,maxW,maxLines){var o=T(text,x,y,size,maxW);o.wrap=true;o.maxLines=maxLines||6;return o;}
+function W(x,y,w,h){return{type:"white",x:x,y:y,w:w,h:h};}
 function X(x,y){return{type:"x",x:x,y:y};}
 function SIG(dataUrl,x,y,w,h){return dataUrl?{type:"sig",src:dataUrl,x:x,y:y,w:w,h:h}:null;}
 function cabecalho(ica){
@@ -702,13 +698,8 @@ function overlays(pagina){
  if(pagina===3){
   var tema=TEMAS[S.ddsTema]||TEMAS[0];
   var linhas=DDS_LINHAS[tema.tipo];
-  /* Tema e descricao sao manuais: apaga os impressos na folha e escreve os digitados. */
-  var altDesc={AD:.118,BC:.090,E:.104}[tema.tipo]||.090;
-  var maxLin={AD:8,BC:6,E:7}[tema.tipo]||6;
-  var o=[W(.3235,.0855,.5665,.032,"#01b47a"),TITULO(S.tituloDds||""),
-   W(.121,.160,.522,.028),T(S.temaManual||"",.127,.163,.019,.51),
-   W(.121,.339,.768,altDesc),TW(S.descricaoTema||"",.127,.342,.0155,.755,maxLin),
-   W(.652,.163,.235,.024),T(fmtData(S.data),.657,.165,.019,.20),
+  /* Tema, contrato e descricao ja vem impressos na folha de cada dia. */
+  var o=[W(.652,.163,.235,.024),T(fmtData(S.data),.657,.165,.019,.20),
    T(S.instrutor,.33,.21,.019,.55),
    T(S.localDds,.127,.255,.019,.75)];
   for(var i=0;i<Math.min(25,linhas.length-2);i++){
@@ -759,7 +750,7 @@ function renderPrevia(){
     if(o.type==="white"){
      var d=document.createElement("div");d.className="ov white";
      d.style.left=(o.x*100)+"%";d.style.top=(o.y*100)+"%";
-     d.style.width=(o.w*100)+"%";d.style.height=(o.h*100)+"%";d.style.background=o.color||"#fff";
+     d.style.width=(o.w*100)+"%";d.style.height=(o.h*100)+"%";
      sheet.appendChild(d);
     }else if(o.type==="text"&&o.text){
      var s=document.createElement("span");s.className="ov"+(o.wrap?" wrap":"");
@@ -767,11 +758,8 @@ function renderPrevia(){
      s.style.left=(o.x*100)+"%";s.style.top=(o.y*100)+"%";
      var fs=o.size;
      if(o.maxW&&!o.wrap)fs=Math.min(fs,o.maxW/(Math.max(1,o.text.length)*.55));
-     if(o.titulo&&o.text.length>62)fs=Math.max(.009,fs*62/o.text.length);
      s.style.fontSize=(fs*100)+"cqw";
-     if(o.color)s.style.color=o.color;
-     if(o.align)s.style.textAlign=o.align;
-     if(o.wrap){s.style.width=(o.maxW*100)+"%";s.style.lineHeight=o.titulo?"1.05":"1.25";}
+     if(o.wrap)s.style.width=(o.maxW*100)+"%";
      sheet.appendChild(s);
     }else if(o.type==="x"){
      var x=document.createElement("span");x.className="ov x";x.textContent="✕";
@@ -805,25 +793,19 @@ function carregarImg(src){
 }
 function desenharTexto(c,o,Wd,Ht){
  if(!o.text)return;
- c.fillStyle=o.color||AZUL;c.textAlign=o.align||"left";c.textBaseline="top";
+ c.fillStyle=AZUL;c.textAlign="left";c.textBaseline="top";
  var fs=o.size*Wd;
  if(o.wrap){
-  var linhas=[];
-  while(true){
-   c.font="bold "+fs+"px Arial";
-   var palavras=String(o.text).split(/\s+/),atual="";linhas=[];
-   palavras.forEach(function(p){
-    var teste=atual?atual+" "+p:p;
-    if(c.measureText(teste).width>o.maxW*Wd&&atual){linhas.push(atual);atual=p;}
-    else atual=teste;
-   });
-   if(atual)linhas.push(atual);
-   if(!o.titulo||linhas.length<=(o.maxLines||2)||fs<=12)break;
-   fs-=2;
-  }
+  c.font="bold "+fs+"px Arial";
+  var palavras=String(o.text).split(/\s+/),linhas=[],atual="";
+  palavras.forEach(function(p){
+   var teste=atual?atual+" "+p:p;
+   if(c.measureText(teste).width>o.maxW*Wd&&atual){linhas.push(atual);atual=p;}
+   else atual=teste;
+  });
+  if(atual)linhas.push(atual);
   if(o.maxLines)linhas=linhas.slice(0,o.maxLines);
-  var tx=o.align==="center"?(o.x+o.maxW/2)*Wd:o.x*Wd;
-  linhas.forEach(function(l,i){c.fillText(l,tx,o.y*Ht+i*fs*(o.titulo?1.05:1.25));});
+  linhas.forEach(function(l,i){c.fillText(l,o.x*Wd,o.y*Ht+i*fs*1.25);});
  }else{
   c.font="bold "+fs+"px Arial";
   if(o.maxW)while(c.measureText(o.text).width>o.maxW*Wd&&fs>12){fs-=2;c.font="bold "+fs+"px Arial";}
@@ -839,7 +821,7 @@ function renderFolha(pagina){
   var sigs=[];
   overlays(pagina).forEach(function(o){
    if(!o)return;
-   if(o.type==="white"){c.fillStyle=o.color||"#fff";c.fillRect(o.x*Wd,o.y*Ht,o.w*Wd,o.h*Ht);}
+   if(o.type==="white"){c.fillStyle="#fff";c.fillRect(o.x*Wd,o.y*Ht,o.w*Wd,o.h*Ht);}
    else if(o.type==="text")desenharTexto(c,o,Wd,Ht);
    else if(o.type==="x"){
     c.strokeStyle=AZUL;c.lineWidth=Math.max(3,Wd*.003);
@@ -959,38 +941,37 @@ var CAMPOS={f_data:"data",f_hora:"hora",f_dataFim:"dataFim",f_horaFim:"horaFim",
  f_descricao:"descricao",f_local:"local",f_municipio:"municipio",f_equipe:"equipe",
  f_trabalhadores:"trabalhadores",f_empresa:"empresa",f_contrato:"contrato",
  f_operador:"operador",f_equipamento:"equipamento",f_modelo:"modelo",
- f_instrutor:"instrutor",f_localDds:"localDds",f_tituloDds:"tituloDds",f_temaManual:"temaManual",f_descricaoTema:"descricaoTema",
+ f_instrutor:"instrutor",f_localDds:"localDds",f_descricaoTema:"descricaoTema",
  f_altura:"altura",f_profundidade:"profundidade",f_comprimento:"comprimento",f_largura:"largura",
  f_procedimento:"procedimento",f_resultado:"resultado",f_observacoes:"observacoes"};
 Object.keys(CAMPOS).forEach(function(id){
  var el=$(id);el.value=S[CAMPOS[id]]||"";
  el.addEventListener("input",function(){
   S[CAMPOS[id]]=el.value;
-  /* Mudar a data NAO troca o tema: tema do DDS e manual. */
+  if(id==="f_data"){
+   var ti=temaDaData(el.value);
+   if(ti>=0&&ti!==S.ddsTema){
+    S.ddsTema=ti;S.descricaoTema=TEMAS[ti].descricao;
+    $("f_ddsTema").value=String(ti);$("f_descricaoTema").value=S.descricaoTema;
+   }
+  }
   salvar();renderPrevia();
  });
 });
 $("f_xEmpresa").checked=!!S.xEmpresa;
 $("f_xEmpresa").addEventListener("change",function(){S.xEmpresa=this.checked;salvar();renderPrevia();});
-var selTema=$("f_ddsTemaAjuda");
-var op0=document.createElement("option");op0.value="";
-op0.textContent="— escolher só se quiser (opcional) —";selTema.appendChild(op0);
+var selTema=$("f_ddsTema");
 TEMAS.forEach(function(t,i){
  var op=document.createElement("option");op.value=String(i);
- op.textContent=t.tema;selTema.appendChild(op);
+ op.textContent=fmtData(t.data)+" — "+t.tema;selTema.appendChild(op);
 });
-selTema.value="";
+selTema.value=String(S.ddsTema);
 selTema.addEventListener("change",function(){
- if(this.value==="")return;
  S.ddsTema=Number(this.value);
- S.temaManual=TEMAS[S.ddsTema].tema;
  S.descricaoTema=TEMAS[S.ddsTema].descricao;
- $("f_temaManual").value=S.temaManual;
  $("f_descricaoTema").value=S.descricaoTema;
  salvar();renderPrevia();
 });
-/* Digitou na mao: a ajudinha volta para vazio, o que vale e o texto manual. */
-$("f_temaManual").addEventListener("input",function(){selTema.value="";});
 /* Responsáveis */
 [["f_respEmNome","respEm","nome"],["f_respEmCpf","respEm","cpf"],["f_respEmCargo","respEm","cargo"],["f_respEmVinc","respEm","vinculo"],
  ["f_respLibNome","respLib","nome"],["f_respLibCpf","respLib","cpf"],["f_respLibCargo","respLib","cargo"],["f_respLibVinc","respLib","vinculo"]
