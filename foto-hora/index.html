@@ -1,0 +1,762 @@
+<!-- Sistema desenvolvido por Claudinho Maceió -->
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<!-- REPÓRTER DE ERROS — Central MK (tabela erros_mk no Supabase): avisa a Central quando algo quebra neste aplicativo. Não mostra nada na tela e nunca trava o aplicativo. -->
+<script>
+(function () {
+  try {
+    if (window.__mkReporterErros) return;
+    window.__mkReporterErros = true;
+    var SISTEMA = "foto-hora";
+    var SB_URL = "https://pxgseazqbdsiqinrosio.supabase.co";
+    var SB_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InB4Z3NlYXpxYmRzaXFpbnJvc2lvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY5MTMwNzksImV4cCI6MjExMjQ4OTA3OX0.D00byY4-gl_cq_DErYjOj2E335kQTkjDSz4e8VXgTPo";
+    var enviados = 0;
+    var ultimos = {};
+    function texto(v) {
+      try {
+        if (v === null || v === undefined) return "";
+        if (typeof v === "string") return v;
+        if (v && v.message) return String(v.message);
+        return String(v);
+      } catch (e) { return ""; }
+    }
+    function mkReportarErro(mensagem, detalhe) {
+      try {
+        mensagem = texto(mensagem).slice(0, 500);
+        if (!mensagem) mensagem = "Erro sem mensagem";
+        detalhe = texto(detalhe).slice(0, 2000);
+        if (detalhe.indexOf("mkReportarErro") !== -1 || mensagem.indexOf("erros_mk") !== -1) return;
+        var agora = Date.now();
+        var chave = "m:" + mensagem;
+        if (ultimos[chave] && agora - ultimos[chave] < 60000) return;
+        if (enviados >= 20) return;
+        ultimos[chave] = agora;
+        enviados++;
+        var corpo = {
+          sistema: SISTEMA,
+          login: null,
+          mensagem: mensagem,
+          detalhe: detalhe || null,
+          pagina: (window.location && window.location.href) || null
+        };
+        var p = fetch(SB_URL + "/rest/v1/erros_mk", {
+          method: "POST",
+          keepalive: true,
+          headers: { "apikey": SB_KEY, "Authorization": "Bearer " + SB_KEY, "Content-Type": "application/json", "Prefer": "return=minimal" },
+          body: JSON.stringify(corpo)
+        });
+        if (p && p.catch) p.catch(function () {});
+      } catch (e) {}
+    }
+    window.addEventListener("error", function (ev) {
+      try {
+        var erro = ev && ev.error;
+        var msg = (ev && ev.message) || texto(erro);
+        var det = (erro && erro.stack) || ((ev && ev.filename) ? (ev.filename + ":" + (ev.lineno || "") + ":" + (ev.colno || "")) : "");
+        mkReportarErro(msg, det);
+      } catch (e) {}
+    });
+    window.addEventListener("unhandledrejection", function (ev) {
+      try {
+        var r = ev && ev.reason;
+        mkReportarErro(texto(r) || "Promessa rejeitada sem mensagem", (r && r.stack) || texto(r));
+      } catch (e) {}
+    });
+  } catch (e) {}
+})();
+</script>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Foto com Hora</title>
+<meta name="theme-color" content="#111111">
+<meta name="color-scheme" content="light dark">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<style>
+:root{
+  color-scheme: light dark;
+  --bg:#f4f1e8; --surface:#ffffff; --text:#1c1c1c; --muted:#5b5b5b; --border:#e3ddcf;
+  --gold:#c9a227; --gold-dark:#9a7b14; --dark:#111111; --ok:#15803d; --danger:#b91c1c;
+  --ghost:#ece7da; --ghost-text:#1c1c1c;
+}
+@media (prefers-color-scheme: dark){
+  :root{ --bg:#121212; --surface:#1e1e1e; --text:#f3f0e6; --muted:#b8b2a2; --border:#38342a; --ghost:#2c2c2c; --ghost-text:#f3f0e6; }
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Arial,Helvetica,sans-serif;background:var(--bg);color:var(--text);padding-bottom:env(safe-area-inset-bottom)}
+header{background:var(--dark);color:#fff;padding:14px 16px;border-bottom:3px solid var(--gold)}
+header h1{font-size:21px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.version-badge{display:inline-block;background:#f59e0b;color:#111827;font-size:15px;font-weight:900;padding:3px 12px;border-radius:999px;letter-spacing:.5px;box-shadow:0 1px 4px rgba(0,0,0,.35)}
+header p{font-size:13px;opacity:.85;margin-top:4px;line-height:1.45}
+main{padding:12px;max-width:760px;margin:0 auto}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:14px;margin-bottom:12px;box-shadow:0 2px 8px rgba(0,0,0,.07)}
+.card h2{font-size:16px;margin-bottom:8px}
+.card p.dica{font-size:13px;color:var(--muted);line-height:1.5;margin-bottom:8px}
+.cam-wrap{position:relative;background:#000;border-radius:12px;overflow:hidden;aspect-ratio:3/4;max-height:72vh;width:100%}
+@media (min-width:640px){.cam-wrap{aspect-ratio:4/3}}
+.cam-wrap video{width:100%;height:100%;object-fit:cover;display:block}
+.cam-vazia{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;color:#fff;text-align:center;padding:20px;font-size:15px;line-height:1.5}
+.cam-vazia .grande{font-size:44px}
+.faixa{position:absolute;left:0;right:0;bottom:0;background:rgba(0,0,0,.62);border-top:3px solid var(--gold);color:#fff;padding:10px 12px;display:flex;align-items:center;gap:12px;pointer-events:none}
+.faixa img.icone{width:64px;height:64px;object-fit:contain;background:rgba(255,255,255,.92);border-radius:10px;padding:4px;flex:0 0 auto}
+.faixa .infos{min-width:0}
+.faixa .linha1{font-size:19px;font-weight:900;line-height:1.25;word-break:break-word}
+.faixa .linha{font-size:14px;line-height:1.35;word-break:break-word}
+.flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;transition:opacity .35s}
+.btn{display:inline-block;padding:14px 16px;border:none;border-radius:12px;font-size:16px;font-weight:bold;cursor:pointer;text-align:center}
+.btn:active{transform:scale(.98)}
+.btn-ouro{background:var(--gold);color:#111}
+.btn-dark{background:var(--dark);color:#fff}
+.btn-green{background:var(--ok);color:#fff}
+.btn-ghost{background:var(--ghost);color:var(--ghost-text)}
+.btn-danger{background:var(--danger);color:#fff}
+.btn[disabled]{opacity:.5}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.row .btn{flex:1;min-width:140px}
+.btn-tirar{width:100%;font-size:20px;padding:18px;margin-top:12px;border-radius:14px}
+.status{font-size:13px;color:var(--muted);line-height:1.55;margin-top:10px;white-space:pre-wrap}
+.status b{color:var(--text)}
+.icone-linha{display:flex;align-items:center;gap:12px;margin:8px 0}
+.icone-linha img{width:72px;height:72px;object-fit:contain;background:#fff;border:1px solid var(--border);border-radius:12px;padding:5px}
+.icone-vazio{width:72px;height:72px;border:2px dashed var(--border);border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:26px;color:var(--muted);flex:0 0 auto}
+label.liga{display:flex;align-items:center;gap:10px;font-size:16px;font-weight:bold;padding:12px;border:1px solid var(--border);border-radius:12px;cursor:pointer;margin-top:8px}
+label.liga input{width:26px;height:26px;accent-color:var(--gold-dark);flex:0 0 auto}
+.galeria{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px}
+@media (min-width:640px){.galeria{grid-template-columns:repeat(4,1fr)}}
+.galeria figure{cursor:pointer}
+.galeria img{width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:10px;display:block;background:#000}
+.galeria figcaption{font-size:11px;color:var(--muted);text-align:center;margin-top:3px}
+.vazio{text-align:center;color:var(--muted);padding:22px 8px;font-size:14px;line-height:1.55}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.92);z-index:50;display:none;flex-direction:column;padding:14px}
+.modal.aberto{display:flex}
+.modal img{flex:1;min-height:0;width:100%;object-fit:contain;border-radius:10px}
+.modal .quando{color:#fff;text-align:center;font-size:14px;padding:10px 4px 2px}
+.toast{position:fixed;left:12px;right:12px;bottom:calc(14px + env(safe-area-inset-bottom));background:var(--dark);color:#fff;border:1px solid var(--gold);border-radius:12px;padding:14px;font-size:15px;line-height:1.45;text-align:center;z-index:60;display:none;box-shadow:0 6px 24px rgba(0,0,0,.4)}
+.hidden{display:none!important}
+footer#mk-dev-credit{text-align:center;padding:14px 10px 22px;font-size:12px;opacity:.75}
+</style>
+</head>
+<body>
+<header>
+  <h1>📸 Foto com Hora <span class="version-badge">v1</span></h1>
+  <p>Foto com data, hora e localização carimbadas na parte de baixo. O ícone da empresa é opcional e fica antes das informações.</p>
+</header>
+<main>
+  <section class="card" aria-label="Câmera">
+    <div class="cam-wrap" id="camWrap">
+      <video id="video" autoplay playsinline muted></video>
+      <div class="cam-vazia" id="camVazia">
+        <div class="grande">📷</div>
+        <div id="camVaziaTexto">Abrindo a câmera…<br>Se o celular pedir, toque em <b>Permitir</b>.</div>
+      </div>
+      <div class="faixa" id="faixaPrevia">
+        <img class="icone hidden" id="faixaIcone" alt="Ícone da empresa">
+        <div class="infos" id="faixaInfos"></div>
+      </div>
+      <div class="flash" id="flash"></div>
+    </div>
+    <button class="btn btn-ouro btn-tirar" id="btnTirar" type="button">📸 Tirar foto</button>
+    <div class="row">
+      <button class="btn btn-dark" id="btnCamera" type="button">▶️ Ligar câmera</button>
+      <button class="btn btn-ghost" id="btnVirar" type="button">🔄 Virar câmera</button>
+    </div>
+    <div class="status" id="statusGeral"></div>
+  </section>
+
+  <section class="card" aria-label="Ícone da empresa">
+    <h2>🏢 Ícone da empresa (opcional)</h2>
+    <p class="dica">Se quiser, escolha a fotozinha/logo da empresa. Ela fica na parte de baixo da foto, <b>antes</b> da data, hora e localização. Sem ícone, a foto sai só com as informações. O ícone fica guardado neste aparelho para reusar.</p>
+    <div class="icone-linha">
+      <img id="iconePreview" class="hidden" alt="Ícone da empresa guardado">
+      <div class="icone-vazio" id="iconeVazio">🏢</div>
+      <div class="status" id="iconeStatus" style="margin-top:0">Nenhum ícone guardado ainda.</div>
+    </div>
+    <label class="liga" for="chkIcone"><input type="checkbox" id="chkIcone"> Mostrar o ícone na foto</label>
+    <div class="row">
+      <button class="btn btn-dark" id="btnEscolherIcone" type="button">🖼️ Escolher ícone da galeria</button>
+      <button class="btn btn-ghost hidden" id="btnRemoverIcone" type="button">🗑️ Remover ícone</button>
+    </div>
+    <input type="file" id="fileIcone" accept="image/*" class="hidden">
+  </section>
+
+  <section class="card" aria-label="Foto da galeria e localização">
+    <h2>🖼️ Foto da galeria</h2>
+    <p class="dica">Também dá para pegar uma foto que já está no celular e carimbar com a data, a hora e a localização de agora.</p>
+    <div class="row" style="margin-top:0">
+      <button class="btn btn-dark" id="btnFotoGaleria" type="button">🖼️ Escolher foto e carimbar</button>
+    </div>
+    <input type="file" id="fileFoto" accept="image/*" class="hidden">
+    <h2 style="margin-top:18px">📍 Localização</h2>
+    <p class="dica" id="gpsTexto">Buscando o GPS… se o celular pedir, toque em <b>Permitir</b>.</p>
+    <div class="row" style="margin-top:0">
+      <button class="btn btn-ghost" id="btnGps" type="button">📍 Atualizar localização</button>
+    </div>
+  </section>
+
+  <section class="card" aria-label="Minhas fotos">
+    <h2>🗂️ Minhas fotos</h2>
+    <p class="dica">As fotos carimbadas ficam guardadas neste aparelho. Toque numa foto para abrir, baixar, compartilhar ou apagar.</p>
+    <div class="galeria" id="galeria"></div>
+    <div class="vazio" id="galeriaVazia">Nenhuma foto ainda.<br>Tire a primeira foto aqui em cima. 📸</div>
+  </section>
+</main>
+
+<div class="modal" id="modal" role="dialog" aria-label="Foto aberta">
+  <img id="modalImg" alt="Foto carimbada">
+  <div class="quando" id="modalQuando"></div>
+  <div class="row">
+    <button class="btn btn-ouro" id="btnBaixar" type="button">⬇️ Baixar</button>
+    <button class="btn btn-green" id="btnCompartilhar" type="button">📤 Compartilhar</button>
+  </div>
+  <div class="row">
+    <button class="btn btn-danger" id="btnApagar" type="button">🗑️ Apagar</button>
+    <button class="btn btn-ghost" id="btnFechar" type="button">✖️ Fechar</button>
+  </div>
+</div>
+<div class="toast" id="toast" role="status"></div>
+<script>
+"use strict";
+/* ================= FUNÇÕES PURAS (formatação e carimbo) ================= */
+/*PURE-START*/
+function fhPad2(n){ return (n < 10 ? "0" : "") + n; }
+function fhFormatarDataHora(d){
+  return fhPad2(d.getDate()) + "/" + fhPad2(d.getMonth() + 1) + "/" + d.getFullYear() +
+    "  " + fhPad2(d.getHours()) + ":" + fhPad2(d.getMinutes()) + ":" + fhPad2(d.getSeconds());
+}
+function fhFormatarCoordenadas(lat, lon, precisao){
+  var s = "Lat " + Number(lat).toFixed(6) + ", Lon " + Number(lon).toFixed(6);
+  if (precisao !== null && precisao !== undefined && isFinite(precisao)) s += "  (±" + Math.round(precisao) + " m)";
+  return s;
+}
+/* geo: {lat, lon, precisao, endereco, estado} — estado: "buscando" | "ok" | "negado" | "indisponivel" */
+function fhMontarLinhas(data, geo){
+  var linhas = [fhFormatarDataHora(data)];
+  geo = geo || {};
+  if (geo.endereco) linhas.push(String(geo.endereco));
+  if (geo.lat !== null && geo.lat !== undefined && geo.lon !== null && geo.lon !== undefined) {
+    linhas.push(fhFormatarCoordenadas(geo.lat, geo.lon, geo.precisao));
+  } else if (!geo.endereco) {
+    if (geo.estado === "negado") linhas.push("Localização: permissão negada no aparelho");
+    else if (geo.estado === "indisponivel") linhas.push("Localização indisponível no momento");
+    else linhas.push("Localização: buscando GPS…");
+  }
+  return linhas;
+}
+function fhQuebrarTexto(ctx, texto, larguraMax){
+  var palavras = String(texto).split(/\s+/).filter(Boolean);
+  if (!palavras.length) return [""];
+  var linhas = [], atual = palavras[0];
+  for (var i = 1; i < palavras.length; i++) {
+    var tentativa = atual + " " + palavras[i];
+    if (ctx.measureText(tentativa).width <= larguraMax) atual = tentativa;
+    else { linhas.push(atual); atual = palavras[i]; }
+  }
+  linhas.push(atual);
+  return linhas;
+}
+/* Desenha a faixa na parte de baixo: primeiro o ícone (à esquerda, se houver),
+   depois as informações. Devolve o desenho feito (para conferência/teste). */
+function fhDesenharCarimbo(ctx, W, H, linhas, iconeImg){
+  var pad = Math.max(14, Math.round(W * 0.028));
+  var fonte1 = Math.max(20, Math.round(W * 0.042));
+  var fonte2 = Math.max(15, Math.round(W * 0.031));
+  var temIcone = !!(iconeImg && iconeImg.width > 0 && iconeImg.height > 0);
+  var iconeMax = Math.round(W * 0.17);
+  var gap = temIcone ? Math.round(pad * 0.9) : 0;
+  var larguraTexto = W - pad * 2 - (temIcone ? iconeMax + gap : 0);
+  if (larguraTexto < W * 0.4) { temIcone = false; gap = 0; larguraTexto = W - pad * 2; }
+  var desenhadas = [];
+  for (var i = 0; i < linhas.length; i++) {
+    var fonte = i === 0 ? fonte1 : fonte2;
+    ctx.font = (i === 0 ? "900 " : "600 ") + fonte + "px Arial, Helvetica, sans-serif";
+    var partes = fhQuebrarTexto(ctx, linhas[i], larguraTexto);
+    for (var j = 0; j < partes.length; j++) desenhadas.push({ texto: partes[j], fonte: fonte, negrito: i === 0 });
+  }
+  var alturaTexto = 0;
+  desenhadas.forEach(function(l){ alturaTexto += Math.round(l.fonte * 1.32); });
+  var faixaH = Math.max(alturaTexto + pad * 2, temIcone ? iconeMax + pad * 2 : 0);
+  var faixaY = H - faixaH;
+  ctx.fillStyle = "rgba(0,0,0,0.62)";
+  ctx.fillRect(0, faixaY, W, faixaH);
+  ctx.fillStyle = "#c9a227";
+  ctx.fillRect(0, faixaY, W, Math.max(3, Math.round(W * 0.005)));
+  var iconeDesenho = null;
+  var textoX = pad;
+  if (temIcone) {
+    var escala = Math.min(iconeMax / iconeImg.width, (faixaH - pad * 2) / iconeImg.height);
+    var iw = Math.round(iconeImg.width * escala), ih = Math.round(iconeImg.height * escala);
+    var ix = pad, iy = faixaY + Math.round((faixaH - ih) / 2);
+    ctx.fillStyle = "rgba(255,255,255,0.94)";
+    ctx.fillRect(ix - 4, iy - 4, iw + 8, ih + 8);
+    ctx.drawImage(iconeImg, ix, iy, iw, ih);
+    iconeDesenho = { x: ix, y: iy, w: iw, h: ih };
+    textoX = pad + iconeMax + gap;
+  }
+  ctx.fillStyle = "#ffffff";
+  ctx.textBaseline = "top";
+  var y = faixaY + Math.round((faixaH - alturaTexto) / 2);
+  var textosDesenho = [];
+  desenhadas.forEach(function(l){
+    ctx.font = (l.negrito ? "900 " : "600 ") + l.fonte + "px Arial, Helvetica, sans-serif";
+    ctx.fillText(l.texto, textoX, y);
+    textosDesenho.push({ texto: l.texto, x: textoX, y: y });
+    y += Math.round(l.fonte * 1.32);
+  });
+  return { faixaY: faixaY, faixaH: faixaH, icone: iconeDesenho, textos: textosDesenho };
+}
+/*PURE-END*/
+
+/* ================= ESTADO ================= */
+var $ = function(id){ return document.getElementById(id); };
+var video = $("video"), faixaInfos = $("faixaInfos"), faixaIcone = $("faixaIcone");
+var stream = null, facing = "environment", cameraLigada = false;
+var geo = { lat: null, lon: null, precisao: null, endereco: "", estado: "buscando" };
+var ultimoEnderecoEm = 0, enderecoLat = null, enderecoLon = null, gpsObservando = false;
+var iconeDataUrl = null, iconeImg = null, iconeLigado = false;
+var fotos = []; /* {id, ts, blob, nome, url} */
+var fotoAberta = null;
+var toastTimer = null;
+
+function toast(msg){
+  var t = $("toast");
+  t.textContent = msg;
+  t.style.display = "block";
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(function(){ t.style.display = "none"; }, 4200);
+}
+function statusGeral(msg){ $("statusGeral").textContent = msg || ""; }
+
+/* ================= PRÉVIA DA FAIXA (tempo real) ================= */
+function iconeAtivo(){ return !!(iconeLigado && iconeImg && iconeImg.complete && iconeImg.naturalWidth > 0); }
+function atualizarPrevia(){
+  var linhas = fhMontarLinhas(new Date(), geo);
+  faixaInfos.innerHTML = "";
+  linhas.forEach(function(l, i){
+    var div = document.createElement("div");
+    div.className = i === 0 ? "linha1" : "linha";
+    div.textContent = (i === 1 && geo.endereco ? "📍 " : "") + l;
+    faixaInfos.appendChild(div);
+  });
+  if (iconeAtivo()) {
+    if (faixaIcone.src !== iconeDataUrl) faixaIcone.src = iconeDataUrl;
+    faixaIcone.classList.remove("hidden");
+  } else {
+    faixaIcone.classList.add("hidden");
+  }
+}
+setInterval(atualizarPrevia, 1000);
+
+/* ================= CÂMERA ================= */
+function pararCamera(){
+  if (stream) { stream.getTracks().forEach(function(t){ t.stop(); }); stream = null; }
+  cameraLigada = false;
+}
+function ligarCamera(){
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    $("camVaziaTexto").innerHTML = "Este navegador não abre a câmera aqui dentro.<br>Use o botão <b>Foto da galeria</b> aqui embaixo, ou abra o sistema no Chrome/Safari atualizado.";
+    $("camVazia").classList.remove("hidden");
+    return;
+  }
+  pararCamera();
+  $("camVaziaTexto").innerHTML = "Abrindo a câmera…<br>Se o celular pedir, toque em <b>Permitir</b>.";
+  $("camVazia").classList.remove("hidden");
+  navigator.mediaDevices.getUserMedia({
+    video: { facingMode: { ideal: facing }, width: { ideal: 1920 }, height: { ideal: 1440 } },
+    audio: false
+  }).then(function(s){
+    stream = s;
+    video.srcObject = s;
+    cameraLigada = true;
+    $("camVazia").classList.add("hidden");
+    statusGeral("");
+  }).catch(function(err){
+    cameraLigada = false;
+    var nome = err && err.name ? err.name : "";
+    if (nome === "NotAllowedError" || nome === "SecurityError") {
+      $("camVaziaTexto").innerHTML = "A câmera não foi permitida. 😕<br>Libere a câmera nas permissões do navegador e toque em <b>Ligar câmera</b>. Ou use uma <b>foto da galeria</b> aqui embaixo.";
+    } else if (nome === "NotFoundError" || nome === "OverconstrainedError") {
+      if (facing === "environment") { facing = "user"; ligarCamera(); return; }
+      $("camVaziaTexto").innerHTML = "Não achei câmera neste aparelho.<br>Use uma <b>foto da galeria</b> aqui embaixo.";
+    } else {
+      $("camVaziaTexto").innerHTML = "Não consegui abrir a câmera agora.<br>Toque em <b>Ligar câmera</b> para tentar de novo, ou use uma <b>foto da galeria</b>.";
+    }
+    $("camVazia").classList.remove("hidden");
+  });
+}
+$("btnCamera").addEventListener("click", ligarCamera);
+$("btnVirar").addEventListener("click", function(){
+  facing = facing === "environment" ? "user" : "environment";
+  ligarCamera();
+});
+
+/* ================= LOCALIZAÇÃO (GPS + endereço) ================= */
+function distanciaM(lat1, lon1, lat2, lon2){
+  var R = 6371000, p = Math.PI / 180;
+  var a = Math.sin((lat2 - lat1) * p / 2) * Math.sin((lat2 - lat1) * p / 2) +
+    Math.cos(lat1 * p) * Math.cos(lat2 * p) * Math.sin((lon2 - lon1) * p / 2) * Math.sin((lon2 - lon1) * p / 2);
+  return 2 * R * Math.asin(Math.sqrt(a));
+}
+function atualizarTextoGps(){
+  var el = $("gpsTexto");
+  if (geo.lat !== null) {
+    el.textContent = (geo.endereco ? "📍 " + geo.endereco + " — " : "📍 ") +
+      fhFormatarCoordenadas(geo.lat, geo.lon, geo.precisao) +
+      (geo.endereco ? "" : " (endereço ainda buscando; sem internet a foto sai só com as coordenadas)");
+  } else if (geo.estado === "negado") {
+    el.textContent = "📍 Localização não permitida. A foto sai com data e hora, e o aviso de localização negada. Para liberar: permissões do navegador → Localização → Permitir.";
+  } else if (geo.estado === "indisponivel") {
+    el.textContent = "📍 GPS indisponível no momento. A foto sai com data e hora, e o aviso de localização indisponível.";
+  } else {
+    el.textContent = "Buscando o GPS… se o celular pedir, toque em Permitir.";
+  }
+  atualizarPrevia();
+}
+function buscarEndereco(lat, lon){
+  var agora = Date.now();
+  if (enderecoLat !== null && distanciaM(lat, lon, enderecoLat, enderecoLon) < 60) return;
+  if (agora - ultimoEnderecoEm < 15000 && geo.endereco) return;
+  ultimoEnderecoEm = agora;
+  var url = "https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=18&accept-language=pt-BR&lat=" +
+    encodeURIComponent(lat) + "&lon=" + encodeURIComponent(lon);
+  fetch(url, { headers: { "Accept": "application/json" } }).then(function(r){
+    if (!r.ok) throw new Error("geocodificação " + r.status);
+    return r.json();
+  }).then(function(j){
+    var a = (j && j.address) || {};
+    var rua = a.road || a.pedestrian || a.footway || "";
+    var numero = a.house_number ? ", " + a.house_number : "";
+    var bairro = a.suburb || a.neighbourhood || a.quarter || "";
+    var cidade = a.city || a.town || a.village || a.municipality || "";
+    var uf = a.state ? " - " + a.state : "";
+    var partes = [];
+    if (rua) partes.push(rua + numero);
+    if (bairro) partes.push(bairro);
+    if (cidade) partes.push(cidade + uf);
+    var endereco = partes.join(", ") || (j && j.display_name ? String(j.display_name).split(",").slice(0, 3).join(",") : "");
+    if (endereco) {
+      geo.endereco = endereco;
+      enderecoLat = lat; enderecoLon = lon;
+      atualizarTextoGps();
+    }
+  }).catch(function(){ /* sem internet: fica só coordenadas, sem travar */ });
+}
+function aoReceberPosicao(pos){
+  geo.lat = pos.coords.latitude;
+  geo.lon = pos.coords.longitude;
+  geo.precisao = pos.coords.accuracy;
+  geo.estado = "ok";
+  atualizarTextoGps();
+  buscarEndereco(geo.lat, geo.lon);
+}
+function aoErrarPosicao(err){
+  if (geo.lat === null) {
+    geo.estado = (err && err.code === 1) ? "negado" : "indisponivel";
+    atualizarTextoGps();
+  }
+}
+function ligarGps(){
+  if (!navigator.geolocation) {
+    geo.estado = "indisponivel";
+    atualizarTextoGps();
+    return;
+  }
+  if (geo.lat === null) { geo.estado = "buscando"; atualizarTextoGps(); }
+  navigator.geolocation.getCurrentPosition(aoReceberPosicao, aoErrarPosicao,
+    { enableHighAccuracy: true, timeout: 15000, maximumAge: 10000 });
+  if (!gpsObservando) {
+    gpsObservando = true;
+    navigator.geolocation.watchPosition(aoReceberPosicao, aoErrarPosicao,
+      { enableHighAccuracy: true, timeout: 30000, maximumAge: 15000 });
+  }
+}
+$("btnGps").addEventListener("click", function(){
+  ultimoEnderecoEm = 0; enderecoLat = null; enderecoLon = null;
+  ligarGps();
+  toast("📍 Atualizando a localização…");
+});
+
+/* ================= ÍCONE DA EMPRESA (opcional, guardado no aparelho) ================= */
+function carregarIconeGuardado(){
+  try {
+    iconeDataUrl = localStorage.getItem("foto-hora-icone") || null;
+    iconeLigado = localStorage.getItem("foto-hora-icone-ligado") === "1";
+  } catch (e) { iconeDataUrl = null; iconeLigado = false; }
+  if (iconeDataUrl) {
+    iconeImg = new Image();
+    iconeImg.onload = function(){ atualizarTelaIcone(); atualizarPrevia(); };
+    iconeImg.src = iconeDataUrl;
+  }
+  atualizarTelaIcone();
+}
+function atualizarTelaIcone(){
+  var tem = !!iconeDataUrl;
+  $("iconePreview").classList.toggle("hidden", !tem);
+  $("iconeVazio").classList.toggle("hidden", tem);
+  $("btnRemoverIcone").classList.toggle("hidden", !tem);
+  if (tem) $("iconePreview").src = iconeDataUrl;
+  $("chkIcone").checked = !!(tem && iconeLigado);
+  $("iconeStatus").textContent = tem
+    ? (iconeLigado ? "Ícone guardado e ligado: ele aparece antes das informações. ✅" : "Ícone guardado, mas desligado: a foto sai só com as informações.")
+    : "Nenhum ícone guardado ainda. Sem ícone, a foto sai só com data, hora e localização.";
+}
+$("chkIcone").addEventListener("change", function(){
+  iconeLigado = $("chkIcone").checked && !!iconeDataUrl;
+  try { localStorage.setItem("foto-hora-icone-ligado", iconeLigado ? "1" : "0"); } catch (e) {}
+  if ($("chkIcone").checked && !iconeDataUrl) {
+    $("chkIcone").checked = false;
+    toast("Primeiro escolha o ícone da empresa aqui embaixo. 🏢");
+  }
+  atualizarTelaIcone();
+  atualizarPrevia();
+});
+$("btnEscolherIcone").addEventListener("click", function(){ $("fileIcone").click(); });
+$("fileIcone").addEventListener("change", function(){
+  var arq = $("fileIcone").files && $("fileIcone").files[0];
+  $("fileIcone").value = "";
+  if (!arq) return;
+  var url = URL.createObjectURL(arq);
+  var img = new Image();
+  img.onload = function(){
+    URL.revokeObjectURL(url);
+    var max = 512;
+    var escala = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
+    var c = document.createElement("canvas");
+    c.width = Math.max(1, Math.round(img.naturalWidth * escala));
+    c.height = Math.max(1, Math.round(img.naturalHeight * escala));
+    c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+    iconeDataUrl = c.toDataURL("image/png");
+    iconeLigado = true;
+    try {
+      localStorage.setItem("foto-hora-icone", iconeDataUrl);
+      localStorage.setItem("foto-hora-icone-ligado", "1");
+    } catch (e) { toast("O ícone vale nesta sessão, mas não coube guardado no aparelho."); }
+    iconeImg = new Image();
+    iconeImg.onload = function(){ atualizarTelaIcone(); atualizarPrevia(); };
+    iconeImg.src = iconeDataUrl;
+    toast("🏢 Ícone da empresa guardado e ligado!");
+  };
+  img.onerror = function(){ URL.revokeObjectURL(url); toast("Não consegui ler essa imagem. Tente outra. 😕"); };
+  img.src = url;
+});
+$("btnRemoverIcone").addEventListener("click", function(){
+  iconeDataUrl = null; iconeImg = null; iconeLigado = false;
+  try {
+    localStorage.removeItem("foto-hora-icone");
+    localStorage.removeItem("foto-hora-icone-ligado");
+  } catch (e) {}
+  atualizarTelaIcone();
+  atualizarPrevia();
+  toast("Ícone removido. A foto sai só com as informações.");
+});
+
+/* ================= CARIMBAR E GUARDAR A FOTO ================= */
+function nomeFoto(d){
+  return "foto-hora-" + d.getFullYear() + fhPad2(d.getMonth() + 1) + fhPad2(d.getDate()) + "-" +
+    fhPad2(d.getHours()) + fhPad2(d.getMinutes()) + fhPad2(d.getSeconds()) + ".jpg";
+}
+function carimbar(origem, larguraOrig, alturaOrig, pronto){
+  var max = 1920;
+  var escala = Math.min(1, max / Math.max(larguraOrig, alturaOrig));
+  var W = Math.max(1, Math.round(larguraOrig * escala));
+  var H = Math.max(1, Math.round(alturaOrig * escala));
+  var canvas = document.createElement("canvas");
+  canvas.width = W; canvas.height = H;
+  var ctx = canvas.getContext("2d");
+  ctx.drawImage(origem, 0, 0, W, H);
+  var agora = new Date();
+  var linhas = fhMontarLinhas(agora, geo);
+  fhDesenharCarimbo(ctx, W, H, linhas, iconeAtivo() ? iconeImg : null);
+  canvas.toBlob(function(blob){
+    if (!blob) { toast("Não consegui montar a foto. Tente de novo. 😕"); return; }
+    pronto(blob, agora);
+  }, "image/jpeg", 0.92);
+}
+$("btnTirar").addEventListener("click", function(){
+  if (!cameraLigada || !video.videoWidth) {
+    toast("A câmera ainda não está ligada. Toque em ▶️ Ligar câmera, ou use uma foto da galeria.");
+    ligarCamera();
+    return;
+  }
+  var f = $("flash");
+  f.style.transition = "none"; f.style.opacity = "0.85";
+  requestAnimationFrame(function(){ f.style.transition = "opacity .35s"; f.style.opacity = "0"; });
+  carimbar(video, video.videoWidth, video.videoHeight, function(blob, agora){
+    guardarFoto(blob, agora);
+  });
+});
+$("btnFotoGaleria").addEventListener("click", function(){ $("fileFoto").click(); });
+$("fileFoto").addEventListener("change", function(){
+  var arq = $("fileFoto").files && $("fileFoto").files[0];
+  $("fileFoto").value = "";
+  if (!arq) return;
+  var url = URL.createObjectURL(arq);
+  var img = new Image();
+  img.onload = function(){
+    carimbar(img, img.naturalWidth, img.naturalHeight, function(blob, agora){
+      URL.revokeObjectURL(url);
+      guardarFoto(blob, agora);
+    });
+  };
+  img.onerror = function(){ URL.revokeObjectURL(url); toast("Não consegui ler essa foto. Tente outra. 😕"); };
+  img.src = url;
+});
+
+/* Galeria guardada no aparelho (IndexedDB; se falhar, fica só na sessão) */
+var dbPromise = null;
+function abrirDb(){
+  if (dbPromise) return dbPromise;
+  dbPromise = new Promise(function(resolve){
+    try {
+      var req = indexedDB.open("foto-hora", 1);
+      req.onupgradeneeded = function(){ req.result.createObjectStore("fotos", { keyPath: "id" }); };
+      req.onsuccess = function(){ resolve(req.result); };
+      req.onerror = function(){ resolve(null); };
+    } catch (e) { resolve(null); }
+  });
+  return dbPromise;
+}
+function dbOperacao(modo, fn){
+  return abrirDb().then(function(db){
+    if (!db) return null;
+    return new Promise(function(resolve){
+      try {
+        var tx = db.transaction("fotos", modo);
+        var req = fn(tx.objectStore("fotos"));
+        tx.oncomplete = function(){ resolve(req ? req.result : null); };
+        tx.onerror = function(){ resolve(null); };
+      } catch (e) { resolve(null); }
+    });
+  });
+}
+function guardarFoto(blob, agora){
+  var foto = {
+    id: "f" + agora.getTime() + Math.random().toString(36).slice(2, 7),
+    ts: agora.getTime(),
+    nome: nomeFoto(agora),
+    blob: blob,
+    url: URL.createObjectURL(blob)
+  };
+  fotos.unshift(foto);
+  desenharGaleria();
+  dbOperacao("readwrite", function(store){ return store.put({ id: foto.id, ts: foto.ts, nome: foto.nome, blob: foto.blob }); })
+    .then(function(){ toast("📸 Foto carimbada e guardada em Minhas fotos!"); });
+  abrirFoto(foto);
+}
+function carregarFotos(){
+  dbOperacao("readonly", function(store){ return store.getAll(); }).then(function(lista){
+    if (Array.isArray(lista)) {
+      fotos = lista.sort(function(a, b){ return b.ts - a.ts; }).map(function(f){
+        return { id: f.id, ts: f.ts, nome: f.nome, blob: f.blob, url: URL.createObjectURL(f.blob) };
+      });
+    }
+    desenharGaleria();
+  });
+}
+function desenharGaleria(){
+  var g = $("galeria");
+  g.innerHTML = "";
+  $("galeriaVazia").classList.toggle("hidden", fotos.length > 0);
+  fotos.forEach(function(foto){
+    var fig = document.createElement("figure");
+    var img = document.createElement("img");
+    img.src = foto.url;
+    img.alt = "Foto carimbada de " + fhFormatarDataHora(new Date(foto.ts));
+    img.loading = "lazy";
+    var cap = document.createElement("figcaption");
+    cap.textContent = fhFormatarDataHora(new Date(foto.ts));
+    fig.appendChild(img);
+    fig.appendChild(cap);
+    fig.addEventListener("click", function(){ abrirFoto(foto); });
+    g.appendChild(fig);
+  });
+}
+
+/* ================= ABRIR / BAIXAR / COMPARTILHAR / APAGAR ================= */
+function abrirFoto(foto){
+  fotoAberta = foto;
+  $("modalImg").src = foto.url;
+  $("modalQuando").textContent = "📸 " + fhFormatarDataHora(new Date(foto.ts));
+  $("modal").classList.add("aberto");
+}
+function fecharFoto(){
+  fotoAberta = null;
+  $("modal").classList.remove("aberto");
+  $("modalImg").removeAttribute("src");
+}
+$("btnFechar").addEventListener("click", fecharFoto);
+$("modal").addEventListener("click", function(e){ if (e.target === $("modal")) fecharFoto(); });
+function baixarFoto(foto){
+  var a = document.createElement("a");
+  a.href = foto.url;
+  a.download = foto.nome;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  toast("⬇️ Baixando a foto… no iPhone, se não baixar, use Compartilhar → Salvar Imagem.");
+}
+$("btnBaixar").addEventListener("click", function(){ if (fotoAberta) baixarFoto(fotoAberta); });
+$("btnCompartilhar").addEventListener("click", function(){
+  if (!fotoAberta) return;
+  var foto = fotoAberta;
+  var arquivo = null;
+  try { arquivo = new File([foto.blob], foto.nome, { type: "image/jpeg" }); } catch (e) {}
+  if (arquivo && navigator.share && navigator.canShare && navigator.canShare({ files: [arquivo] })) {
+    navigator.share({ files: [arquivo], title: "Foto com Hora" }).catch(function(){});
+  } else {
+    toast("Compartilhar direto não está disponível aqui; vou baixar a foto para você enviar. ⬇️");
+    baixarFoto(foto);
+  }
+});
+$("btnApagar").addEventListener("click", function(){
+  if (!fotoAberta) return;
+  var foto = fotoAberta;
+  if (!confirm("Apagar esta foto de " + fhFormatarDataHora(new Date(foto.ts)) + "?")) return;
+  fotos = fotos.filter(function(f){ return f.id !== foto.id; });
+  URL.revokeObjectURL(foto.url);
+  dbOperacao("readwrite", function(store){ return store.delete(foto.id); });
+  fecharFoto();
+  desenharGaleria();
+  toast("🗑️ Foto apagada.");
+});
+
+/* ================= INÍCIO ================= */
+carregarIconeGuardado();
+atualizarTextoGps();
+atualizarPrevia();
+ligarCamera();
+ligarGps();
+carregarFotos();
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", function(){
+    navigator.serviceWorker.register("sw.js").catch(function(){});
+  });
+}
+</script>
+<!-- Desenvolvido por Claudinho Maceió | Crédito do desenvolvedor registrado no código -->
+<footer id="mk-dev-credit">Desenvolvido por <b>Claudinho Maceió</b></footer>
+<script>
+/* Rastreador de uso — Central de Uso MK (Supabase) */
+(function(){
+  var SB_URL = "https://pxgseazqbdsiqinrosio.supabase.co";
+  var SB_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InB4Z3NlYXpxYmRzaXFpbnJvc2lvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY5MTMwNzksImV4cCI6MjExMjQ4OTA3OX0.D00byY4-gl_cq_DErYjOj2E335kQTkjDSz4e8VXgTPo";
+  var APP = "foto-hora";
+  var device = null;
+  try {
+    device = localStorage.getItem("mk-device-id");
+    if(!device){ device = "d" + Math.random().toString(36).slice(2) + Date.now().toString(36); localStorage.setItem("mk-device-id", device); }
+  } catch(e){ device = "anon"; }
+  function log(event){
+    try {
+      var body = { app: APP, event: event, device: device };
+      var hdrs = { "apikey": SB_KEY, "Authorization": "Bearer " + SB_KEY, "Content-Type": "application/json", "Prefer": "return=minimal" };
+      fetch(SB_URL + "/rest/v1/uso_mk", { method: "POST", headers: hdrs, body: JSON.stringify(body) }).catch(function(){});
+    } catch(e){}
+  }
+  window.__mkLogUso = log;
+  if(document.readyState === "complete"){ log("abriu"); }
+  else { window.addEventListener("load", function(){ log("abriu"); }); }
+})();
+</script>
+</body>
+</html>
