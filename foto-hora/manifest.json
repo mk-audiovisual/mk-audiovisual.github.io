@@ -1,1 +1,41 @@
-{"background_color":"#111111","description":"Tire foto com data, hora e localização carimbadas na parte de baixo, com ícone da empresa opcional.","display":"standalone","icons":[{"sizes":"192x192","src":"icon-192.png","type":"image/png"},{"sizes":"512x512","src":"icon-512.png","type":"image/png"},{"sizes":"180x180","src":"icon-180.png","type":"image/png"},{"purpose":"maskable","sizes":"512x512","src":"icon-maskable-512.png","type":"image/png"}],"id":"/foto-hora/","name":"Foto com Hora","scope":"/foto-hora/","short_name":"Foto com Hora","start_url":"/foto-hora/","theme_color":"#111111"}
+{
+  "background_color": "#111111",
+  "description": "Tire foto com data, hora e localização carimbadas na parte de baixo, com ícone da empresa opcional.",
+  "display": "standalone",
+  "icons": [
+    {
+      "sizes": "192x192",
+      "src": "icon-192.png",
+      "type": "image/png"
+    },
+    {
+      "sizes": "512x512",
+      "src": "icon-512.png",
+      "type": "image/png"
+    },
+    {
+      "sizes": "180x180",
+      "src": "icon-180.png",
+      "type": "image/png"
+    },
+    {
+      "purpose": "maskable",
+      "sizes": "512x512",
+      "src": "icon-maskable-512.png",
+      "type": "image/png"
+    }
+  ],
+  "id": "/foto-hora/",
+  "name": "Foto com Hora",
+  "scope": "/foto-hora/",
+  "short_name": "Foto com Hora",
+  "start_url": "/foto-hora/",
+  "theme_color": "#111111",
+  "prefer_related_applications": false,
+  "related_applications": [
+    {
+      "platform": "webapp",
+      "url": "https://mk-audiovisual.github.io/foto-hora/manifest.json"
+    }
+  ]
+}

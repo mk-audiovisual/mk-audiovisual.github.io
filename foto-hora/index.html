@@ -73,6 +73,20 @@
 <meta name="color-scheme" content="light dark">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon-180.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Foto com Hora">
+<script>
+/* Guarda o convite de instalação do navegador (Android/Chrome) assim que ele aparece,
+   para o botão "Instalar agora" poder abrir o instalador de verdade no toque. */
+window.__fhPromptInstalar = null;
+window.addEventListener("beforeinstallprompt", function(e){
+  e.preventDefault();
+  window.__fhPromptInstalar = e;
+  try { window.dispatchEvent(new Event("fh-prompt-instalar")); } catch (err) {}
+});
+</script>
 <style>
 :root{
   color-scheme: light dark;
@@ -109,6 +123,16 @@ body{font-family:Arial,Helvetica,sans-serif;background:#000;color:var(--text);ov
 .btn-tirar:active{transform:scale(.95)}
 .btn-virar{justify-self:end;width:54px;height:54px;border-radius:50%;border:1px solid rgba(255,255,255,.4);background:rgba(0,0,0,.38);color:#fff;font-size:24px;line-height:1;cursor:pointer;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
 .btn-virar:active{transform:scale(.95)}
+/* Instalador: aparece só na primeira abertura no navegador; instalado, some */
+.instalador{position:fixed;left:12px;right:12px;top:calc(74px + env(safe-area-inset-top));z-index:35;background:rgba(17,17,17,.94);color:#fff;border:2px solid var(--gold);border-radius:18px;padding:16px;box-shadow:0 10px 34px rgba(0,0,0,.55);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+@media (min-width:700px){.instalador{left:50%;right:auto;transform:translateX(-50%);width:560px}}
+.instalador h2{font-size:20px;line-height:1.3;margin-bottom:7px}
+.instalador p{font-size:15px;line-height:1.5;color:#f3f0e6}
+.instalador .passos{margin-top:10px;background:rgba(255,255,255,.1);border-radius:12px;padding:11px 13px;font-size:15px;line-height:1.6}
+.instalador .row{margin-top:12px}
+.instalador .btn{min-width:0}
+.btn-instalar-agora{background:var(--gold);color:#111;flex:1.4!important}
+.btn-instalar-depois{background:rgba(255,255,255,.14);color:#fff;flex:1!important}
 /* Ambiente de configuração (folha que sobe) */
 .config{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:40;display:none}
 .config.aberto{display:block}
@@ -167,9 +191,21 @@ footer#mk-dev-credit{text-align:center;padding:10px 10px 4px;font-size:12px;opac
 
 <!-- Topo discreto: versão + bolinha de configuração -->
 <div class="topo">
-  <span class="version-badge">v3</span>
+  <span class="version-badge">v4</span>
   <button class="btn-config" id="btnConfig" type="button" aria-label="Abrir configuração">⚙️</button>
 </div>
+
+<!-- Instalador da primeira vez: some depois de instalado e não pede de novo -->
+<section class="instalador hidden" id="instalador" aria-label="Instalar Foto com Hora no celular">
+  <h2>📲 Instalar Foto com Hora</h2>
+  <p>Instale agora, só nesta primeira vez. Depois de instalado, este aviso <b>some e não pede mais</b>. O aplicativo abre direto da tela inicial, funciona <b>offline</b> e a foto baixa no celular, sem salvar no servidor.</p>
+  <div class="passos hidden" id="instaladorPassos"></div>
+  <div class="row">
+    <button class="btn btn-instalar-agora" id="btnInstalarAgora" type="button">📲 Instalar agora</button>
+    <button class="btn btn-instalar-depois hidden" id="btnJaInstalei" type="button">✅ Já instalei</button>
+    <button class="btn btn-instalar-depois" id="btnInstalarDepois" type="button">Agora não</button>
+  </div>
+</section>
 
 <!-- Carimbo transparente: data, hora, ícone e localização sobre a foto -->
 <div class="faixa" id="faixaPrevia">
@@ -189,11 +225,21 @@ footer#mk-dev-credit{text-align:center;padding:10px 10px 4px;font-size:12px;opac
   <div class="config-folha">
     <div class="config-topo">
       <h2>⚙️ Configuração</h2>
-      <span class="version-badge">v3</span>
+      <span class="version-badge">v4</span>
       <button class="btn-fechar-config" id="btnFecharConfig" type="button" aria-label="Fechar configuração">✖️</button>
     </div>
     <p class="status" style="margin:0 4px 12px">Foto com data, hora e localização carimbadas de forma transparente na parte de baixo. O ícone da empresa é opcional e fica antes das informações.</p>
     <div class="status" id="statusGeral" style="margin:0 4px 12px"></div>
+
+    <section class="card hidden" id="cardInstalar" aria-label="Instalar no celular">
+      <h2>📲 Instalar no celular</h2>
+      <p class="dica" id="instalarConfigTexto">Instale para abrir direto da tela inicial e usar offline. Depois de instalado, o instalador some e não pede mais.</p>
+      <div class="status hidden" id="instalarConfigPassos" style="margin-top:0"></div>
+      <div class="row">
+        <button class="btn btn-ouro" id="btnInstalarConfig" type="button">📲 Instalar agora</button>
+        <button class="btn btn-ghost hidden" id="btnJaInstaleiConfig" type="button">✅ Já instalei</button>
+      </div>
+    </section>
 
     <section class="card" aria-label="Ícone da empresa">
       <h2>🏢 Ícone da empresa (opcional)</h2>
@@ -349,6 +395,25 @@ function fhDesenharCarimbo(ctx, W, H, linhas, iconeImg){
   ctx.restore();
   return { faixaY: faixaY, faixaH: faixaH, icone: iconeDesenho, textos: textosDesenho, transparente: true };
 }
+/* Instalador da primeira vez: instalado (standalone/app guardado/relacionado) nunca mostra;
+   já viu e tocou "Agora não" não pede de novo sozinho (fica só na configuração). */
+function fhDecidirInstalador(estado){
+  estado = estado || {};
+  if (estado.standalone || estado.instaladoGuardado || estado.instaladoRelacionado) {
+    return { mostrar: false, instalado: true, motivo: "instalado" };
+  }
+  if (estado.visto) return { mostrar: false, instalado: false, motivo: "ja-viu" };
+  return { mostrar: true, instalado: false, motivo: "primeira-vez" };
+}
+function fhPassosInstalar(plataforma){
+  if (plataforma === "iphone") {
+    return "No iPhone/iPad (Safari): toque em Compartilhar ⬆️, depois em “Adicionar à Tela de Início” e em “Adicionar”. Depois abra pelo ícone novo na tela inicial.";
+  }
+  if (plataforma === "android") {
+    return "No Android (Chrome): toque no menu ⋮ do navegador e em “Instalar app” (ou “Adicionar à tela inicial”). Depois abra pelo ícone novo na tela inicial.";
+  }
+  return "No menu do navegador, procure “Instalar app” ou “Adicionar à tela inicial”. Depois abra pelo ícone novo na tela inicial.";
+}
 /*PURE-END*/
 
 /* ================= ESTADO ================= */
@@ -371,6 +436,136 @@ function toast(msg){
   toastTimer = setTimeout(function(){ t.style.display = "none"; }, 4200);
 }
 function statusGeral(msg){ $("statusGeral").textContent = msg || ""; }
+
+/* ================= INSTALADOR (só na primeira vez) ================= */
+var FH_INSTALADO_KEY = "foto-hora-instalado";
+var FH_INSTALADOR_VISTO_KEY = "foto-hora-instalador-visto";
+var fhInstalado = false;
+function fhGuardado(chave){
+  try { return localStorage.getItem(chave) === "1"; } catch (e) { return false; }
+}
+function fhGuardar(chave){
+  try { localStorage.setItem(chave, "1"); } catch (e) {}
+}
+function fhEstaStandalone(){
+  try {
+    if (window.matchMedia && (window.matchMedia("(display-mode: standalone)").matches ||
+        window.matchMedia("(display-mode: fullscreen)").matches)) return true;
+  } catch (e) {}
+  if (window.navigator && window.navigator.standalone === true) return true; /* iPhone instalado */
+  if (document.referrer && document.referrer.indexOf("android-app://") === 0) return true;
+  return false;
+}
+function fhPlataforma(){
+  var ua = (navigator.userAgent || "").toLowerCase();
+  var ipad = ua.indexOf("ipad") !== -1 || (ua.indexOf("macintosh") !== -1 && navigator.maxTouchPoints > 1);
+  if (ua.indexOf("iphone") !== -1 || ua.indexOf("ipod") !== -1 || ipad) return "iphone";
+  if (ua.indexOf("android") !== -1) return "android";
+  return "outro";
+}
+function fhMarcarInstalado(avisar){
+  fhInstalado = true;
+  fhGuardar(FH_INSTALADO_KEY);
+  fhGuardar(FH_INSTALADOR_VISTO_KEY);
+  window.__fhPromptInstalar = null;
+  $("instalador").classList.add("hidden");
+  $("cardInstalar").classList.add("hidden");
+  if (avisar) toast("✅ Instalado! O instalador sumiu e não pede mais. Abra pelo ícone na tela inicial.");
+}
+function fhMostrarPassosInstalar(){
+  var passos = fhPassosInstalar(fhPlataforma());
+  var caixa = $("instaladorPassos");
+  caixa.textContent = passos;
+  caixa.classList.remove("hidden");
+  $("btnJaInstalei").classList.remove("hidden");
+  var caixaConfig = $("instalarConfigPassos");
+  caixaConfig.textContent = passos;
+  caixaConfig.classList.remove("hidden");
+  $("btnJaInstaleiConfig").classList.remove("hidden");
+}
+function fhTentarInstalar(){
+  var promptEvento = window.__fhPromptInstalar;
+  if (promptEvento && typeof promptEvento.prompt === "function") {
+    /* Instalador de verdade do navegador (Android/Chrome) */
+    try {
+      promptEvento.prompt();
+      var escolha = promptEvento.userChoice;
+      window.__fhPromptInstalar = null;
+      if (escolha && typeof escolha.then === "function") {
+        escolha.then(function(resultado){
+          if (resultado && resultado.outcome === "accepted") {
+            fhMarcarInstalado(false);
+            toast("✅ Instalando… depois abra pelo ícone na tela inicial. O instalador some e não pede mais.");
+          } else {
+            /* Recusou no instalador do navegador: não pede de novo sozinho;
+               continua podendo instalar pela configuração ⚙️. */
+            fhGuardar(FH_INSTALADOR_VISTO_KEY);
+            $("instalador").classList.add("hidden");
+            toast("Tudo bem. Se mudar de ideia, instale pela configuração ⚙️.");
+          }
+        }).catch(function(){ fhMostrarPassosInstalar(); });
+      }
+      return;
+    } catch (e) { /* cai para os passos manuais abaixo */ }
+  }
+  /* Navegador não ofereceu instalador (iPhone, ou Android ainda sem convite): passos na tela */
+  fhMostrarPassosInstalar();
+}
+$("btnInstalarAgora").addEventListener("click", fhTentarInstalar);
+$("btnInstalarConfig").addEventListener("click", fhTentarInstalar);
+$("btnInstalarDepois").addEventListener("click", function(){
+  fhGuardar(FH_INSTALADOR_VISTO_KEY);
+  $("instalador").classList.add("hidden");
+  toast("Tudo bem, não peço de novo. Para instalar depois, abra a configuração ⚙️.");
+});
+function fhJaInstalei(){ fhMarcarInstalado(true); }
+$("btnJaInstalei").addEventListener("click", fhJaInstalei);
+$("btnJaInstaleiConfig").addEventListener("click", fhJaInstalei);
+window.addEventListener("appinstalled", function(){ fhMarcarInstalado(true); });
+window.addEventListener("fh-prompt-instalar", function(){
+  /* O convite chegou depois: se o cartão está aberto com passos, volta ao botão direto. */
+  if (fhInstalado) return;
+  $("instaladorPassos").classList.add("hidden");
+  $("btnJaInstalei").classList.add("hidden");
+  $("instalarConfigPassos").classList.add("hidden");
+  $("btnJaInstaleiConfig").classList.add("hidden");
+});
+function fhIniciarInstalador(){
+  var standalone = fhEstaStandalone();
+  var decisao = fhDecidirInstalador({
+    standalone: standalone,
+    instaladoGuardado: fhGuardado(FH_INSTALADO_KEY),
+    instaladoRelacionado: false,
+    visto: fhGuardado(FH_INSTALADOR_VISTO_KEY)
+  });
+  if (decisao.instalado) { fhMarcarInstalado(false); return; }
+  /* Ainda não instalado: a opção manual fica na configuração, sem ficar pedindo. */
+  $("cardInstalar").classList.remove("hidden");
+  if (!decisao.mostrar) return;
+  function mostrarPrimeiraVez(){
+    if (fhInstalado || fhEstaStandalone()) { fhMarcarInstalado(false); return; }
+    $("instalador").classList.remove("hidden");
+  }
+  /* Se o navegador souber dizer que já está instalado (Android), nem mostra o cartão. */
+  if (navigator.getInstalledRelatedApps) {
+    var terminou = false;
+    var relogio = setTimeout(function(){ if (!terminou) { terminou = true; mostrarPrimeiraVez(); } }, 800);
+    navigator.getInstalledRelatedApps().then(function(apps){
+      if (terminou) return;
+      terminou = true;
+      clearTimeout(relogio);
+      if (apps && apps.length) fhMarcarInstalado(false);
+      else mostrarPrimeiraVez();
+    }).catch(function(){
+      if (terminou) return;
+      terminou = true;
+      clearTimeout(relogio);
+      mostrarPrimeiraVez();
+    });
+  } else {
+    mostrarPrimeiraVez();
+  }
+}
 
 /* ================= PRÉVIA DA FAIXA (tempo real) ================= */
 function iconeAtivo(){ return !!(iconeLigado && iconeImg && iconeImg.complete && iconeImg.naturalWidth > 0); }
@@ -786,6 +981,7 @@ $("btnApagar").addEventListener("click", function(){
 });
 
 /* ================= INÍCIO ================= */
+fhIniciarInstalador();
 carregarIconeGuardado();
 carregarBaixarAuto();
 atualizarTextoGps();
