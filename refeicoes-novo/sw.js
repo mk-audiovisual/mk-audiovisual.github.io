@@ -1,5 +1,5 @@
-/* Controle de Refeições (novo) — Service Worker v5 */
-var CACHE = "refeicoes-novo-v5";
+/* Controle de Refeições (novo) — Service Worker v6 */
+var CACHE = "refeicoes-novo-v6";
 var FILES = ["./", "index.html", "manifest.json", "icon-192.png", "icon-512.png", "icon-maskable-512.png", "icon-180.png"];
 self.addEventListener("install", function (e) {
   e.waitUntil(
@@ -8,7 +8,7 @@ self.addEventListener("install", function (e) {
         /* Um arquivo que falhar (ex.: durante a publicação) não pode
            derrubar a instalação inteira do service worker — era isso
            que podia deixar o aplicativo sem instalar como PWA. */
-        return Promise.all(FILES.map(function (f) { return c.add(f).catch(function () { return null; }); }));
+        return Promise.all(FILES.map(function (f) { return c.add(new Request(f, { cache: "reload" })).catch(function () { return c.add(f).catch(function () { return null; }); }); }));
       })
       .then(function () { return self.skipWaiting(); })
   );
@@ -28,7 +28,7 @@ self.addEventListener("fetch", function (e) {
      Sem internet, cai para a copia guardada. */
   if (e.request.mode === "navigate") {
     e.respondWith(
-      fetch(e.request).then(function (res) {
+      fetch(e.request.url, { cache: "no-store", credentials: "same-origin" }).then(function (res) {
         var copy = res.clone();
         caches.open(CACHE).then(function (c) { c.put("index.html", copy); });
         return res;
@@ -51,4 +51,9 @@ self.addEventListener("fetch", function (e) {
       });
     })
   );
+});
+
+/* v6: a pagina pede para a versao nova assumir na hora. */
+self.addEventListener("message", function (e) {
+  if (e.data && e.data.type === "SKIP_WAITING") self.skipWaiting();
 });

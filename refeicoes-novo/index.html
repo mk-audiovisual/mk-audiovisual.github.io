@@ -176,6 +176,11 @@ header{box-shadow:0 10px 30px rgba(15,23,42,.35) !important}
 #v4SyncBadge.v4-ok{background:#065f46 !important;border-color:#10b981 !important;color:#ecfdf5 !important}
 #v4SyncBadge.v4-wait{background:#92400e !important;border-color:#f59e0b !important;color:#fffbeb !important}
 #v4SyncBadge.v4-err{background:#7f1d1d !important;border-color:#f87171 !important;color:#fef2f2 !important}
+/* v6: botao sair + aviso de nova versao */
+#v6SairBtn{min-height:40px}
+#v6NovaVersao{position:fixed;left:12px;right:12px;bottom:92px;z-index:90;max-width:34rem;margin:0 auto;background:#0f172a;color:#fff;border:2px solid #f59e0b;border-radius:18px;padding:14px;box-shadow:0 18px 44px rgba(15,23,42,.45);display:none}
+#v6NovaVersao.mostrar{display:block}
+#v6NovaVersao button{width:100%;min-height:52px;margin-top:10px;border-radius:14px;background:linear-gradient(90deg,#ea580c,#f59e0b);color:#fff;font-weight:900;font-size:16px;cursor:pointer;border:none}
 </style>
 </head>
 <body class="text-slate-800 antialiased pb-16">
@@ -197,7 +202,7 @@ header{box-shadow:0 10px 30px rgba(15,23,42,.35) !important}
 @keyframes mkspin{to{transform:rotate(360deg)}}
 </style>
 <div id="mk-gate" role="dialog" aria-label="Acesso restrito">
-  <div title="Versão do sistema" style="position:fixed;top:12px;right:12px;z-index:1;padding:3px 10px;border-radius:9999px;background:#fbbf24;color:#0f172a;border:1px solid #fde68a;font-size:12px;font-weight:900;letter-spacing:.02em">v5</div>
+  <div title="Versão do sistema" style="position:fixed;top:12px;right:12px;z-index:1;padding:3px 10px;border-radius:9999px;background:#fbbf24;color:#0f172a;border:1px solid #fde68a;font-size:12px;font-weight:900;letter-spacing:.02em">v6</div>
   <div class="mk-box" id="mk-gate-check">
     <div class="mk-logo">🔒</div>
     <h1>Verificando acesso...</h1>
@@ -440,7 +445,7 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
                 <div>
                     <h1 class="text-lg sm:text-xl font-extrabold tracking-tight leading-tight flex items-center gap-2">
                         <span>Controle de Refeições</span>
-                        <span id="seloVersaoTopo" title="Versão do sistema" class="shrink-0 px-2 py-0.5 rounded-full bg-amber-400 text-slate-900 border border-amber-200 text-[11px] sm:text-xs font-black tracking-wide shadow-sm">v5</span>
+                        <span id="seloVersaoTopo" title="Versão do sistema" class="shrink-0 px-2 py-0.5 rounded-full bg-amber-400 text-slate-900 border border-amber-200 text-[11px] sm:text-xs font-black tracking-wide shadow-sm">v6</span>
                         <button type="button" id="v4SyncBadge" title="Atualizar agora" onclick="if(window.__refSbCycle)window.__refSbCycle()" class="shrink-0 px-2 py-0.5 rounded-full bg-slate-700 text-slate-100 border border-slate-500 text-[11px] sm:text-xs font-bold tracking-wide shadow-sm cursor-pointer">🔄 Atualizando…</button>
                     </h1>
                     <p class="text-xs text-slate-300">
@@ -461,6 +466,12 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
                     class="px-3 py-2 rounded-xl bg-slate-700 hover:bg-slate-600 text-xs font-semibold text-white transition flex items-center gap-1.5 cursor-pointer">
                     <span>📲</span>
                     <span class="hidden sm:inline">Instalar app</span>
+                </button>
+
+                <button type="button" id="v6SairBtn" onclick="v6SairDoSistema()" title="Sair do sistema e atualizar"
+                    class="px-3 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-xs font-extrabold text-white transition flex items-center gap-1.5 cursor-pointer">
+                    <span>🚪</span>
+                    <span>Sair</span>
                 </button>
             </div>
         </div>
@@ -605,6 +616,13 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
       </div>
     </section>
     <button type="button" id="s30AdminBall" title="Administrador" aria-label="Administrador" onclick="s30AdminBall()">🔐</button>
+
+    <!-- v6: aviso de nova versao pronta -->
+    <div id="v6NovaVersao" role="alert">
+      <p class="font-extrabold text-base">🆕 Nova versão pronta!</p>
+      <p class="text-sm text-slate-300 mt-1">Toque para recarregar e entrar na versão nova. Seus pedidos ficam salvos no servidor.</p>
+      <button type="button" onclick="v6RecarregarNovaVersao()">🔄 Recarregar agora</button>
+    </div>
 
     <!-- v3: editar pedido individual (administrador) -->
     <div id="v3EditModal" class="fixed inset-0 bg-slate-900/70 z-[70] hidden items-center justify-center p-4">
@@ -1065,7 +1083,7 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
     <!-- Sincronização com o banco de dados (Supabase): roda em paralelo
          com o Google Drive, que continua como reserva até testar. -->
     <div id="refSbBar" class="max-w-7xl mx-auto px-4 pb-4 text-center">
-      <span id="refSbStatus" class="text-[11px] text-slate-500"></span> <span class="text-[11px] font-bold text-slate-500">v5</span>
+      <span id="refSbStatus" class="text-[11px] text-slate-500"></span> <span class="text-[11px] font-bold text-slate-500">v6</span>
       <span class="inline-flex gap-3 ml-1">
         <button id="btnRefSbSyncNow" type="button" class="text-[11px] font-bold text-slate-500 hover:text-slate-600 underline cursor-pointer">Sincronizar agora</button>
       </span>
@@ -6156,7 +6174,163 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
 </script>
 
 <script>
-    if ("serviceWorker" in navigator) { navigator.serviceWorker.register("sw.js").catch(function () {}); }
+    /* ======================================================================
+       v6 — SAIR DO SISTEMA + ATUALIZACAO RAPIDA DA VERSAO
+       Relato: "o sistema foi para a versao 6 e ficou na versao 5" e
+       pedido de um botao para sair para atualizar. Causa: a pagina
+       antiga continua aberta mesmo com o service worker novo ativo, e
+       o registro simples podia conferir o sw.js pelo cache HTTP.
+       - Registro com updateViaCache:"none": o sw.js e conferido na
+         rede, nunca pelo cache HTTP do navegador.
+       - reg.update() ao abrir, ao voltar para a tela e a cada 60s.
+       - Versao nova instalada esperando: aviso grande na tela com
+         botao "Recarregar agora" (SKIP_WAITING + recarregar).
+       - Botao Sair (cabecalho): tenta sincronizar o que estiver
+         pendente, limpa sessao/login/administrador deste aparelho,
+         apaga os caches das refeicoes (so com internet, para nunca
+         deixar o aparelho sem a copia offline) e recarrega com
+         endereco novo (?atualizado=...), forcando a versao nova.
+       - NAO apaga dado nenhum: pedidos, cadastro, cardapio, fila de
+         envio, lapides e cofre continuam no aparelho e no servidor.
+         Ao entrar de novo, tudo volta do servidor.
+       ====================================================================== */
+    (function(){
+      "use strict";
+      var VERSAO6 = "v6";
+      var registroSW = null, recarregando6 = false, tinhaControlador6 = false;
+      try { tinhaControlador6 = !!("serviceWorker" in navigator && navigator.serviceWorker.controller); } catch(e){}
+
+      function mostrarAvisoNovaVersao(){
+        try { var b = document.getElementById("v6NovaVersao"); if(b) b.classList.add("mostrar"); } catch(e){}
+      }
+      function esconderAvisoNovaVersao(){
+        try { var b = document.getElementById("v6NovaVersao"); if(b) b.classList.remove("mostrar"); } catch(e){}
+      }
+      function urlAtualizada(){
+        try {
+          var u = new URL(window.location.href);
+          u.searchParams.set("atualizado", String(Date.now()));
+          return u.toString();
+        } catch(e){ return window.location.href; }
+      }
+      function recarregarUmaVez(){
+        if(recarregando6) return;
+        recarregando6 = true;
+        try { window.location.replace(urlAtualizada()); }
+        catch(e){ try { window.location.reload(); } catch(e2){} }
+      }
+      /* Limpa SO sessao/login/administrador deste aparelho. Dado do
+         sistema (pedidos/cadastro/cardapio/fila/lapides/cofre) fica. */
+      function limparSessao6(){
+        try { if(typeof window.s29LockAdmin === "function") window.s29LockAdmin(); } catch(e){}
+        try { document.body.classList.remove("admin29"); } catch(e){}
+        ["mk-sessao-refeicoes", "mk-logins-refeicoes",
+         "refeicoes-admin-hash-v29", "refeicoes_drive_token"].forEach(function(k){
+          try { localStorage.removeItem(k); } catch(e){}
+        });
+        /* Bloqueio por tentativas erradas NAO e limpo (seguranca). */
+      }
+      function apagarCachesRefeicoes(){
+        if(!("caches" in window) || !window.caches || !caches.keys) return Promise.resolve(0);
+        return caches.keys().then(function(keys){
+          var alvos = keys.filter(function(k){ return String(k).indexOf("refeicoes") !== -1; });
+          return Promise.all(alvos.map(function(k){ return caches.delete(k); }))
+            .then(function(){ return alvos.length; });
+        }).catch(function(){ return 0; });
+      }
+      function sincronizarAntesDeSair(){
+        try {
+          if(typeof window.__refSbCycle !== "function") return Promise.resolve(false);
+          var ciclo = window.__refSbCycle();
+          if(!ciclo || typeof ciclo.then !== "function") return Promise.resolve(true);
+          return Promise.race([
+            ciclo.then(function(){ return true; }).catch(function(){ return false; }),
+            new Promise(function(res){ setTimeout(function(){ res(false); }, 4000); })
+          ]);
+        } catch(e){ return Promise.resolve(false); }
+      }
+      function pedirAtualizacaoSW(){
+        try {
+          if(registroSW && registroSW.update) return registroSW.update().catch(function(){ return null; });
+          if("serviceWorker" in navigator && navigator.serviceWorker.getRegistration)
+            return navigator.serviceWorker.getRegistration().then(function(r){
+              registroSW = r || registroSW;
+              return (r && r.update) ? r.update().catch(function(){ return null; }) : null;
+            }).catch(function(){ return null; });
+        } catch(e){}
+        return Promise.resolve(null);
+      }
+      function ativarEsperando(){
+        try {
+          var w = registroSW && (registroSW.waiting || registroSW.installing);
+          if(w && w.postMessage) w.postMessage({ type: "SKIP_WAITING" });
+          return !!w;
+        } catch(e){ return false; }
+      }
+
+      /* Botao Sair do cabecalho */
+      window.v6SairDoSistema = function(){
+        var online = !(typeof navigator !== "undefined" && navigator.onLine === false);
+        var msg = online
+          ? "Sair do sistema?\n\nVai pedir login de novo e já entra atualizado na versão nova.\nSeus pedidos ficam salvos no servidor."
+          : "Você está sem internet.\n\nSair mesmo assim? Para entrar de novo vai precisar de internet.\nSeus pedidos ficam salvos neste aparelho e no servidor.";
+        try { if(typeof window.confirm === "function" && !window.confirm(msg)) return Promise.resolve(false); } catch(e){}
+        return sincronizarAntesDeSair().then(function(){
+          limparSessao6();
+          esconderAvisoNovaVersao();
+          if(!online){ recarregarUmaVez(); return true; }
+          return pedirAtualizacaoSW().then(function(){
+            ativarEsperando();
+            return apagarCachesRefeicoes();
+          }).then(function(){ recarregarUmaVez(); return true; })
+            .catch(function(){ recarregarUmaVez(); return true; });
+        });
+      };
+
+      /* Botao do aviso de nova versao */
+      window.v6RecarregarNovaVersao = function(){
+        esconderAvisoNovaVersao();
+        var tinha = ativarEsperando();
+        /* Se havia versao esperando, o controllerchange recarrega;
+           reserva de 1,5s caso ele nao dispare. */
+        setTimeout(recarregarUmaVez, tinha ? 1500 : 0);
+      };
+
+      function vigiarRegistro(reg){
+        if(!reg) return;
+        registroSW = reg;
+        if(reg.waiting && tinhaControlador6) mostrarAvisoNovaVersao();
+        if(reg.addEventListener) reg.addEventListener("updatefound", function(){
+          var novo = reg.installing;
+          if(!novo || !novo.addEventListener) return;
+          novo.addEventListener("statechange", function(){
+            if(novo.state === "installed" && tinhaControlador6) mostrarAvisoNovaVersao();
+          });
+        });
+      }
+      if("serviceWorker" in navigator){
+        navigator.serviceWorker.register("sw.js", { updateViaCache: "none" })
+          .then(function(reg){
+            vigiarRegistro(reg);
+            if(reg && reg.update) reg.update().catch(function(){});
+          }).catch(function(){});
+        if(navigator.serviceWorker.addEventListener)
+          navigator.serviceWorker.addEventListener("controllerchange", function(){
+            /* Controlador novo assumiu com a pagina antiga aberta:
+               avisa (nao recarrega no meio de um pedido sem tocar). */
+            if(tinhaControlador6) mostrarAvisoNovaVersao();
+            tinhaControlador6 = true;
+          });
+        window.addEventListener("focus", pedirAtualizacaoSW);
+        document.addEventListener("visibilitychange", function(){ if(!document.hidden) pedirAtualizacaoSW(); });
+        setInterval(pedirAtualizacaoSW, 60000);
+      }
+      window.__v6Test = { versao: VERSAO6, sair: window.v6SairDoSistema,
+        recarregarNovaVersao: window.v6RecarregarNovaVersao,
+        limparSessao: limparSessao6, apagarCaches: apagarCachesRefeicoes,
+        mostrarAviso: mostrarAvisoNovaVersao, vigiarRegistro: vigiarRegistro,
+        urlAtualizada: urlAtualizada };
+    })();
     /* Instalação PWA: guarda o convite do Chrome e mostra o botão
        "Instalar aplicativo" no modal quando ele estiver disponível. */
     var __pwaPrompt = null;
@@ -6185,7 +6359,7 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
       <div class="max-w-lg mx-auto bg-white rounded-2xl shadow p-5 space-y-4">
         <div class="text-center">
           <div class="text-3xl">🍱</div>
-          <h1 class="text-lg font-extrabold text-slate-800">Faça seu pedido <span title="Versão do sistema" class="align-middle px-2 py-0.5 rounded-full bg-amber-400 text-slate-900 border border-amber-200 text-[11px] font-black">v5</span></h1>
+          <h1 class="text-lg font-extrabold text-slate-800">Faça seu pedido <span title="Versão do sistema" class="align-middle px-2 py-0.5 rounded-full bg-amber-400 text-slate-900 border border-amber-200 text-[11px] font-black">v6</span></h1>
           <p id="orderPageTitle" class="text-sm text-slate-500">Escolha seu nome e o que você quer comer.</p>
         </div>
         <img id="orderMenuPhoto" class="w-full rounded-xl hidden" alt="Cardápio do dia">
