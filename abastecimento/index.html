@@ -167,6 +167,13 @@ td.num, th.num { text-align: right; }
 .print-photos figure { border: 1px solid #ccc; border-radius: 8px; padding: 6px; }
 .print-photos img { width: 100%; border-radius: 6px; }
 .print-photos figcaption { font-size: 12px; text-align: center; margin-top: 4px; }
+.cam-overlay { position: fixed; inset: 0; background: rgba(0,0,0,.92); z-index: 9999; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 12px; }
+.cam-overlay.hidden { display: none; }
+.cam-overlay video { width: 100%; max-width: 640px; max-height: 62vh; background: #000; border-radius: 12px; }
+.cam-stamp-live { width: 100%; max-width: 640px; background: rgba(0,0,0,.85); color: #fff; font-size: 14px; line-height: 1.5; padding: 8px 12px; border-radius: 0 0 12px 12px; margin-top: -6px; word-break: break-word; }
+.cam-actions { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-top: 14px; }
+.cam-actions .btn { margin-top: 0; font-size: 17px; padding: 14px 22px; }
+.btn-camera { background: #f59e0b; color: #111827; }
 @media print {
   body * { visibility: hidden; }
   #printArea, #printArea * { visibility: visible; color: #000 !important; }
@@ -465,7 +472,7 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
 </script>
 
 <header>
-  <h1>Abastecimento — REP <span class="version-badge" title="Versão do sistema">v13</span></h1>
+  <h1>Abastecimento — REP <span class="version-badge" title="Versão do sistema">v14</span></h1>
   <p>Foto do marcador, cálculo por máquina, relatório e pedido de diesel</p>
 </header>
 <div class="tabs">
@@ -493,7 +500,10 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
     <div class="total" id="totalDia">Total do dia: 0,0 L</div>
     <div class="nota-box">
       <label style="margin-top:0">🧾 Foto da nota (vai no final do relatório e do PDF)</label>
+      <div class="row" style="margin-bottom:8px"><button type="button" class="btn btn-camera" style="margin-top:0" onclick="openCameraNota()">📷 Tirar foto da nota</button></div>
+      <label style="margin-top:0">Ou escolher da galeria:</label>
       <input type="file" accept="image/*" onchange="notaPhotoStep(event)">
+      <div id="notaCamStatus" style="font-size:12px;color:var(--teal-text);margin-top:4px"></div>
       <div id="notaPreview"></div>
     </div>
     <div class="row">
@@ -560,6 +570,14 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
     <p style="font-size:12px;color:var(--muted-2);margin-top:10px">O lembrete aparece aqui no aplicativo e a Muse te avisa no WhatsApp no dia de pedir, na hora que você combinar com ela.</p>
   </div>
 </main>
+<div id="camOverlay" class="cam-overlay hidden" role="dialog" aria-label="Câmera">
+  <video id="camVideo" autoplay playsinline muted></video>
+  <div id="camStampLive" class="cam-stamp-live">Preparando câmera...</div>
+  <div class="cam-actions">
+    <button type="button" class="btn btn-camera" id="camShoot" onclick="capturePhoto()">📸 Fotografar</button>
+    <button type="button" class="btn btn-ghost" onclick="closeCamera()">Cancelar</button>
+  </div>
+</div>
 <script>
 var KEY = "abastecimento_rep_v1";
 var CFGKEY = "abastecimento_rep_cfg_v1";
@@ -610,7 +628,9 @@ function renderSteps(){
   box.innerHTML = steps.map(function(s, i){
     return '<div class="step"><div class="grid2"><div><label>Máquina</label><select onchange="changeMachine(' + i + ',this.value)">' + machineOptions(s.machine) + '</select></div>' +
     '<div><label>Leitura da bomba (litros)</label><input type="number" step="0.1" value="' + s.reading + '" placeholder="Ex.: 95,9" oninput="steps[' + i + '].reading=this.value;calcSteps()"></div></div>' +
-    '<label>Foto do marcador ou da nota (lê os litros sozinha)</label><input type="file" accept="image/*" onchange="photoStep(event,' + i + ')">' +
+    '<label>Foto do marcador ou da nota (lê os litros sozinha)</label>' +
+    '<div class="row" style="margin-bottom:8px"><button type="button" class="btn btn-camera" style="margin-top:0" onclick="openCameraStep(' + i + ')">📷 Tirar foto agora</button></div>' +
+    '<label style="margin-top:0">Ou escolher da galeria:</label><input type="file" accept="image/*" onchange="photoStep(event,' + i + ')">' +
     '<div style="font-size:12px;color:var(--teal-text);margin-top:4px" id="ocr-' + i + '"></div>' +
     (s.photo ? '<img src="' + s.photo + '">' : "") +
     '<div style="margin-top:8px"><span class="litros" id="litros-' + i + '"></span> <button class="btn btn-ghost" style="margin:0;padding:6px 10px;font-size:12px" onclick="steps.splice(' + i + ',1);renderSteps()">Remover</button></div></div>';
@@ -657,6 +677,241 @@ function renderNota(){
   if(!box) return;
   box.innerHTML = notaPhoto ? '<img src="' + notaPhoto + '"><div><button class="btn btn-ghost" style="padding:6px 12px;font-size:13px" onclick="notaPhoto=\'\';renderNota()">Remover foto da nota</button></div>' : '<p style="font-size:12px;color:var(--muted-2);margin-top:6px">Nenhuma foto da nota ainda.</p>';
 }
+
+/* ================= CÂMERA COM CARIMBO (v14) =================
+   Tirar foto dentro do sistema (câmera traseira preferencial), com
+   data, hora e localização em tempo real carimbadas numa faixa
+   acrescentada EMBAIXO da foto (não cobre o marcador). O OCR roda
+   na imagem limpa, antes do carimbo. A foto carimbada é a que
+   salva, sincroniza e vai no relatório/PDF. Galeria continua igual. */
+var camTarget = null; /* {type:"step", i} ou {type:"nota"} */
+var camStream = null;
+var camClockTimer = null;
+var camPos = null;      /* {lat, lon, acc} mais recente */
+var camAddress = "";    /* endereço reverso, se conseguir */
+var camLocNote = "";    /* aviso honesto quando não há GPS/endereço */
+
+function pad2(n){ return String(n).padStart(2, "0"); }
+function fmtStampDateTime(d){
+  return pad2(d.getDate()) + "/" + pad2(d.getMonth() + 1) + "/" + d.getFullYear() +
+         " às " + pad2(d.getHours()) + ":" + pad2(d.getMinutes()) + ":" + pad2(d.getSeconds());
+}
+function fmtCoords(lat, lon, acc){
+  var t = "GPS: " + Number(lat).toFixed(6) + ", " + Number(lon).toFixed(6);
+  if(acc != null && isFinite(acc)) t += " (±" + Math.round(acc) + " m)";
+  return t;
+}
+function buildStampLines(dateObj, pos, address, note){
+  var lines = ["📅 " + fmtStampDateTime(dateObj)];
+  if(address) lines.push("📍 " + address);
+  if(pos) lines.push(fmtCoords(pos.lat, pos.lon, pos.acc));
+  if(!pos && note) lines.push("📍 " + note);
+  if(pos && !address && note) lines.push(note);
+  return lines;
+}
+function wrapStampLines(ctx, lines, maxW){
+  var out = [];
+  lines.forEach(function(line){
+    var words = String(line).split(/\s+/), cur = "";
+    words.forEach(function(w){
+      var test = cur ? cur + " " + w : w;
+      if(ctx.measureText(test).width > maxW && cur){ out.push(cur); cur = w; }
+      else cur = test;
+    });
+    if(cur) out.push(cur);
+  });
+  return out;
+}
+/* Devolve NOVO canvas: foto original + faixa preta embaixo com o carimbo. */
+function stampCanvas(src, lines){
+  var fontSize = Math.max(20, Math.round(src.width * 0.032));
+  var pad = Math.round(fontSize * 0.7);
+  var lineH = Math.round(fontSize * 1.35);
+  var meas = document.createElement("canvas").getContext("2d");
+  meas.font = "bold " + fontSize + "px Arial, Helvetica, sans-serif";
+  var wrapped = wrapStampLines(meas, lines, src.width - pad * 2);
+  var bandH = wrapped.length * lineH + pad * 2;
+  var out = document.createElement("canvas");
+  out.width = src.width; out.height = src.height + bandH;
+  var ctx = out.getContext("2d");
+  ctx.drawImage(src, 0, 0);
+  ctx.fillStyle = "rgba(0,0,0,0.88)";
+  ctx.fillRect(0, src.height, out.width, bandH);
+  ctx.fillStyle = "#ffffff";
+  ctx.font = "bold " + fontSize + "px Arial, Helvetica, sans-serif";
+  ctx.textBaseline = "top";
+  wrapped.forEach(function(line, idx){
+    ctx.fillText(line, pad, src.height + pad + idx * lineH);
+  });
+  return out;
+}
+function camStatusEl(){
+  if(!camTarget) return null;
+  return document.getElementById(camTarget.type === "nota" ? "notaCamStatus" : "ocr-" + camTarget.i);
+}
+function camSay(msg){ var el = camStatusEl(); if(el) el.textContent = msg; }
+function updateCamLive(){
+  var el = document.getElementById("camStampLive");
+  if(!el || !camTarget) return;
+  var lines = buildStampLines(new Date(), camPos, camAddress, camLocNote || "buscando localização...");
+  el.textContent = lines.join("  •  ");
+}
+/* Geocodificação reversa gratuita (OpenStreetMap/Nominatim). Sem internet
+   ou sem resposta, segue só com as coordenadas — nunca trava a foto. */
+function reverseGeocode(pos){
+  if(!window.fetch || !pos) return Promise.resolve("");
+  var url = "https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=18&addressdetails=1&lat=" +
+            encodeURIComponent(pos.lat) + "&lon=" + encodeURIComponent(pos.lon);
+  var ctrl = window.AbortController ? new AbortController() : null;
+  var timer = ctrl ? setTimeout(function(){ try { ctrl.abort(); } catch(e){} }, 4500) : null;
+  return fetch(url, ctrl ? { signal: ctrl.signal } : undefined)
+    .then(function(r){ if(timer) clearTimeout(timer); return r.ok ? r.json() : null; })
+    .then(function(j){
+      if(!j) return "";
+      var a = j.address || {};
+      var parts = [];
+      var rua = a.road || a.pedestrian || a.footway || "";
+      if(rua) parts.push(rua + (a.house_number ? ", " + a.house_number : ""));
+      var bairro = a.suburb || a.neighbourhood || a.city_district || "";
+      if(bairro) parts.push(bairro);
+      var cidade = a.city || a.town || a.village || a.municipality || "";
+      if(cidade) parts.push(cidade + (a.state ? "/" + a.state : ""));
+      if(parts.length) return parts.join(" — ");
+      return j.display_name ? String(j.display_name).slice(0, 140) : "";
+    })
+    .catch(function(){ if(timer) clearTimeout(timer); return ""; });
+}
+function requestPosition(timeoutMs){
+  return new Promise(function(resolve){
+    if(!navigator.geolocation){ resolve(null); return; }
+    var done = false;
+    var guard = setTimeout(function(){ if(!done){ done = true; resolve(null); } }, timeoutMs + 500);
+    navigator.geolocation.getCurrentPosition(
+      function(p){ if(done) return; done = true; clearTimeout(guard);
+        resolve({ lat: p.coords.latitude, lon: p.coords.longitude, acc: p.coords.accuracy }); },
+      function(){ if(done) return; done = true; clearTimeout(guard); resolve(null); },
+      { enableHighAccuracy: true, timeout: timeoutMs, maximumAge: 15000 }
+    );
+  });
+}
+function refreshCamLocation(){
+  if(!navigator.geolocation){
+    camLocNote = "Localização indisponível neste aparelho.";
+    updateCamLive(); return Promise.resolve(null);
+  }
+  return requestPosition(8000).then(function(pos){
+    if(pos){
+      camPos = pos; camLocNote = "";
+      updateCamLive();
+      return reverseGeocode(pos).then(function(addr){
+        if(addr) camAddress = addr;
+        else if(!camAddress) camLocNote = "Endereço não encontrado (sem internet?) — vão as coordenadas.";
+        updateCamLive();
+        return pos;
+      });
+    }
+    if(!camPos) camLocNote = "Sem localização (permissão negada ou GPS desligado) — a foto sai só com data e hora.";
+    updateCamLive();
+    return null;
+  });
+}
+function openCameraStep(i){ openCamera({ type: "step", i: i }); }
+function openCameraNota(){ openCamera({ type: "nota" }); }
+function openCamera(target){
+  camTarget = target;
+  camPos = null; camAddress = ""; camLocNote = "";
+  if(!window.isSecureContext || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
+    camSay("Câmera indisponível aqui (precisa de conexão segura HTTPS). Use a galeria abaixo.");
+    alert("Câmera indisponível neste aparelho/navegador. Use a opção de escolher da galeria.");
+    camTarget = null;
+    return;
+  }
+  var overlay = document.getElementById("camOverlay");
+  var video = document.getElementById("camVideo");
+  overlay.classList.remove("hidden");
+  document.getElementById("camStampLive").textContent = "Abrindo câmera... buscando localização...";
+  refreshCamLocation();
+  if(camClockTimer) clearInterval(camClockTimer);
+  camClockTimer = setInterval(updateCamLive, 1000);
+  updateCamLive();
+  var constraints = { video: { facingMode: { ideal: "environment" }, width: { ideal: 1920 }, height: { ideal: 1440 } }, audio: false };
+  navigator.mediaDevices.getUserMedia(constraints)
+    .catch(function(){ return navigator.mediaDevices.getUserMedia({ video: true, audio: false }); })
+    .then(function(stream){
+      camStream = stream;
+      video.srcObject = stream;
+      var pr = video.play(); if(pr && pr.catch) pr.catch(function(){});
+    })
+    .catch(function(err){
+      var msg = (err && err.name === "NotAllowedError")
+        ? "Permissão da câmera negada. Libere a câmera nas configurações do navegador ou use a galeria."
+        : "Não consegui abrir a câmera neste aparelho. Use a opção de escolher da galeria.";
+      closeCamera();
+      camTarget = target; /* closeCamera limpa; restaura p/ mostrar o aviso no lugar certo */
+      camSay(msg);
+      alert(msg);
+      camTarget = null;
+    });
+}
+function closeCamera(){
+  if(camStream){ camStream.getTracks().forEach(function(t){ try { t.stop(); } catch(e){} }); camStream = null; }
+  if(camClockTimer){ clearInterval(camClockTimer); camClockTimer = null; }
+  var video = document.getElementById("camVideo");
+  if(video) video.srcObject = null;
+  var overlay = document.getElementById("camOverlay");
+  if(overlay) overlay.classList.add("hidden");
+  camTarget = null;
+}
+function capturePhoto(){
+  var video = document.getElementById("camVideo");
+  if(!camTarget || !video || !video.videoWidth){
+    alert("A câmera ainda não abriu — espera um instante e tenta de novo.");
+    return;
+  }
+  var target = camTarget;
+  var max = target.type === "nota" ? 1400 : 1000;
+  var w = video.videoWidth, h = video.videoHeight;
+  if(w > max){ h = Math.round(h * max / w); w = max; }
+  var clean = document.createElement("canvas"); clean.width = w; clean.height = h;
+  clean.getContext("2d").drawImage(video, 0, 0, w, h);
+  var when = new Date();
+  closeCamera();
+  camTarget = target;
+  camSay("Foto tirada — carimbando data, hora e localização...");
+  /* Se o GPS ainda não chegou, espera só um pouquinho; nunca trava. */
+  var posPromise = camPos ? Promise.resolve(camPos) : requestPosition(3500);
+  posPromise.then(function(pos){
+    if(pos && !camPos) camPos = pos;
+    var addrPromise = (camPos && !camAddress) ? reverseGeocode(camPos) : Promise.resolve(camAddress);
+    return addrPromise.then(function(addr){
+      if(addr) camAddress = addr;
+      var note = camLocNote;
+      if(!camPos && !note) note = "Sem localização (permissão negada ou GPS desligado).";
+      if(camPos && !camAddress && !note) note = "Endereço não encontrado — vão as coordenadas.";
+      var stamped = stampCanvas(clean, buildStampLines(when, camPos, camAddress, note));
+      if(target.type === "nota"){
+        notaPhoto = stamped.toDataURL("image/jpeg", 0.85);
+        renderNota();
+        camSay("Foto da nota tirada e carimbada com data, hora e localização.");
+      } else {
+        steps[target.i].photo = stamped.toDataURL("image/jpeg", 0.8);
+        renderSteps();
+        /* OCR na imagem LIMPA (antes do carimbo): leitura igual à da galeria. */
+        ocrReading(clean, target.i);
+      }
+      camTarget = null;
+    });
+  }).catch(function(){
+    /* Último recurso: salva a foto carimbada só com data/hora. */
+    try {
+      var stamped = stampCanvas(clean, buildStampLines(when, null, "", "Sem localização."));
+      if(target.type === "nota"){ notaPhoto = stamped.toDataURL("image/jpeg", 0.85); renderNota(); }
+      else { steps[target.i].photo = stamped.toDataURL("image/jpeg", 0.8); renderSteps(); ocrReading(clean, target.i); }
+    } catch(e){}
+    camTarget = null;
+  });
+}
+
 /* v12: o marcador pode mostrar número inteiro (ex.: 120, sem decimal).
    Antes a leitura da foto só aceitava número com decimal, então o 120 era
    ignorado e outro número da foto (ex.: 100,0) entrava no lugar — a máquina
@@ -805,7 +1060,7 @@ function printReport(){
   document.getElementById("printArea").classList.remove("hidden");
   setTimeout(function(){ window.print(); setTimeout(function(){ document.getElementById("printArea").classList.add("hidden"); }, 1500); }, 350);
 }
-/* ================= PDF DE VERDADE (v13) =================
+/* ================= PDF DE VERDADE (v13, mantido na v14) =================
    Antes o "PDF" era só window.print(): no celular a área de impressão
    era escondida de novo na mesma hora e muitas vezes não gerava nada
    para enviar. Agora o aplicativo monta o arquivo PDF no próprio
@@ -868,7 +1123,7 @@ function buildPdfBytes(d, images){
   need(34); y -= 6; line(y); y -= 26;
   text(M, y, 16, true, "TOTAL: " + fmtL(d.total) + " litros", "0.05 0.51 0.51"); y -= 22;
   if(d.notaPhoto){ need(20); text(M, y, 11, false, "Foto da nota na última página."); y -= 18; }
-  text(M, 36, 9, false, "Abastecimento — REP v13 • Desenvolvido por Claudinho Maceió", "0.4 0.4 0.4");
+  text(M, 36, 9, false, "Abastecimento — REP v14 • Desenvolvido por Claudinho Maceió", "0.4 0.4 0.4");
   /* páginas de fotos: marcador(es) e, por último, a nota */
   images.forEach(function(im, idx){
     page = { content: [], imgs: [idx] }; pages.push(page);
@@ -878,7 +1133,7 @@ function buildPdfBytes(d, images){
     var w = Math.round(im.width * scale), h = Math.round(im.height * scale);
     var x = Math.round((W - w) / 2), yy = H - 84 - h;
     page.content.push("q " + w + " 0 0 " + h + " " + x + " " + yy + " cm /Im" + idx + " Do Q");
-    text(M, 36, 9, false, "Abastecimento — REP v13 • Desenvolvido por Claudinho Maceió", "0.4 0.4 0.4");
+    text(M, 36, 9, false, "Abastecimento — REP v14 • Desenvolvido por Claudinho Maceió", "0.4 0.4 0.4");
   });
   /* montar objetos */
   var objects = []; /* {dict, stream(Uint8Array|null)} índice+1 = número */
