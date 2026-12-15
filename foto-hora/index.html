@@ -84,26 +84,43 @@
   :root{ --bg:#121212; --surface:#1e1e1e; --text:#f3f0e6; --muted:#b8b2a2; --border:#38342a; --ghost:#2c2c2c; --ghost-text:#f3f0e6; }
 }
 *{box-sizing:border-box;margin:0;padding:0}
-body{font-family:Arial,Helvetica,sans-serif;background:var(--bg);color:var(--text);padding-bottom:env(safe-area-inset-bottom)}
-header{background:var(--dark);color:#fff;padding:14px 16px;border-bottom:3px solid var(--gold)}
-header h1{font-size:21px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
-.version-badge{display:inline-block;background:#f59e0b;color:#111827;font-size:15px;font-weight:900;padding:3px 12px;border-radius:999px;letter-spacing:.5px;box-shadow:0 1px 4px rgba(0,0,0,.35)}
-header p{font-size:13px;opacity:.85;margin-top:4px;line-height:1.45}
-main{padding:12px;max-width:760px;margin:0 auto}
+html,body{height:100%}
+body{font-family:Arial,Helvetica,sans-serif;background:#000;color:var(--text);overflow:hidden}
+/* Câmera ocupando a tela toda */
+.cam-wrap{position:fixed;inset:0;background:#000;overflow:hidden}
+.cam-wrap video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+.cam-vazia{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;color:#fff;text-align:center;padding:24px;font-size:16px;line-height:1.55;text-shadow:0 1px 4px rgba(0,0,0,.8);z-index:5}
+.cam-vazia .grande{font-size:52px}
+/* Topo discreto: selo da versão + bolinha de configuração */
+.topo{position:fixed;top:calc(10px + env(safe-area-inset-top));left:12px;right:12px;display:flex;align-items:flex-start;justify-content:space-between;z-index:20;pointer-events:none}
+.version-badge{display:inline-block;background:rgba(0,0,0,.38);color:#fff;font-size:12px;font-weight:800;padding:4px 10px;border-radius:999px;letter-spacing:.5px;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+.btn-config{pointer-events:auto;width:50px;height:50px;border-radius:50%;border:1px solid rgba(255,255,255,.4);background:rgba(0,0,0,.38);color:#fff;font-size:25px;line-height:1;cursor:pointer;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);box-shadow:0 2px 10px rgba(0,0,0,.35)}
+.btn-config:active{transform:scale(.95)}
+/* Carimbo transparente sobre a foto: sem tirinha, sem fundo */
+.faixa{position:fixed;left:0;right:0;bottom:calc(122px + env(safe-area-inset-bottom));background:transparent;border:none;color:#fff;padding:8px 14px;display:flex;align-items:center;gap:12px;pointer-events:none;z-index:15;text-shadow:0 1px 3px rgba(0,0,0,.95),0 0 14px rgba(0,0,0,.6)}
+.faixa img.icone{width:62px;height:62px;object-fit:contain;background:transparent;opacity:.92;flex:0 0 auto;filter:drop-shadow(0 1px 4px rgba(0,0,0,.8))}
+.faixa .infos{min-width:0}
+.faixa .linha1{font-size:20px;font-weight:900;line-height:1.25;word-break:break-word}
+.faixa .linha{font-size:14px;font-weight:600;line-height:1.35;word-break:break-word}
+.flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;transition:opacity .35s;z-index:8}
+/* Controles da câmera flutuando embaixo */
+.controles{position:fixed;left:0;right:0;bottom:calc(18px + env(safe-area-inset-bottom));display:grid;grid-template-columns:1fr auto 1fr;align-items:center;z-index:20;padding:0 22px}
+.btn-tirar{width:80px;height:80px;border-radius:50%;border:5px solid rgba(255,255,255,.65);background:rgba(255,255,255,.94);font-size:34px;line-height:1;cursor:pointer;box-shadow:0 4px 18px rgba(0,0,0,.45)}
+.btn-tirar:active{transform:scale(.95)}
+.btn-virar{justify-self:end;width:54px;height:54px;border-radius:50%;border:1px solid rgba(255,255,255,.4);background:rgba(0,0,0,.38);color:#fff;font-size:24px;line-height:1;cursor:pointer;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+.btn-virar:active{transform:scale(.95)}
+/* Ambiente de configuração (folha que sobe) */
+.config{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:40;display:none}
+.config.aberto{display:block}
+.config-folha{position:absolute;left:0;right:0;bottom:0;max-height:90dvh;overflow-y:auto;-webkit-overflow-scrolling:touch;background:var(--bg);border-radius:22px 22px 0 0;padding:0 12px calc(18px + env(safe-area-inset-bottom))}
+@media (min-width:700px){.config-folha{left:50%;right:auto;transform:translateX(-50%);width:680px}}
+.config-topo{position:sticky;top:0;background:var(--bg);display:flex;align-items:center;gap:10px;padding:16px 4px 12px;z-index:2}
+.config-topo h2{font-size:19px;flex:1}
+.config-topo .version-badge{background:#f59e0b;color:#111827;font-size:14px;font-weight:900;padding:3px 12px}
+.btn-fechar-config{width:42px;height:42px;border-radius:50%;border:1px solid var(--border);background:var(--surface);color:var(--text);font-size:18px;cursor:pointer;flex:0 0 auto}
 .card{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:14px;margin-bottom:12px;box-shadow:0 2px 8px rgba(0,0,0,.07)}
 .card h2{font-size:16px;margin-bottom:8px}
 .card p.dica{font-size:13px;color:var(--muted);line-height:1.5;margin-bottom:8px}
-.cam-wrap{position:relative;background:#000;border-radius:12px;overflow:hidden;aspect-ratio:3/4;max-height:72vh;width:100%}
-@media (min-width:640px){.cam-wrap{aspect-ratio:4/3}}
-.cam-wrap video{width:100%;height:100%;object-fit:cover;display:block}
-.cam-vazia{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;color:#fff;text-align:center;padding:20px;font-size:15px;line-height:1.5}
-.cam-vazia .grande{font-size:44px}
-.faixa{position:absolute;left:0;right:0;bottom:0;background:rgba(0,0,0,.62);border-top:3px solid var(--gold);color:#fff;padding:10px 12px;display:flex;align-items:center;gap:12px;pointer-events:none}
-.faixa img.icone{width:64px;height:64px;object-fit:contain;background:rgba(255,255,255,.92);border-radius:10px;padding:4px;flex:0 0 auto}
-.faixa .infos{min-width:0}
-.faixa .linha1{font-size:19px;font-weight:900;line-height:1.25;word-break:break-word}
-.faixa .linha{font-size:14px;line-height:1.35;word-break:break-word}
-.flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;transition:opacity .35s}
 .btn{display:inline-block;padding:14px 16px;border:none;border-radius:12px;font-size:16px;font-weight:bold;cursor:pointer;text-align:center}
 .btn:active{transform:scale(.98)}
 .btn-ouro{background:var(--gold);color:#111}
@@ -114,7 +131,6 @@ main{padding:12px;max-width:760px;margin:0 auto}
 .btn[disabled]{opacity:.5}
 .row{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 .row .btn{flex:1;min-width:140px}
-.btn-tirar{width:100%;font-size:20px;padding:18px;margin-top:12px;border-radius:14px}
 .status{font-size:13px;color:var(--muted);line-height:1.55;margin-top:10px;white-space:pre-wrap}
 .status b{color:var(--text)}
 .icone-linha{display:flex;align-items:center;gap:12px;margin:8px 0}
@@ -132,75 +148,93 @@ label.liga input{width:26px;height:26px;accent-color:var(--gold-dark);flex:0 0 a
 .modal.aberto{display:flex}
 .modal img{flex:1;min-height:0;width:100%;object-fit:contain;border-radius:10px}
 .modal .quando{color:#fff;text-align:center;font-size:14px;padding:10px 4px 2px}
-.toast{position:fixed;left:12px;right:12px;bottom:calc(14px + env(safe-area-inset-bottom));background:var(--dark);color:#fff;border:1px solid var(--gold);border-radius:12px;padding:14px;font-size:15px;line-height:1.45;text-align:center;z-index:60;display:none;box-shadow:0 6px 24px rgba(0,0,0,.4)}
+.toast{position:fixed;left:12px;right:12px;bottom:calc(122px + env(safe-area-inset-bottom));background:rgba(17,17,17,.92);color:#fff;border:1px solid var(--gold);border-radius:12px;padding:14px;font-size:15px;line-height:1.45;text-align:center;z-index:60;display:none;box-shadow:0 6px 24px rgba(0,0,0,.4)}
 .hidden{display:none!important}
-footer#mk-dev-credit{text-align:center;padding:14px 10px 22px;font-size:12px;opacity:.75}
+footer#mk-dev-credit{text-align:center;padding:10px 10px 4px;font-size:12px;opacity:.75}
 </style>
 </head>
 <body>
-<header>
-  <h1>📸 Foto com Hora <span class="version-badge">v1</span></h1>
-  <p>Foto com data, hora e localização carimbadas na parte de baixo. O ícone da empresa é opcional e fica antes das informações.</p>
-</header>
-<main>
-  <section class="card" aria-label="Câmera">
-    <div class="cam-wrap" id="camWrap">
-      <video id="video" autoplay playsinline muted></video>
-      <div class="cam-vazia" id="camVazia">
-        <div class="grande">📷</div>
-        <div id="camVaziaTexto">Abrindo a câmera…<br>Se o celular pedir, toque em <b>Permitir</b>.</div>
+<!-- Câmera em tela cheia -->
+<div class="cam-wrap" id="camWrap">
+  <video id="video" autoplay playsinline muted></video>
+  <div class="cam-vazia" id="camVazia">
+    <div class="grande">📷</div>
+    <div id="camVaziaTexto">Abrindo a câmera…<br>Se o celular pedir, toque em <b>Permitir</b>.</div>
+    <button class="btn btn-ouro" id="btnCamera" type="button">▶️ Ligar câmera</button>
+  </div>
+  <div class="flash" id="flash"></div>
+</div>
+
+<!-- Topo discreto: versão + bolinha de configuração -->
+<div class="topo">
+  <span class="version-badge">v2</span>
+  <button class="btn-config" id="btnConfig" type="button" aria-label="Abrir configuração">⚙️</button>
+</div>
+
+<!-- Carimbo transparente: data, hora, ícone e localização sobre a foto -->
+<div class="faixa" id="faixaPrevia">
+  <img class="icone hidden" id="faixaIcone" alt="Ícone da empresa">
+  <div class="infos" id="faixaInfos"></div>
+</div>
+
+<!-- Controles da câmera -->
+<div class="controles">
+  <span></span>
+  <button class="btn-tirar" id="btnTirar" type="button" aria-label="Tirar foto">📸</button>
+  <button class="btn-virar" id="btnVirar" type="button" aria-label="Virar câmera">🔄</button>
+</div>
+
+<!-- Ambiente de configuração: todo o resto mora aqui -->
+<div class="config" id="configPanel" role="dialog" aria-label="Configuração">
+  <div class="config-folha">
+    <div class="config-topo">
+      <h2>⚙️ Configuração</h2>
+      <span class="version-badge">v2</span>
+      <button class="btn-fechar-config" id="btnFecharConfig" type="button" aria-label="Fechar configuração">✖️</button>
+    </div>
+    <p class="status" style="margin:0 4px 12px">Foto com data, hora e localização carimbadas de forma transparente na parte de baixo. O ícone da empresa é opcional e fica antes das informações.</p>
+    <div class="status" id="statusGeral" style="margin:0 4px 12px"></div>
+
+    <section class="card" aria-label="Ícone da empresa">
+      <h2>🏢 Ícone da empresa (opcional)</h2>
+      <p class="dica">Se quiser, escolha a fotozinha/logo da empresa. Ela fica na parte de baixo da foto, <b>antes</b> da data, hora e localização, meio transparente igual às informações. Sem ícone, a foto sai só com as informações. O ícone fica guardado neste aparelho para reusar.</p>
+      <div class="icone-linha">
+        <img id="iconePreview" class="hidden" alt="Ícone da empresa guardado">
+        <div class="icone-vazio" id="iconeVazio">🏢</div>
+        <div class="status" id="iconeStatus" style="margin-top:0">Nenhum ícone guardado ainda.</div>
       </div>
-      <div class="faixa" id="faixaPrevia">
-        <img class="icone hidden" id="faixaIcone" alt="Ícone da empresa">
-        <div class="infos" id="faixaInfos"></div>
+      <label class="liga" for="chkIcone"><input type="checkbox" id="chkIcone"> Mostrar o ícone na foto</label>
+      <div class="row">
+        <button class="btn btn-dark" id="btnEscolherIcone" type="button">🖼️ Escolher ícone da galeria</button>
+        <button class="btn btn-ghost hidden" id="btnRemoverIcone" type="button">🗑️ Remover ícone</button>
       </div>
-      <div class="flash" id="flash"></div>
-    </div>
-    <button class="btn btn-ouro btn-tirar" id="btnTirar" type="button">📸 Tirar foto</button>
-    <div class="row">
-      <button class="btn btn-dark" id="btnCamera" type="button">▶️ Ligar câmera</button>
-      <button class="btn btn-ghost" id="btnVirar" type="button">🔄 Virar câmera</button>
-    </div>
-    <div class="status" id="statusGeral"></div>
-  </section>
+      <input type="file" id="fileIcone" accept="image/*" class="hidden">
+    </section>
 
-  <section class="card" aria-label="Ícone da empresa">
-    <h2>🏢 Ícone da empresa (opcional)</h2>
-    <p class="dica">Se quiser, escolha a fotozinha/logo da empresa. Ela fica na parte de baixo da foto, <b>antes</b> da data, hora e localização. Sem ícone, a foto sai só com as informações. O ícone fica guardado neste aparelho para reusar.</p>
-    <div class="icone-linha">
-      <img id="iconePreview" class="hidden" alt="Ícone da empresa guardado">
-      <div class="icone-vazio" id="iconeVazio">🏢</div>
-      <div class="status" id="iconeStatus" style="margin-top:0">Nenhum ícone guardado ainda.</div>
-    </div>
-    <label class="liga" for="chkIcone"><input type="checkbox" id="chkIcone"> Mostrar o ícone na foto</label>
-    <div class="row">
-      <button class="btn btn-dark" id="btnEscolherIcone" type="button">🖼️ Escolher ícone da galeria</button>
-      <button class="btn btn-ghost hidden" id="btnRemoverIcone" type="button">🗑️ Remover ícone</button>
-    </div>
-    <input type="file" id="fileIcone" accept="image/*" class="hidden">
-  </section>
+    <section class="card" aria-label="Foto da galeria e localização">
+      <h2>🖼️ Foto da galeria</h2>
+      <p class="dica">Também dá para pegar uma foto que já está no celular e carimbar com a data, a hora e a localização de agora.</p>
+      <div class="row" style="margin-top:0">
+        <button class="btn btn-dark" id="btnFotoGaleria" type="button">🖼️ Escolher foto e carimbar</button>
+      </div>
+      <input type="file" id="fileFoto" accept="image/*" class="hidden">
+      <h2 style="margin-top:18px">📍 Localização</h2>
+      <p class="dica" id="gpsTexto">Buscando o GPS… se o celular pedir, toque em <b>Permitir</b>.</p>
+      <div class="row" style="margin-top:0">
+        <button class="btn btn-ghost" id="btnGps" type="button">📍 Atualizar localização</button>
+      </div>
+    </section>
 
-  <section class="card" aria-label="Foto da galeria e localização">
-    <h2>🖼️ Foto da galeria</h2>
-    <p class="dica">Também dá para pegar uma foto que já está no celular e carimbar com a data, a hora e a localização de agora.</p>
-    <div class="row" style="margin-top:0">
-      <button class="btn btn-dark" id="btnFotoGaleria" type="button">🖼️ Escolher foto e carimbar</button>
-    </div>
-    <input type="file" id="fileFoto" accept="image/*" class="hidden">
-    <h2 style="margin-top:18px">📍 Localização</h2>
-    <p class="dica" id="gpsTexto">Buscando o GPS… se o celular pedir, toque em <b>Permitir</b>.</p>
-    <div class="row" style="margin-top:0">
-      <button class="btn btn-ghost" id="btnGps" type="button">📍 Atualizar localização</button>
-    </div>
-  </section>
-
-  <section class="card" aria-label="Minhas fotos">
-    <h2>🗂️ Minhas fotos</h2>
-    <p class="dica">As fotos carimbadas ficam guardadas neste aparelho. Toque numa foto para abrir, baixar, compartilhar ou apagar.</p>
-    <div class="galeria" id="galeria"></div>
-    <div class="vazio" id="galeriaVazia">Nenhuma foto ainda.<br>Tire a primeira foto aqui em cima. 📸</div>
-  </section>
-</main>
+    <section class="card" aria-label="Minhas fotos">
+      <h2>🗂️ Minhas fotos</h2>
+      <p class="dica">As fotos carimbadas ficam guardadas neste aparelho. Toque numa foto para abrir, baixar, compartilhar ou apagar.</p>
+      <div class="galeria" id="galeria"></div>
+      <div class="vazio" id="galeriaVazia">Nenhuma foto ainda.<br>Feche a configuração e tire a primeira foto. 📸</div>
+    </section>
+    <!-- Desenvolvido por Claudinho Maceió | Crédito do desenvolvedor registrado no código -->
+    <footer id="mk-dev-credit">Desenvolvido por <b>Claudinho Maceió</b></footer>
+  </div>
+</div>
 
 <div class="modal" id="modal" role="dialog" aria-label="Foto aberta">
   <img id="modalImg" alt="Foto carimbada">
@@ -255,7 +289,7 @@ function fhQuebrarTexto(ctx, texto, larguraMax){
   linhas.push(atual);
   return linhas;
 }
-/* Desenha a faixa na parte de baixo: primeiro o ícone (à esquerda, se houver),
+/* Carimba transparente na parte de baixo (sem tirinha/fundo): primeiro o ícone (à esquerda, se houver),
    depois as informações. Devolve o desenho feito (para conferência/teste). */
 function fhDesenharCarimbo(ctx, W, H, linhas, iconeImg){
   var pad = Math.max(14, Math.round(W * 0.028));
@@ -277,19 +311,22 @@ function fhDesenharCarimbo(ctx, W, H, linhas, iconeImg){
   desenhadas.forEach(function(l){ alturaTexto += Math.round(l.fonte * 1.32); });
   var faixaH = Math.max(alturaTexto + pad * 2, temIcone ? iconeMax + pad * 2 : 0);
   var faixaY = H - faixaH;
-  ctx.fillStyle = "rgba(0,0,0,0.62)";
-  ctx.fillRect(0, faixaY, W, faixaH);
-  ctx.fillStyle = "#c9a227";
-  ctx.fillRect(0, faixaY, W, Math.max(3, Math.round(W * 0.005)));
+  /* Transparente: nada de tirinha nem fundo atrás — só sombra no texto/ícone
+     para continuar lendo em foto clara. */
+  ctx.save();
+  ctx.shadowColor = "rgba(0,0,0,0.88)";
+  ctx.shadowBlur = Math.max(4, Math.round(W * 0.007));
+  ctx.shadowOffsetX = 0;
+  ctx.shadowOffsetY = Math.max(1, Math.round(W * 0.002));
   var iconeDesenho = null;
   var textoX = pad;
   if (temIcone) {
     var escala = Math.min(iconeMax / iconeImg.width, (faixaH - pad * 2) / iconeImg.height);
     var iw = Math.round(iconeImg.width * escala), ih = Math.round(iconeImg.height * escala);
     var ix = pad, iy = faixaY + Math.round((faixaH - ih) / 2);
-    ctx.fillStyle = "rgba(255,255,255,0.94)";
-    ctx.fillRect(ix - 4, iy - 4, iw + 8, ih + 8);
+    ctx.globalAlpha = 0.92;
     ctx.drawImage(iconeImg, ix, iy, iw, ih);
+    ctx.globalAlpha = 1;
     iconeDesenho = { x: ix, y: iy, w: iw, h: ih };
     textoX = pad + iconeMax + gap;
   }
@@ -303,7 +340,8 @@ function fhDesenharCarimbo(ctx, W, H, linhas, iconeImg){
     textosDesenho.push({ texto: l.texto, x: textoX, y: y });
     y += Math.round(l.fonte * 1.32);
   });
-  return { faixaY: faixaY, faixaH: faixaH, icone: iconeDesenho, textos: textosDesenho };
+  ctx.restore();
+  return { faixaY: faixaY, faixaH: faixaH, icone: iconeDesenho, textos: textosDesenho, transparente: true };
 }
 /*PURE-END*/
 
@@ -354,7 +392,7 @@ function pararCamera(){
 }
 function ligarCamera(){
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-    $("camVaziaTexto").innerHTML = "Este navegador não abre a câmera aqui dentro.<br>Use o botão <b>Foto da galeria</b> aqui embaixo, ou abra o sistema no Chrome/Safari atualizado.";
+    $("camVaziaTexto").innerHTML = "Este navegador não abre a câmera aqui dentro.<br>Use <b>Foto da galeria</b> na configuração (⚙️), ou abra o sistema no Chrome/Safari atualizado.";
     $("camVazia").classList.remove("hidden");
     return;
   }
@@ -374,10 +412,10 @@ function ligarCamera(){
     cameraLigada = false;
     var nome = err && err.name ? err.name : "";
     if (nome === "NotAllowedError" || nome === "SecurityError") {
-      $("camVaziaTexto").innerHTML = "A câmera não foi permitida. 😕<br>Libere a câmera nas permissões do navegador e toque em <b>Ligar câmera</b>. Ou use uma <b>foto da galeria</b> aqui embaixo.";
+      $("camVaziaTexto").innerHTML = "A câmera não foi permitida. 😕<br>Libere a câmera nas permissões do navegador e toque em <b>Ligar câmera</b>. Ou use uma <b>foto da galeria</b> na configuração (⚙️).";
     } else if (nome === "NotFoundError" || nome === "OverconstrainedError") {
       if (facing === "environment") { facing = "user"; ligarCamera(); return; }
-      $("camVaziaTexto").innerHTML = "Não achei câmera neste aparelho.<br>Use uma <b>foto da galeria</b> aqui embaixo.";
+      $("camVaziaTexto").innerHTML = "Não achei câmera neste aparelho.<br>Use uma <b>foto da galeria</b> na configuração (⚙️).";
     } else {
       $("camVaziaTexto").innerHTML = "Não consegui abrir a câmera agora.<br>Toque em <b>Ligar câmera</b> para tentar de novo, ou use uma <b>foto da galeria</b>.";
     }
@@ -505,7 +543,7 @@ $("chkIcone").addEventListener("change", function(){
   try { localStorage.setItem("foto-hora-icone-ligado", iconeLigado ? "1" : "0"); } catch (e) {}
   if ($("chkIcone").checked && !iconeDataUrl) {
     $("chkIcone").checked = false;
-    toast("Primeiro escolha o ícone da empresa aqui embaixo. 🏢");
+    toast("Primeiro escolha o ícone da empresa aqui na configuração. 🏢");
   }
   atualizarTelaIcone();
   atualizarPrevia();
@@ -585,7 +623,14 @@ $("btnTirar").addEventListener("click", function(){
     guardarFoto(blob, agora);
   });
 });
-$("btnFotoGaleria").addEventListener("click", function(){ $("fileFoto").click(); });
+/* ================= CONFIGURAÇÃO (bolinha ⚙️) ================= */
+function abrirConfig(){ $("configPanel").classList.add("aberto"); }
+function fecharConfig(){ $("configPanel").classList.remove("aberto"); }
+$("btnConfig").addEventListener("click", abrirConfig);
+$("btnFecharConfig").addEventListener("click", fecharConfig);
+$("configPanel").addEventListener("click", function(e){ if (e.target === $("configPanel")) fecharConfig(); });
+
+$("btnFotoGaleria").addEventListener("click", function(){ fecharConfig(); $("fileFoto").click(); });
 $("fileFoto").addEventListener("change", function(){
   var arq = $("fileFoto").files && $("fileFoto").files[0];
   $("fileFoto").value = "";
@@ -630,6 +675,7 @@ function dbOperacao(modo, fn){
   });
 }
 function guardarFoto(blob, agora){
+  fecharConfig();
   var foto = {
     id: "f" + agora.getTime() + Math.random().toString(36).slice(2, 7),
     ts: agora.getTime(),
@@ -733,8 +779,6 @@ if ("serviceWorker" in navigator) {
   });
 }
 </script>
-<!-- Desenvolvido por Claudinho Maceió | Crédito do desenvolvedor registrado no código -->
-<footer id="mk-dev-credit">Desenvolvido por <b>Claudinho Maceió</b></footer>
 <script>
 /* Rastreador de uso — Central de Uso MK (Supabase) */
 (function(){
