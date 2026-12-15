@@ -118,8 +118,12 @@
 /* v29 SIMPLES: tela inicial só cardápio + nomes. O sistema completo
    (resumo, WhatsApp, relatórios, casas) só aparece com o administrador
    destravado pela senha. Dados e sincronização são os mesmos. */
-body:not(.admin29) > main, body:not(.admin29) #driveBar, body:not(.admin29) #refSbBar { display:none !important; }
-body.admin29 #simple29 { border-bottom:4px solid #f59e0b; }
+/* v2 LIMPO: só o sistema novo aparece. O formulário completo velho
+   (<main>, resumo, WhatsApp antigo, casas/resumo duplicados) NUNCA
+   aparece — nem com o administrador destravado. Ele fica só como
+   motor interno (dados/sync/pedido usam os mesmos campos), sem tela.
+   Uma tela só: cardápio novo + nomes + lista do dia + administrador. */
+body > main, body #driveBar, body #refSbBar { display:none !important; }
 #simple29 .s29-name{width:100%;text-align:left;padding:14px;border-radius:14px;border:1px solid #e2e8f0;background:#fff;font-weight:800;color:#1e293b;cursor:pointer}
 #simple29 .s29-name:active{background:#fff7ed;border-color:#fb923c}
 #simple29 .s29-opt{width:100%;text-align:left;padding:13px;border-radius:14px;border:2px solid #e2e8f0;background:#fff;font-weight:800;color:#334155;cursor:pointer}
@@ -181,7 +185,7 @@ header{box-shadow:0 10px 30px rgba(15,23,42,.35) !important}
 @keyframes mkspin{to{transform:rotate(360deg)}}
 </style>
 <div id="mk-gate" role="dialog" aria-label="Acesso restrito">
-  <div title="Versão do sistema" style="position:fixed;top:12px;right:12px;z-index:1;padding:3px 10px;border-radius:9999px;background:#fbbf24;color:#0f172a;border:1px solid #fde68a;font-size:12px;font-weight:900;letter-spacing:.02em">v1</div>
+  <div title="Versão do sistema" style="position:fixed;top:12px;right:12px;z-index:1;padding:3px 10px;border-radius:9999px;background:#fbbf24;color:#0f172a;border:1px solid #fde68a;font-size:12px;font-weight:900;letter-spacing:.02em">v2</div>
   <div class="mk-box" id="mk-gate-check">
     <div class="mk-logo">🔒</div>
     <h1>Verificando acesso...</h1>
@@ -424,7 +428,7 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
                 <div>
                     <h1 class="text-lg sm:text-xl font-extrabold tracking-tight leading-tight flex items-center gap-2">
                         <span>Controle de Refeições</span>
-                        <span id="seloVersaoTopo" title="Versão do sistema" class="shrink-0 px-2 py-0.5 rounded-full bg-amber-400 text-slate-900 border border-amber-200 text-[11px] sm:text-xs font-black tracking-wide shadow-sm">v1</span>
+                        <span id="seloVersaoTopo" title="Versão do sistema" class="shrink-0 px-2 py-0.5 rounded-full bg-amber-400 text-slate-900 border border-amber-200 text-[11px] sm:text-xs font-black tracking-wide shadow-sm">v2</span>
                     </h1>
                     <p class="text-xs text-slate-300">
                         Equipe Operacional • SJC / Caçapava
@@ -486,7 +490,8 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
         </div>
         <img id="s29MenuPhoto" class="w-full rounded-xl mt-3 hidden" alt="Foto do cardápio do dia">
         <div id="s29MenuBody" class="mt-3 space-y-2 text-sm"></div>
-        <p class="text-[11px] text-slate-500 mt-3">🔒 Cardápio travado — só o administrador muda, com a senha dele.</p>
+        <button type="button" id="editMenuBtnNovo" onclick="openMenuModal()" class="w-full mt-4 py-3.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-900 font-extrabold text-base shadow-md cursor-pointer">✏️ Editar cardápio</button>
+        <p class="text-[11px] text-slate-500 mt-2 text-center">🔒 Só o administrador muda o cardápio — tocou, pede a senha dele.</p>
       </div>
 
       <div id="s30CafeCard" class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-4 sm:p-5 hidden">
@@ -574,12 +579,14 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
           <button type="button" onclick="s29AskAdmin()" class="w-full py-3 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-900 font-extrabold cursor-pointer">🔓 Entrar como administrador</button>
         </div>
         <div id="s29AdminOpen" class="hidden mt-3 grid grid-cols-2 gap-2">
-          <button type="button" onclick="openMenuModal()" class="py-3 rounded-xl bg-amber-400 text-slate-900 text-sm font-extrabold cursor-pointer">✏️ Editar cardápio</button>
           <button type="button" onclick="openEmployeesModal()" class="py-3 rounded-xl bg-white text-slate-900 text-sm font-extrabold cursor-pointer">👥 Adicionar / tirar pessoas</button>
+          <button type="button" onclick="openHousesModal()" class="py-3 rounded-xl bg-white text-slate-900 text-sm font-extrabold cursor-pointer">🏠 Casas 100 / 25</button>
           <button type="button" onclick="s29SeeOrders()" class="py-3 rounded-xl bg-white text-slate-900 text-sm font-extrabold cursor-pointer">🧾 Ver pedidos</button>
+          <button type="button" onclick="copyOrderLink()" class="py-3 rounded-xl bg-white text-slate-900 text-sm font-extrabold cursor-pointer">🔗 Link do pedido</button>
           <button type="button" onclick="sendToWhatsApp()" class="py-3 rounded-xl bg-emerald-500 text-white text-sm font-extrabold cursor-pointer">📲 Enviar no WhatsApp</button>
           <button type="button" onclick="s30DownloadTotalPdf()" class="py-3 rounded-xl bg-rose-500 text-white text-sm font-extrabold cursor-pointer">📄 Relatório total em PDF</button>
           <button type="button" onclick="openClearConfirmModal()" class="py-3 rounded-xl bg-rose-100 text-rose-700 text-sm font-extrabold cursor-pointer">🗑️ Apagar pedidos</button>
+          <button type="button" onclick="s29EditRestaurantPhone()" class="py-3 rounded-xl bg-white text-slate-900 text-sm font-extrabold cursor-pointer">☎️ WhatsApp do restaurante</button>
           <button type="button" onclick="s29LockAdmin()" class="col-span-2 py-3 rounded-xl bg-slate-700 text-white text-sm font-extrabold cursor-pointer">🔒 Travar de novo</button>
         </div>
       </div>
@@ -1015,7 +1022,7 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
     <!-- Sincronização com o banco de dados (Supabase): roda em paralelo
          com o Google Drive, que continua como reserva até testar. -->
     <div id="refSbBar" class="max-w-7xl mx-auto px-4 pb-4 text-center">
-      <span id="refSbStatus" class="text-[11px] text-slate-500"></span> <span class="text-[11px] font-bold text-slate-500">v1</span>
+      <span id="refSbStatus" class="text-[11px] text-slate-500"></span> <span class="text-[11px] font-bold text-slate-500">v2</span>
       <span class="inline-flex gap-3 ml-1">
         <button id="btnRefSbSyncNow" type="button" class="text-[11px] font-bold text-slate-500 hover:text-slate-600 underline cursor-pointer">Sincronizar agora</button>
       </span>
@@ -4668,8 +4675,19 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
     if(hasOrdered(sentName)) showToast("Pedido de " + sentName + " enviado! O nome saiu da lista ✅", "✅");
   };
   window.s29SeeOrders = function(){
-    var el = document.getElementById("ordersCard");
+    /* v2: pedidos na lista do dia do sistema novo (sem tela velha) */
+    var el = document.getElementById("s30TodayCard");
     if(el) el.scrollIntoView({ behavior:"smooth", block:"start" });
+  };
+  window.s29EditRestaurantPhone = function(){
+    /* número do restaurante sem precisar da tela velha */
+    var atual = "";
+    try { atual = (typeof getRestaurantPhone === "function" && getRestaurantPhone()) || ""; } catch(e){}
+    var novo = prompt("WhatsApp do restaurante (só números, com DDD):", atual);
+    if(novo === null) return;
+    var input = document.getElementById("restaurantPhoneInput");
+    if(input) input.value = novo;
+    if(typeof saveRestaurantPhone === "function") saveRestaurantPhone();
   };
 
   /* ---- senha do administrador ---- */
@@ -6053,7 +6071,7 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
       <div class="max-w-lg mx-auto bg-white rounded-2xl shadow p-5 space-y-4">
         <div class="text-center">
           <div class="text-3xl">🍱</div>
-          <h1 class="text-lg font-extrabold text-slate-800">Faça seu pedido <span title="Versão do sistema" class="align-middle px-2 py-0.5 rounded-full bg-amber-400 text-slate-900 border border-amber-200 text-[11px] font-black">v1</span></h1>
+          <h1 class="text-lg font-extrabold text-slate-800">Faça seu pedido <span title="Versão do sistema" class="align-middle px-2 py-0.5 rounded-full bg-amber-400 text-slate-900 border border-amber-200 text-[11px] font-black">v2</span></h1>
           <p id="orderPageTitle" class="text-sm text-slate-500">Escolha seu nome e o que você quer comer.</p>
         </div>
         <img id="orderMenuPhoto" class="w-full rounded-xl hidden" alt="Cardápio do dia">
