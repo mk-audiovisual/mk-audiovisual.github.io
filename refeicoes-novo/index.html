@@ -202,7 +202,7 @@ header{box-shadow:0 10px 30px rgba(15,23,42,.35) !important}
 @keyframes mkspin{to{transform:rotate(360deg)}}
 </style>
 <div id="mk-gate" role="dialog" aria-label="Acesso restrito">
-  <div title="Versão do sistema" style="position:fixed;top:12px;right:12px;z-index:1;padding:3px 10px;border-radius:9999px;background:#fbbf24;color:#0f172a;border:1px solid #fde68a;font-size:12px;font-weight:900;letter-spacing:.02em">v6</div>
+  <div title="Versão do sistema" style="position:fixed;top:12px;right:12px;z-index:1;padding:3px 10px;border-radius:9999px;background:#fbbf24;color:#0f172a;border:1px solid #fde68a;font-size:12px;font-weight:900;letter-spacing:.02em">v7</div>
   <div class="mk-box" id="mk-gate-check">
     <div class="mk-logo">🔒</div>
     <h1>Verificando acesso...</h1>
@@ -445,7 +445,7 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
                 <div>
                     <h1 class="text-lg sm:text-xl font-extrabold tracking-tight leading-tight flex items-center gap-2">
                         <span>Controle de Refeições</span>
-                        <span id="seloVersaoTopo" title="Versão do sistema" class="shrink-0 px-2 py-0.5 rounded-full bg-amber-400 text-slate-900 border border-amber-200 text-[11px] sm:text-xs font-black tracking-wide shadow-sm">v6</span>
+                        <span id="seloVersaoTopo" title="Versão do sistema" class="shrink-0 px-2 py-0.5 rounded-full bg-amber-400 text-slate-900 border border-amber-200 text-[11px] sm:text-xs font-black tracking-wide shadow-sm">v7</span>
                         <button type="button" id="v4SyncBadge" title="Atualizar agora" onclick="if(window.__refSbCycle)window.__refSbCycle()" class="shrink-0 px-2 py-0.5 rounded-full bg-slate-700 text-slate-100 border border-slate-500 text-[11px] sm:text-xs font-bold tracking-wide shadow-sm cursor-pointer">🔄 Atualizando…</button>
                     </h1>
                     <p class="text-xs text-slate-300">
@@ -579,6 +579,12 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
       <div id="s29NamesCard" class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-4 sm:p-5">
         <h2 class="text-lg font-extrabold text-slate-800">👥 Quem ainda não pediu</h2>
         <p class="text-xs text-slate-500 mt-0.5">Toque no seu nome, escolha a opção e envie. Quem já pediu some daqui. Na janta só aparece o pessoal da Casa 100 e da Casa 25.</p>
+        <!-- v7: funcionarios bem visivel na tela principal; tocou travado, pede senha admin -->
+        <div class="grid grid-cols-2 gap-2 mt-3">
+          <button type="button" id="v7AddEmployeeBtn" onclick="v7OpenEmployees('adicionar')" class="py-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-extrabold shadow-sm cursor-pointer">➕ Adicionar funcionário</button>
+          <button type="button" id="v7RemoveEmployeeBtn" onclick="v7OpenEmployees('excluir')" class="py-3.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-extrabold shadow-sm cursor-pointer">🗑️ Excluir funcionário</button>
+        </div>
+        <p class="text-[11px] text-slate-500 mt-1.5 text-center">🔒 Adicionar ou excluir funcionário: só o administrador, com a senha dele.</p>
         <input id="s29Search" type="text" oninput="s29RenderNames()" placeholder="Buscar nome..." class="w-full mt-3 px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm bg-white text-slate-800 outline-none">
         <div id="s29Names" class="grid grid-cols-2 sm:grid-cols-3 gap-2 mt-3"></div>
         <p id="s29AllDone" class="hidden text-center text-sm font-extrabold text-emerald-700 py-4">✅ Todos já pediram nesta refeição. Obrigado!</p>
@@ -598,12 +604,12 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
           <h2 class="text-base font-extrabold">🔐 Administrador</h2>
           <span id="s29AdminState" class="text-xs font-bold text-slate-300">Travado</span>
         </div>
-        <p class="text-xs text-slate-300 mt-1">Cardápio, adicionar/tirar pessoas, WhatsApp, relatório/PDF e apagar pedidos: só com a senha do administrador.</p>
+        <p class="text-xs text-slate-300 mt-1">Cardápio, adicionar/excluir funcionário, WhatsApp, relatório/PDF e apagar pedidos: só com a senha do administrador.</p>
         <div id="s29AdminLocked" class="mt-3">
           <button type="button" onclick="s29AskAdmin()" class="w-full py-3 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-900 font-extrabold cursor-pointer">🔓 Entrar como administrador</button>
         </div>
         <div id="s29AdminOpen" class="hidden mt-3 grid grid-cols-2 gap-2">
-          <button type="button" onclick="openEmployeesModal()" class="py-3 rounded-xl bg-white text-slate-900 text-sm font-extrabold cursor-pointer">👥 Adicionar / tirar pessoas</button>
+          <button type="button" onclick="v7OpenEmployees('adicionar')" class="py-3 rounded-xl bg-white text-slate-900 text-sm font-extrabold cursor-pointer">👥 Funcionários: adicionar / excluir</button>
           <button type="button" onclick="openHousesModal()" class="py-3 rounded-xl bg-white text-slate-900 text-sm font-extrabold cursor-pointer">🏠 Casas 100 / 25</button>
           <button type="button" onclick="s29SeeOrders()" class="py-3 rounded-xl bg-white text-slate-900 text-sm font-extrabold cursor-pointer">🧾 Ver pedidos</button>
           <button type="button" onclick="copyOrderLink()" class="py-3 rounded-xl bg-white text-slate-900 text-sm font-extrabold cursor-pointer">🔗 Link do pedido</button>
@@ -1083,7 +1089,7 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
     <!-- Sincronização com o banco de dados (Supabase): roda em paralelo
          com o Google Drive, que continua como reserva até testar. -->
     <div id="refSbBar" class="max-w-7xl mx-auto px-4 pb-4 text-center">
-      <span id="refSbStatus" class="text-[11px] text-slate-500"></span> <span class="text-[11px] font-bold text-slate-500">v6</span>
+      <span id="refSbStatus" class="text-[11px] text-slate-500"></span> <span class="text-[11px] font-bold text-slate-500">v7</span>
       <span class="inline-flex gap-3 ml-1">
         <button id="btnRefSbSyncNow" type="button" class="text-[11px] font-bold text-slate-500 hover:text-slate-600 underline cursor-pointer">Sincronizar agora</button>
       </span>
@@ -1093,7 +1099,7 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
     <div id="employeesModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
         <div class="bg-white rounded-2xl shadow-xl max-w-lg w-full p-5 space-y-4 max-h-[92vh] overflow-y-auto custom-scrollbar">
             <div class="flex items-center justify-between border-b border-slate-100 pb-3">
-                <h3 class="text-base font-extrabold text-slate-800">👥 Lista Fixa de Funcionários</h3>
+                <h3 class="text-base font-extrabold text-slate-800">👥 Funcionários — adicionar / excluir</h3>
                 <button type="button" onclick="closeEmployeesModal()" class="text-slate-500 hover:text-slate-600 text-lg font-bold cursor-pointer">✕</button>
             </div>
 
@@ -1103,25 +1109,25 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
             </p>
 
             <!-- Adicionar pessoa (avisa na hora se o nome já existe) -->
-            <div class="border border-emerald-200 bg-emerald-50/60 rounded-xl p-3 space-y-2">
-                <p class="text-xs font-extrabold text-slate-700">➕ Adicionar pessoa</p>
+            <div id="v7AddEmployeeBox" class="border-2 border-emerald-300 bg-emerald-50/60 rounded-xl p-3 space-y-2">
+                <p class="text-sm font-extrabold text-slate-800">➕ Adicionar funcionário novo</p>
                 <div class="flex flex-col sm:flex-row gap-2">
-                    <input id="quickAddNameInput" type="text" placeholder="Nome da pessoa (ex.: Maicon Silva)" oninput="checkQuickAddName()"
+                    <input id="quickAddNameInput" type="text" placeholder="Nome do funcionário novo (ex.: Maicon Silva)" oninput="checkQuickAddName()"
                         class="bg-white text-slate-800 flex-1 p-2.5 rounded-xl border border-slate-300 text-sm font-semibold outline-none">
                     <select id="quickAddTeamSelect" class="bg-white text-slate-800 p-2.5 rounded-xl border border-slate-300 text-sm font-semibold outline-none"></select>
                     <button type="button" onclick="quickAddPerson()"
-                        class="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold cursor-pointer">Adicionar</button>
+                        class="px-3 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-extrabold cursor-pointer">➕ Adicionar funcionário</button>
                 </div>
                 <p id="quickAddWarn" class="hidden text-xs font-bold text-amber-800 bg-amber-100 border border-amber-200 rounded-lg px-2.5 py-2"></p>
             </div>
 
-            <div class="border border-rose-200 bg-rose-50/60 rounded-xl p-3 space-y-2">
-                <p class="text-xs font-extrabold text-slate-700">➖ Tirar pessoa</p>
+            <div id="v7RemoveEmployeeBox" class="border-2 border-rose-300 bg-rose-50/60 rounded-xl p-3 space-y-2">
+                <p class="text-sm font-extrabold text-slate-800">🗑️ Excluir funcionário</p>
                 <div class="flex flex-col sm:flex-row gap-2">
                     <select id="removePersonSelect" class="bg-white text-slate-800 flex-1 p-2.5 rounded-xl border border-slate-300 text-sm font-semibold outline-none"></select>
-                    <button type="button" onclick="s30RemovePerson()" class="px-3 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-extrabold cursor-pointer">Tirar pessoa</button>
+                    <button type="button" onclick="s30RemovePerson()" class="px-3 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-extrabold cursor-pointer">🗑️ Excluir funcionário</button>
                 </div>
-                <p class="text-[11px] text-slate-500">Cadastro único: a pessoa sai de todas as equipes e não volta sozinha. Pedidos já feitos ficam no histórico.</p>
+                <p class="text-[11px] text-slate-500">Cadastro único: o funcionário sai de todas as equipes, ganha lápide no servidor e não volta sozinho em nenhum aparelho. Pedidos já feitos ficam no histórico.</p>
             </div>
 
             <div id="teamsEditor" class="space-y-3 max-h-80 overflow-y-auto pr-1 custom-scrollbar"></div>
@@ -6359,7 +6365,7 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
       <div class="max-w-lg mx-auto bg-white rounded-2xl shadow p-5 space-y-4">
         <div class="text-center">
           <div class="text-3xl">🍱</div>
-          <h1 class="text-lg font-extrabold text-slate-800">Faça seu pedido <span title="Versão do sistema" class="align-middle px-2 py-0.5 rounded-full bg-amber-400 text-slate-900 border border-amber-200 text-[11px] font-black">v6</span></h1>
+          <h1 class="text-lg font-extrabold text-slate-800">Faça seu pedido <span title="Versão do sistema" class="align-middle px-2 py-0.5 rounded-full bg-amber-400 text-slate-900 border border-amber-200 text-[11px] font-black">v7</span></h1>
           <p id="orderPageTitle" class="text-sm text-slate-500">Escolha seu nome e o que você quer comer.</p>
         </div>
         <img id="orderMenuPhoto" class="w-full rounded-xl hidden" alt="Cardápio do dia">
@@ -6586,6 +6592,42 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
    "renameHouse","renameTeam","updateDateAndRender",
    "driveConnect","driveSyncNow"].forEach(guard5);
   window.__v5Test = { isAdmin5: isAdmin5, guard5: guard5 };
+})();
+</script>
+
+
+<script>
+/* ======================================================================
+   v7 (Refeições Novo) — funcionários bem visível:
+   - Botões grandes na tela principal: "➕ Adicionar funcionário" e
+     "🗑️ Excluir funcionário" (antes ficava escondido dentro do modal
+     como "pessoa" e ele não achava).
+   - Só administrador: travado, tocou pede a senha (s29AskAdmin) e,
+     depois de entrar, abre direto na parte certa do modal.
+   - Adicionar usa o cadastro único existente (quickAddPerson, avisa
+     nome duplicado, grava no servidor). Excluir usa s30RemovePerson:
+     sai de todas as equipes, lápide "names" no servidor (não volta
+     em nenhum aparelho) e pedidos já feitos ficam no histórico.
+   ====================================================================== */
+(function(){
+  "use strict";
+  function isAdmin7(){ return document.body.classList.contains("admin29"); }
+  function abrirFuncionarios(modo){
+    if(typeof window.openEmployeesModal === "function") window.openEmployeesModal();
+    setTimeout(function(){
+      var box = document.getElementById(modo === "excluir" ? "v7RemoveEmployeeBox" : "v7AddEmployeeBox");
+      if(box && box.scrollIntoView) box.scrollIntoView({ behavior:"smooth", block:"center" });
+      var alvo = document.getElementById(modo === "excluir" ? "removePersonSelect" : "quickAddNameInput");
+      if(alvo && alvo.focus) alvo.focus();
+    }, 80);
+  }
+  window.v7OpenEmployees = function(modo){
+    var m = modo === "excluir" ? "excluir" : "adicionar";
+    if(isAdmin7()){ abrirFuncionarios(m); return; }
+    if(typeof window.s29AskAdmin === "function")
+      window.s29AskAdmin(function(){ abrirFuncionarios(m); });
+  };
+  window.__v7Test = { isAdmin7: isAdmin7, openEmployees: window.v7OpenEmployees };
 })();
 </script>
 
