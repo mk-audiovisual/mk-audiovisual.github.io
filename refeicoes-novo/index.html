@@ -197,7 +197,7 @@ header{box-shadow:0 10px 30px rgba(15,23,42,.35) !important}
 @keyframes mkspin{to{transform:rotate(360deg)}}
 </style>
 <div id="mk-gate" role="dialog" aria-label="Acesso restrito">
-  <div title="Versão do sistema" style="position:fixed;top:12px;right:12px;z-index:1;padding:3px 10px;border-radius:9999px;background:#fbbf24;color:#0f172a;border:1px solid #fde68a;font-size:12px;font-weight:900;letter-spacing:.02em">v4</div>
+  <div title="Versão do sistema" style="position:fixed;top:12px;right:12px;z-index:1;padding:3px 10px;border-radius:9999px;background:#fbbf24;color:#0f172a;border:1px solid #fde68a;font-size:12px;font-weight:900;letter-spacing:.02em">v5</div>
   <div class="mk-box" id="mk-gate-check">
     <div class="mk-logo">🔒</div>
     <h1>Verificando acesso...</h1>
@@ -440,7 +440,7 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
                 <div>
                     <h1 class="text-lg sm:text-xl font-extrabold tracking-tight leading-tight flex items-center gap-2">
                         <span>Controle de Refeições</span>
-                        <span id="seloVersaoTopo" title="Versão do sistema" class="shrink-0 px-2 py-0.5 rounded-full bg-amber-400 text-slate-900 border border-amber-200 text-[11px] sm:text-xs font-black tracking-wide shadow-sm">v4</span>
+                        <span id="seloVersaoTopo" title="Versão do sistema" class="shrink-0 px-2 py-0.5 rounded-full bg-amber-400 text-slate-900 border border-amber-200 text-[11px] sm:text-xs font-black tracking-wide shadow-sm">v5</span>
                         <button type="button" id="v4SyncBadge" title="Atualizar agora" onclick="if(window.__refSbCycle)window.__refSbCycle()" class="shrink-0 px-2 py-0.5 rounded-full bg-slate-700 text-slate-100 border border-slate-500 text-[11px] sm:text-xs font-bold tracking-wide shadow-sm cursor-pointer">🔄 Atualizando…</button>
                     </h1>
                     <p class="text-xs text-slate-300">
@@ -509,7 +509,7 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
 
       <div id="s30CafeCard" class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-4 sm:p-5 hidden">
         <h2 class="text-lg font-extrabold text-slate-800">☕ Café da manhã — só quantidade</h2>
-        <p class="text-xs text-slate-500 mt-1">Sem nomes no café. A quantidade fica gravada e todo mundo vê aqui.</p>
+        <p class="text-xs text-slate-500 mt-1">Sem nomes no café. A quantidade é compartilhada: o que cada um adiciona soma no total, e todo mundo vê o mesmo total aqui.</p>
         <div class="flex items-center gap-2 mt-4">
           <button type="button" class="s30-qty-btn" onclick="s30CafeStep(-1)" aria-label="Diminuir café">−</button>
           <input id="s30CafeQty" type="number" min="0" step="1" inputmode="numeric" class="flex-1 min-w-0 px-3 py-2 rounded-xl border border-slate-200 bg-white text-slate-800 outline-none" aria-label="Quantidade do café da manhã">
@@ -1065,7 +1065,7 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
     <!-- Sincronização com o banco de dados (Supabase): roda em paralelo
          com o Google Drive, que continua como reserva até testar. -->
     <div id="refSbBar" class="max-w-7xl mx-auto px-4 pb-4 text-center">
-      <span id="refSbStatus" class="text-[11px] text-slate-500"></span> <span class="text-[11px] font-bold text-slate-500">v4</span>
+      <span id="refSbStatus" class="text-[11px] text-slate-500"></span> <span class="text-[11px] font-bold text-slate-500">v5</span>
       <span class="inline-flex gap-3 ml-1">
         <button id="btnRefSbSyncNow" type="button" class="text-[11px] font-bold text-slate-500 hover:text-slate-600 underline cursor-pointer">Sincronizar agora</button>
       </span>
@@ -3597,7 +3597,9 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
             var oDate = orderDayStr(o) || appState.date;
             // Não arquivar duas vezes o mesmo nome na mesma refeição/data
             // (o pedido duplicado não infla o relatório).
-            var dupH = appState.history.some(function(h){ return h.meal === meal && h.date === oDate && samePerson(h.name, o.name); });
+            /* v5: kit de cafe soma no total, nao e duplicado de nome */
+            var dupH = !(meal === "cafe" && (o.cafeKit || String(o.id).indexOf("cafe-qty-") === 0)) &&
+              appState.history.some(function(h){ return h.meal === meal && h.date === oDate && samePerson(h.name, o.name); });
             if(dupH) return;
             appState.history.push({ id: o.id, name: o.name, dish: o.dish, sides: o.sides||[], size: o.size||"", obs: o.obs||"", meal: meal, date: oDate, team: teamOf(o.name), house: meal === "janta" ? (Object.prototype.hasOwnProperty.call(o, "house") ? (o.house || "") : houseOf(o.name)) : "", kind: o.kind || "marmita", noBeans: !!o.noBeans, createdAt: o.createdAt || new Date().toISOString() });
             if(o.id) seen[o.id]=true;
@@ -4915,17 +4917,27 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
     });
     return out;
   }
+  /* v5: a quantidade do cafe e COMPARTILHADA e SOMA todos. Cada kit
+     adicionado e um registro proprio no servidor (id unico, cafeKit);
+     o total que todo mundo ve e a soma dos kits de todos os aparelhos/
+     logins, sem duplicar (mesmo id nao entra duas vezes). Antes os kits
+     eram pedidos com nome dos primeiros funcionarios e o sync apagava
+     o kit de um aparelho como "duplicado" do mesmo nome do outro: cada
+     login via so a quantidade que ele mesmo adicionou. Salvar aqui
+     adiciona a DIFERENCA para o total que esta na tela deste aparelho;
+     o que outro aparelho adicionou ao mesmo tempo soma no pull. */
   function planCafeQty(currentOrders, people, target){
-    target = Math.max(0, Math.min(people.length, parseInt(target, 10) || 0));
+    target = Math.max(0, Math.min(999, parseInt(target, 10) || 0));
     var cur = (currentOrders || []).slice();
     var add = [], remove = [];
     if(target > cur.length){
-      people.forEach(function(n){
-        if(add.length + cur.length >= target) return;
-        if(!cur.some(function(o){ return samePerson(o.name, n); })) add.push(n);
-      });
+      var nomes = (people && people.length) ? people : ["KIT CAFÉ"];
+      for(var i = 0; i < target - cur.length; i++) add.push(nomes[i % nomes.length]);
     } else if(target < cur.length){
-      remove = cur.slice(target).map(function(o){ return o.id; });
+      /* correcao do administrador: tira os kits mais novos primeiro */
+      remove = cur.slice().sort(function(a, b){
+        return String(b.createdAt || "").localeCompare(String(a.createdAt || ""));
+      }).slice(0, cur.length - target).map(function(o){ return o.id; });
     }
     return { target: target, add: add, remove: remove };
   }
@@ -4938,7 +4950,7 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
     askAdmin30(function(){
       var input = $("s30CafeQty");
       var v = (parseInt(input && input.value, 10) || 0) + delta;
-      if(input) input.value = Math.max(0, Math.min(cafePeople().length, v));
+      if(input) input.value = Math.max(0, Math.min(999, v));
     });
   };
   window.s30SaveCafeQty = function(){
@@ -4947,7 +4959,9 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
       var plan = planCafeQty(ordersToday("cafe"), cafePeople(), input ? input.value : 0);
       var kit = (appState.menus.cafe && appState.menus.cafe.standardDesc) || "KIT CAFÉ DA MANHÃ PADRÃO";
       plan.add.forEach(function(name, i){
-        appState.orders.cafe.push({ id: "cafe-qty-" + Date.now() + "-" + i, createdAt: new Date().toISOString(),
+        appState.orders.cafe.push({ id: "cafe-qty-" + Date.now() + "-" + Math.random().toString(36).slice(2, 9) + "-" + i,
+          createdAt: new Date().toISOString(), cafeKit: true,
+          addedBy: (typeof loginAtual === "function" ? loginAtual() : "") || "",
           date: todayStr(), meal: "cafe", name: name, dish: kit, sides: [], size: "Padrão", obs: "", kind: "marmita", noBeans: false });
       });
       if(plan.remove.length){
@@ -4957,7 +4971,7 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
       }
       saveState(); renderAll();
       try { if(typeof window.__refSbCycle === "function") window.__refSbCycle(); } catch(e){}
-      showToast("Café da manhã: " + plan.target + " kits gravados ☕", "☕");
+      showToast("Café da manhã: " + ordersToday("cafe").length + " kits no total compartilhado ☕", "☕");
     });
   };
 
@@ -5611,7 +5625,13 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
         var meal=data.meal||"almoco";
         if(!appState.orders[meal]) appState.orders[meal]=[];
         var bucket=appState.orders[meal],dup=null;
-        bucket.forEach(function(o){
+        /* v5: kit de cafe (quantidade) nao e pedido de pessoa: kits de
+           aparelhos/logins diferentes SOMAM no total compartilhado,
+           mesmo com o mesmo nome de funcionario no kit. So o mesmo id
+           nao entra duas vezes (conferido abaixo). Pedido de almoco/
+           janta da mesma pessoa continua deduplicado como antes. */
+        var isCafeKit = meal==="cafe" && (data.cafeKit || String(key).indexOf("cafe-qty-")===0);
+        if(!isCafeKit) bucket.forEach(function(o){
           if(String(o.id)!==key&&orderDayStr(o)===data.date&&samePerson(o.name,data.name)) dup=o;
         });
         if(dup){
@@ -6165,7 +6185,7 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
       <div class="max-w-lg mx-auto bg-white rounded-2xl shadow p-5 space-y-4">
         <div class="text-center">
           <div class="text-3xl">🍱</div>
-          <h1 class="text-lg font-extrabold text-slate-800">Faça seu pedido <span title="Versão do sistema" class="align-middle px-2 py-0.5 rounded-full bg-amber-400 text-slate-900 border border-amber-200 text-[11px] font-black">v4</span></h1>
+          <h1 class="text-lg font-extrabold text-slate-800">Faça seu pedido <span title="Versão do sistema" class="align-middle px-2 py-0.5 rounded-full bg-amber-400 text-slate-900 border border-amber-200 text-[11px] font-black">v5</span></h1>
           <p id="orderPageTitle" class="text-sm text-slate-500">Escolha seu nome e o que você quer comer.</p>
         </div>
         <img id="orderMenuPhoto" class="w-full rounded-xl hidden" alt="Cardápio do dia">
@@ -6356,6 +6376,42 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
   };
 
   window.__v3Test = { findOrder: findOrder, isAdmin3: isAdmin3 };
+})();
+</script>
+
+<script>
+/* ======================================================================
+   v5 (Refeições Novo) — só isto:
+   - Quantidade/total COMPARTILHADO no servidor somando todos os
+     aparelhos/logins, sem duplicar (kits do café com id único e sem
+     dedupe por nome no sync; pedidos de almoço/janta já somavam por
+     id e continuam). Atualização rápida da v4 mantida (12s, foco,
+     voltar para a tela e 250ms depois de salvar).
+   - Editar QUALQUER coisa só com a senha do administrador: além das
+     travas que já existiam (cardápio, quantidade do café, editar/
+     excluir pedido, pessoas, casas, apagar, WhatsApp/PDF), as ações
+     de edição que ainda estavam sem trava ganham a mesma senha aqui.
+     Pedir o próprio pedido continua livre, como sempre foi.
+   ====================================================================== */
+(function(){
+  "use strict";
+  function isAdmin5(){ return document.body.classList.contains("admin29"); }
+  function guard5(nome){
+    var orig = window[nome];
+    if(typeof orig !== "function" || orig.__v5Guarded) return;
+    var wrapped = function(){
+      if(isAdmin5()) return orig.apply(this, arguments);
+      var args = arguments, self = this;
+      if(typeof window.s29AskAdmin === "function")
+        window.s29AskAdmin(function(){ orig.apply(self, args); });
+    };
+    wrapped.__v5Guarded = true;
+    window[nome] = wrapped;
+  }
+  ["s29EditRestaurantPhone","removePersonFromHouse","addPersonToHouse",
+   "renameHouse","renameTeam","updateDateAndRender",
+   "driveConnect","driveSyncNow"].forEach(guard5);
+  window.__v5Test = { isAdmin5: isAdmin5, guard5: guard5 };
 })();
 </script>
 
