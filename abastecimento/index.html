@@ -1,0 +1,1437 @@
+<!-- Sistema desenvolvido por Claudinho Maceió -->
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<!-- REPÓRTER DE ERROS — Central MK (tabela erros_mk no Supabase): avisa a Central quando algo quebra neste aplicativo. Não mostra nada na tela e nunca trava o aplicativo. -->
+<script>
+(function () {
+  try {
+    if (window.__mkReporterErros) return;
+    window.__mkReporterErros = true;
+    var SISTEMA = "abastecimento";
+    var SB_URL = "https://pxgseazqbdsiqinrosio.supabase.co";
+    var SB_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InB4Z3NlYXpxYmRzaXFpbnJvc2lvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY5MTMwNzksImV4cCI6MjExMjQ4OTA3OX0.D00byY4-gl_cq_DErYjOj2E335kQTkjDSz4e8VXgTPo";
+    var enviados = 0;
+    var ultimos = {};
+    function texto(v) {
+      try {
+        if (v === null || v === undefined) return "";
+        if (typeof v === "string") return v;
+        if (v && v.message) return String(v.message);
+        return String(v);
+      } catch (e) { return ""; }
+    }
+    function loginAtual() {
+      try {
+        var s = JSON.parse(localStorage.getItem("mk-sessao-" + SISTEMA) || "null");
+        if (s && s.login && (!s.exp || Date.now() < s.exp)) return String(s.login);
+      } catch (e) {}
+      return null;
+    }
+    function mkReportarErro(mensagem, detalhe) {
+      try {
+        mensagem = texto(mensagem).slice(0, 500);
+        if (!mensagem) mensagem = "Erro sem mensagem";
+        detalhe = texto(detalhe).slice(0, 2000);
+        /* Ignora erro do proprio reporter, para nao entrar em laco. */
+        if (detalhe.indexOf("mkReportarErro") !== -1 || mensagem.indexOf("erros_mk") !== -1) return;
+        var agora = Date.now();
+        var chave = "m:" + mensagem;
+        if (ultimos[chave] && agora - ultimos[chave] < 60000) return;
+        if (enviados >= 20) return;
+        ultimos[chave] = agora;
+        enviados++;
+        var corpo = {
+          sistema: SISTEMA,
+          login: loginAtual(),
+          mensagem: mensagem,
+          detalhe: detalhe || null,
+          pagina: (window.location && window.location.href) || null
+        };
+        var p = fetch(SB_URL + "/rest/v1/erros_mk", {
+          method: "POST",
+          keepalive: true,
+          headers: { "apikey": SB_KEY, "Authorization": "Bearer " + SB_KEY, "Content-Type": "application/json", "Prefer": "return=minimal" },
+          body: JSON.stringify(corpo)
+        });
+        if (p && p.catch) p.catch(function () {});
+      } catch (e) {}
+    }
+    window.addEventListener("error", function (ev) {
+      try {
+        var erro = ev && ev.error;
+        var msg = (ev && ev.message) || texto(erro);
+        var det = (erro && erro.stack) || ((ev && ev.filename) ? (ev.filename + ":" + (ev.lineno || "") + ":" + (ev.colno || "")) : "");
+        mkReportarErro(msg, det);
+      } catch (e) {}
+    });
+    window.addEventListener("unhandledrejection", function (ev) {
+      try {
+        var r = ev && ev.reason;
+        mkReportarErro(texto(r) || "Promessa rejeitada sem mensagem", (r && r.stack) || texto(r));
+      } catch (e) {}
+    });
+  } catch (e) {}
+})();
+</script>
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Abastecimento — REP</title>
+<meta name="theme-color" content="#0d8282">
+<meta name="color-scheme" content="light dark">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+<style>
+/* Tema por variáveis: claro (padrão) e escuro (prefers-color-scheme: dark).
+   Antes o tema era fixo claro e os campos (input/select/textarea) não tinham
+   fundo nem cor de texto declarados — no modo escuro do celular o sistema
+   escurecia os campos e o texto sumia. Agora cada modo tem suas cores. */
+:root {
+  color-scheme: light dark;
+  --bg: #eef4f4; --surface: #ffffff; --text: #222222; --muted: #555555; --muted-2: #4b5563;
+  --border: #dddddd; --border-soft: #cfe3e3; --table-border: #eeeeee;
+  --tab-inactive: #cfe3e3; --step-bg: #f7fcfc;
+  --input-bg: #ffffff; --input-text: #222222; --input-border: #cccccc;
+  --teal: #0d8282; --teal-text: #0a6666;
+  --alert-hoje-bg: #fef3c7; --alert-hoje-border: #f59e0b;
+  --alert-ok-bg: #dcfce7; --alert-ok-border: #16a34a;
+  --ghost-bg: #e5e7eb; --ghost-text: #111111;
+  --msgbox-bg: #f0fdf4; --msgbox-border: #bbf7d0;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #101c1c; --surface: #1a2828; --text: #e9f2f2; --muted: #b9c9c9; --muted-2: #a7bcbc;
+    --border: #33504f; --border-soft: #2a4444; --table-border: #2c4444;
+    --tab-inactive: #22393a; --step-bg: #152626;
+    --input-bg: #122324; --input-text: #eef6f6; --input-border: #3d5a5a;
+    --teal: #0d8282; --teal-text: #6fd6d6;
+    --alert-hoje-bg: #3a2f10; --alert-hoje-border: #b45309;
+    --alert-ok-bg: #0f2e1a; --alert-ok-border: #15803d;
+    --ghost-bg: #2a3d3d; --ghost-text: #eef6f6;
+    --msgbox-bg: #0f2e1a; --msgbox-border: #166534;
+  }
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: Arial, Helvetica, sans-serif; background: var(--bg); color: var(--text); }
+header { background: #0d8282; color: #fff; padding: 14px 16px; }
+header h1 { font-size: 20px; }
+header p { font-size: 12px; }
+.tabs { display: flex; gap: 6px; padding: 12px 12px 0; flex-wrap: wrap; }
+.tabs button { flex: 1; min-width: 90px; padding: 10px 6px; border: none; border-radius: 10px 10px 0 0; background: var(--tab-inactive); color: var(--text); font-weight: bold; font-size: 13px; cursor: pointer; }
+.tabs button.active { background: var(--surface); color: var(--text); }
+main { padding: 0 12px 24px; }
+.card { background: var(--surface); border-radius: 0 0 12px 12px; padding: 16px; box-shadow: 0 2px 8px rgba(0,0,0,.08); }
+label { display: block; font-size: 12px; font-weight: bold; margin: 10px 0 4px; }
+input, select, textarea { width: 100%; padding: 10px; border: 1px solid var(--input-border); border-radius: 8px; font-size: 15px; background: var(--input-bg); color: var(--input-text); }
+input::placeholder, textarea::placeholder { color: var(--muted-2); opacity: 1; }
+textarea { min-height: 70px; }
+.btn { display: inline-block; padding: 12px 16px; border: none; border-radius: 10px; font-size: 15px; font-weight: bold; cursor: pointer; margin-top: 12px; }
+.btn-primary { background: #0d8282; color: #fff; }
+.btn-dark { background: #1f2937; color: #fff; }
+.btn-green { background: #15803d; color: #fff; }
+.btn-ghost { background: var(--ghost-bg); color: var(--ghost-text); }
+.row { display: flex; flex-wrap: wrap; gap: 8px; }
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.step { border: 1px solid var(--border-soft); border-radius: 10px; padding: 12px; margin-top: 10px; background: var(--step-bg); }
+.step .litros { font-size: 18px; font-weight: bold; color: var(--teal-text); }
+.step img { max-width: 100%; border-radius: 8px; margin-top: 8px; }
+.alert { border-radius: 10px; padding: 12px; margin-bottom: 12px; font-size: 14px; line-height: 1.5; }
+.alert-hoje { background: var(--alert-hoje-bg); border: 1px solid var(--alert-hoje-border); }
+.alert-ok { background: var(--alert-ok-bg); border: 1px solid var(--alert-ok-border); }
+table { width: 100%; border-collapse: collapse; font-size: 14px; margin-top: 10px; }
+th, td { padding: 8px 6px; border-bottom: 1px solid var(--table-border); text-align: left; }
+th { color: var(--teal-text); }
+td.num, th.num { text-align: right; }
+.total { font-size: 18px; font-weight: bold; color: var(--teal-text); margin-top: 10px; }
+.item { border: 1px solid var(--border); border-radius: 10px; padding: 12px; margin-bottom: 10px; }
+.item b { font-size: 15px; }
+.item p { font-size: 13px; color: var(--muted); margin-top: 3px; }
+.item .btn { margin-top: 8px; padding: 8px 12px; font-size: 13px; }
+.empty { text-align: center; color: var(--muted-2); padding: 24px 0; font-size: 14px; }
+.hidden { display: none; }
+.msgbox { background: var(--msgbox-bg); border: 1px solid var(--msgbox-border); border-radius: 10px; padding: 12px; white-space: pre-wrap; font-size: 14px; margin-top: 12px; }
+@media (max-width: 640px) { .grid2 { grid-template-columns: 1fr; } }
+#printArea h2 { text-align: center; }
+#printArea .rep-head { text-align: center; font-size: 13px; line-height: 1.6; border-bottom: 2px solid #0d8282; padding-bottom: 8px; margin-bottom: 10px; }
+#printArea table { width: 100%; border-collapse: collapse; font-size: 14px; }
+#printArea th { background: #0d8282; color: #fff; padding: 8px; }
+#printArea td { padding: 8px; border-bottom: 1px solid #ccc; }
+#printArea .rep-total { text-align: right; font-size: 18px; font-weight: bold; color: #0d8282; margin-top: 10px; }
+.print-photos { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
+.print-photos figure { border: 1px solid #ccc; border-radius: 8px; padding: 6px; }
+.print-photos img { width: 100%; border-radius: 6px; }
+.print-photos figcaption { font-size: 12px; text-align: center; margin-top: 4px; }
+@media print {
+  body * { visibility: hidden; }
+  #printArea, #printArea * { visibility: visible; color: #000 !important; }
+  #printArea th { background: #fff !important; color: #000 !important; }
+  #printArea { position: absolute; inset: 0; padding: 20px; background: #fff; }
+  @page { size: A4; margin: 10mm; }
+}
+</style>
+</head>
+<body>
+<!-- TRAVA DE LOGIN — Central de Uso MK (Supabase) -->
+<style>
+#mk-gate{position:fixed;inset:0;z-index:2147483647;background:#0b1220;color:#e8ecf4;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;display:flex;align-items:center;justify-content:center;padding:20px;box-sizing:border-box}
+#mk-gate *{box-sizing:border-box}
+#mk-gate .mk-box{width:100%;max-width:360px;background:#111a2e;border:1px solid #d4af37;border-radius:16px;padding:24px;text-align:center;box-shadow:0 10px 40px rgba(0,0,0,.6)}
+#mk-gate h1{font-size:20px;margin:0 0 6px;color:#f5d76e}
+#mk-gate p{font-size:14px;color:#aab4c8;margin:0 0 14px;line-height:1.5}
+#mk-gate input{width:100%;padding:12px;border-radius:10px;border:1px solid #33415e;background:#0a0f1e;color:#fff;font-size:16px;margin-bottom:10px}
+#mk-gate button{width:100%;padding:12px;border-radius:10px;border:none;background:#d4af37;color:#111;font-weight:bold;font-size:16px;cursor:pointer}
+#mk-gate button:disabled{opacity:.5;cursor:not-allowed}
+#mk-gate .mk-link{background:none;border:none;color:#7fb3ff;font-size:13px;cursor:pointer;margin-top:12px;padding:6px;width:auto}
+#mk-gate .mk-err{color:#ff8a8a;font-size:13px;min-height:18px;margin:4px 0 8px}
+#mk-gate .mk-ok{color:#7be495;font-size:13px;min-height:18px;margin:4px 0 8px}
+#mk-gate .mk-logo{font-size:40px;margin-bottom:8px}
+#mk-gate .mk-spin{width:34px;height:34px;border:3px solid #33415e;border-top-color:#d4af37;border-radius:50%;margin:14px auto;animation:mkspin 1s linear infinite}
+@keyframes mkspin{to{transform:rotate(360deg)}}
+</style>
+<div id="mk-gate" role="dialog" aria-label="Acesso restrito">
+  <div class="mk-box" id="mk-gate-check">
+    <div class="mk-logo">🔒</div>
+    <h1>Verificando acesso...</h1>
+    <div class="mk-spin"></div>
+    <p>Um momento, conferindo com a Central.</p>
+  </div>
+  <div class="mk-box" id="mk-gate-locked" style="display:none">
+    <div class="mk-logo">⛔</div>
+    <h1>Sistema travado</h1>
+    <p>Este sistema foi travado pelo administrador. Fale com o Claudinho para liberar o acesso.</p>
+  </div>
+  <div class="mk-box" id="mk-gate-login" style="display:none">
+    <div class="mk-logo">🔐</div>
+    <h1>Entrar no sistema</h1>
+    <p>Digite seu login e sua senha para continuar.</p>
+    <input id="mk-gate-user" type="text" placeholder="Login" autocomplete="username" autocapitalize="off">
+    <input id="mk-gate-pass" type="password" placeholder="Senha" autocomplete="current-password">
+    <div class="mk-err" id="mk-gate-err"></div>
+    <button id="mk-gate-btn" type="button">Entrar</button>
+    <button class="mk-link" id="mk-gate-forgot-link" type="button">Esqueci a senha</button>
+  </div>
+  <div class="mk-box" id="mk-gate-forgot" style="display:none">
+    <div class="mk-logo">🔑</div>
+    <h1>Esqueci a senha</h1>
+    <p>Digite seu login e uma nova senha. O administrador precisa aprovar na Central.</p>
+    <input id="mk-gate-fuser" type="text" placeholder="Login" autocomplete="username" autocapitalize="off">
+    <input id="mk-gate-fpass" type="password" placeholder="Nova senha" autocomplete="new-password">
+    <div class="mk-err" id="mk-gate-ferr"></div>
+    <div class="mk-ok" id="mk-gate-fok"></div>
+    <button id="mk-gate-fbtn" type="button">Pedir nova senha</button>
+    <button class="mk-link" id="mk-gate-back-link" type="button">Voltar para o login</button>
+  </div>
+</div>
+<script>
+(function(){
+"use strict";
+var APP = "abastecimento";
+var SB_URL = "https://pxgseazqbdsiqinrosio.supabase.co";
+var SB_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InB4Z3NlYXpxYmRzaXFpbnJvc2lvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY5MTMwNzksImV4cCI6MjExMjQ4OTA3OX0.D00byY4-gl_cq_DErYjOj2E335kQTkjDSz4e8VXgTPo";
+var SES_KEY = "mk-sessao-" + APP;
+var TRAVA_KEY = "mk-trava-" + APP;
+var LOGINS_KEY = "mk-logins-" + APP;
+var BLOQ_KEY = "mk-bloq-" + APP;
+var SES_HORAS = 12;
+var MAX_TENT = 5;
+var BLOQ_MIN = 15;
+function $(id){ return document.getElementById(id); }
+function lsGet(k){ try { var v = localStorage.getItem(k); return v ? JSON.parse(v) : null; } catch(e){ return null; } }
+function lsSet(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch(e){} }
+function lsDel(k){ try { localStorage.removeItem(k); } catch(e){} }
+function show(id){ ["mk-gate-check","mk-gate-locked","mk-gate-login","mk-gate-forgot"].forEach(function(x){ var el = $(x); if(el) el.style.display = (x === id) ? "" : "none"; }); }
+function liberar(){
+  var g = $("mk-gate"); if(g) g.style.display = "none";
+  aplicarAbas(sessaoValida() ? lsGet(SES_KEY) : null);
+}
+function headers(){ return { "apikey": SB_KEY, "Authorization": "Bearer " + SB_KEY, "Content-Type": "application/json" }; }
+function fetchTimeout(url, opts, ms){
+  var c = (typeof AbortController !== "undefined") ? new AbortController() : null;
+  var t = null;
+  if(c){ t = setTimeout(function(){ try { c.abort(); } catch(e){} }, ms || 5000); }
+  var o = opts || {};
+  if(c) o.signal = c.signal;
+  return fetch(url, o).then(function(r){ if(t) clearTimeout(t); return r; }, function(e){ if(t) clearTimeout(t); throw e; });
+}
+function sha256hex(str){
+  if(window.crypto && crypto.subtle && crypto.subtle.digest){
+    return crypto.subtle.digest("SHA-256", new TextEncoder().encode(str)).then(function(buf){
+      return Array.from(new Uint8Array(buf)).map(function(b){ return ("0" + b.toString(16)).slice(-2); }).join("");
+    });
+  }
+  return Promise.reject(new Error("SHA-256 indisponivel"));
+}
+function temSistema(sistemas, codigo){
+  if(!sistemas) return false;
+  return String(sistemas).split(",").map(function(s){ return s.trim(); }).indexOf(codigo) !== -1;
+}
+/* ADMINISTRADOR MESTRE: admin===true na tabela logins OU login claudinho
+   entra em qualquer sistema, independente da lista sistemas (a senha
+   continua obrigatoria e o login precisa estar ativo). */
+function ehAdminRegistro(registro, login){
+  if(registro && registro.admin === true) return true;
+  var l = String(login || (registro && registro.login) || "").trim().toLowerCase();
+  return l === "claudinho";
+}
+function abasDoRegistro(registro){
+  if(!registro || registro.abas == null) return null;
+  var a = registro.abas;
+  if(typeof a === "string"){ try { a = JSON.parse(a); } catch(e){ return null; } }
+  if(!a || typeof a !== "object") return null;
+  var lista = a[APP];
+  if(!Array.isArray(lista) || !lista.length) return null;
+  return lista.map(function(x){ return String(x); });
+}
+var ABAS_TODAS = ["abast", "pedido", "hist", "cfg"];
+function aplicarAbas(sessao){
+  /* Admin ve todas as abas: a restricao abas["abastecimento"] nao se
+     aplica a ele. Sem restricao conhecida, todo mundo ve todas. */
+  var admin = !!(sessao && (sessao.admin === true || String(sessao.login || "").trim().toLowerCase() === "claudinho"));
+  var lista = (!sessao || admin || !Array.isArray(sessao.abas)) ? null : sessao.abas;
+  var liberadas = lista ? lista.filter(function(t){ return ABAS_TODAS.indexOf(t) !== -1; }) : null;
+  if(!liberadas || !liberadas.length) liberadas = ABAS_TODAS.slice();
+  ABAS_TODAS.forEach(function(k){
+    var b = $("tab" + k[0].toUpperCase() + k.slice(1));
+    if(b) b.style.display = (liberadas.indexOf(k) !== -1) ? "" : "none";
+  });
+  if(liberadas.indexOf("abast") === -1 && typeof window.showTab === "function"){
+    try { window.showTab(liberadas[0]); } catch(e){}
+  }
+}
+/* Select em logins pedindo admin (e abas); se a coluna ainda nao existir
+   no banco (erro HTTP), cai automaticamente para o select sem ela.
+   Sem internet a promessa rejeita e quem chamou usa o cache offline. */
+function buscarLogins(urlBase, selects){
+  function tentar(i){
+    return fetchTimeout(urlBase + "&select=" + selects[i], { headers: headers() }, 5000)
+      .then(function(r){
+        if(r.ok) return r.json();
+        if(i + 1 < selects.length) return tentar(i + 1);
+        throw new Error("http " + r.status);
+      });
+  }
+  return tentar(0);
+}
+function sessaoValida(){
+  var s = lsGet(SES_KEY);
+  return !!(s && s.nome && s.exp && Date.now() < s.exp);
+}
+function bloqueioAtivo(){
+  var b = lsGet(BLOQ_KEY);
+  if(b && b.ate && Date.now() < b.ate){ return Math.ceil((b.ate - Date.now()) / 60000); }
+  if(b && b.ate && Date.now() >= b.ate){ lsDel(BLOQ_KEY); }
+  return 0;
+}
+function registrarFalha(){
+  var b = lsGet(BLOQ_KEY) || { n: 0, ate: 0 };
+  b.n = (b.n || 0) + 1;
+  if(b.n >= MAX_TENT){ b.ate = Date.now() + BLOQ_MIN * 60000; b.n = 0; }
+  lsSet(BLOQ_KEY, b);
+  return bloqueioAtivo();
+}
+function validarLogin(registro, senhaHash, login){
+  if(!registro) return false;
+  if(registro.ativo !== true) return false;
+  if(!ehAdminRegistro(registro, login) && !temSistema(registro.sistemas, APP)) return false;
+  return String(registro.senha_hash || "") === String(senhaHash || "");
+}
+function entrar(){
+  var mins = bloqueioAtivo();
+  var errEl = $("mk-gate-err");
+  if(mins > 0){ errEl.textContent = "Muitas tentativas erradas. Tente novamente em " + mins + " min."; return; }
+  var login = ($("mk-gate-user").value || "").trim().toLowerCase();
+  var senha = $("mk-gate-pass").value || "";
+  if(!login || !senha){ errEl.textContent = "Digite o login e a senha."; return; }
+  var btn = $("mk-gate-btn");
+  btn.disabled = true; btn.textContent = "Entrando...";
+  errEl.textContent = "";
+  sha256hex(login + "|" + senha).then(function(hash){
+    return buscarLogins(SB_URL + "/rest/v1/logins?login=eq." + encodeURIComponent(login),
+        ["login,senha_hash,sistemas,ativo,nome,admin,abas",
+         "login,senha_hash,sistemas,ativo,nome,admin",
+         "login,senha_hash,sistemas,ativo,nome"])
+      .then(function(rows){
+        var reg = (rows && rows[0]) || null;
+        if(validarLogin(reg, hash, login)){ return { ok: true, nome: reg.nome, admin: ehAdminRegistro(reg, login), abas: abasDoRegistro(reg) }; }
+        return { ok: false };
+      })
+      .catch(function(){
+        var cache = lsGet(LOGINS_KEY) || [];
+        var reg2 = null;
+        for(var i = 0; i < cache.length; i++){ if(cache[i].login === login){ reg2 = cache[i]; break; } }
+        if(reg2 && validarLogin(reg2, hash, login)){ return { ok: true, nome: reg2.nome, admin: ehAdminRegistro(reg2, login), abas: abasDoRegistro(reg2), offline: true }; }
+        if(!reg2){ throw new Error("sem-conexao"); }
+        return { ok: false };
+      });
+  }).then(function(res){
+    btn.disabled = false; btn.textContent = "Entrar";
+    if(res && res.ok){
+      lsSet(SES_KEY, { nome: res.nome, login: login, admin: res.admin === true, abas: res.abas || null, exp: Date.now() + SES_HORAS * 3600 * 1000 });
+      liberar();
+    } else {
+      var m = registrarFalha();
+      if(m > 0){ errEl.textContent = "Login ou senha errados. Aparelho bloqueado por " + BLOQ_MIN + " minutos."; }
+      else { errEl.textContent = "Login ou senha errados."; }
+    }
+  }).catch(function(e){
+    btn.disabled = false; btn.textContent = "Entrar";
+    if(e && e.message === "sem-conexao"){ errEl.textContent = "Sem internet. Verifique a conexao e tente novamente."; }
+    else { errEl.textContent = "Nao consegui verificar. Tente novamente."; }
+  });
+}
+function pedirReset(){
+  var login = ($("mk-gate-fuser").value || "").trim().toLowerCase();
+  var nova = $("mk-gate-fpass").value || "";
+  var errEl = $("mk-gate-ferr"), okEl = $("mk-gate-fok");
+  errEl.textContent = ""; okEl.textContent = "";
+  if(!login || !nova){ errEl.textContent = "Digite o login e a nova senha."; return; }
+  if(nova.length < 4){ errEl.textContent = "A nova senha precisa ter ao menos 4 caracteres."; return; }
+  var btn = $("mk-gate-fbtn");
+  btn.disabled = true; btn.textContent = "Enviando...";
+  fetchTimeout(SB_URL + "/rest/v1/logins?login=eq." + encodeURIComponent(login) + "&select=login", { headers: headers() }, 5000)
+    .then(function(r){ if(!r.ok) throw new Error("http " + r.status); return r.json(); })
+    .then(function(rows){
+      if(!rows || !rows.length){ throw new Error("login-nao-encontrado"); }
+      return sha256hex(login + "|" + nova);
+    })
+    .then(function(hash){
+      return fetchTimeout(SB_URL + "/rest/v1/reset_solicitacoes", { method: "POST", headers: headers(), body: JSON.stringify({ login: login, nova_senha_hash: hash, status: "pendente" }) }, 5000);
+    })
+    .then(function(r){ if(!r.ok) throw new Error("http " + r.status); return r; })
+    .then(function(){
+      btn.disabled = false; btn.textContent = "Pedir nova senha";
+      okEl.textContent = "Pedido enviado. O administrador precisa aprovar na Central.";
+    })
+    .catch(function(e){
+      btn.disabled = false; btn.textContent = "Pedir nova senha";
+      if(e && e.message === "login-nao-encontrado"){ errEl.textContent = "Login nao encontrado."; }
+      else { errEl.textContent = "Sem internet ou erro ao enviar. Tente novamente."; }
+    });
+}
+function main(){
+  if(document.readyState === "loading"){
+    document.addEventListener("DOMContentLoaded", function(){
+      var g = $("mk-gate");
+      if(g && g.style.display === "none") aplicarAbas(sessaoValida() ? lsGet(SES_KEY) : null);
+    });
+  }
+  $("mk-gate-btn").addEventListener("click", entrar);
+  $("mk-gate-user").addEventListener("keydown", function(e){ if(e.key === "Enter"){ $("mk-gate-pass").focus(); } });
+  $("mk-gate-pass").addEventListener("keydown", function(e){ if(e.key === "Enter"){ entrar(); } });
+  $("mk-gate-forgot-link").addEventListener("click", function(){ show("mk-gate-forgot"); });
+  $("mk-gate-back-link").addEventListener("click", function(){ show("mk-gate-login"); });
+  $("mk-gate-fbtn").addEventListener("click", pedirReset);
+  show("mk-gate-check");
+  fetchTimeout(SB_URL + "/rest/v1/sistemas?codigo=eq." + encodeURIComponent(APP) + "&select=travado", { headers: headers() }, 5000)
+    .then(function(r){ if(!r.ok) throw new Error("http " + r.status); return r.json(); })
+    .then(function(rows){ return !!(rows && rows[0] && rows[0].travado === true); })
+    .catch(function(){ return null; })
+    .then(function(travado){
+      var cache = lsGet(TRAVA_KEY) || {};
+      if(travado === null){ travado = cache.travado === true; }
+      if(travado === true){
+        lsSet(TRAVA_KEY, { travado: true, temLogin: cache.temLogin === true, ts: Date.now() });
+        show("mk-gate-locked");
+        return;
+      }
+      if(sessaoValida()){ liberar(); return; }
+      return buscarLogins(SB_URL + "/rest/v1/logins?ativo=eq.true",
+          ["login,senha_hash,sistemas,ativo,nome,admin,abas",
+           "login,senha_hash,sistemas,ativo,nome,admin",
+           "login,senha_hash,sistemas,ativo,nome"])
+        .then(function(rows){
+          var lista = (rows || []).filter(function(x){ return temSistema(x.sistemas, APP) || ehAdminRegistro(x); });
+          var temLogin = lista.length > 0;
+          lsSet(TRAVA_KEY, { travado: false, temLogin: temLogin, ts: Date.now() });
+          if(temLogin){ lsSet(LOGINS_KEY, lista); show("mk-gate-login"); }
+          else { lsDel(LOGINS_KEY); liberar(); }
+        })
+        .catch(function(){
+          var c2 = lsGet(TRAVA_KEY) || {};
+          if(c2.temLogin === true){ show("mk-gate-login"); }
+          else { liberar(); }
+        });
+    })
+    .catch(function(){ liberar(); });
+}
+try { main(); } catch(e){ try { liberar(); } catch(e2){} }
+})();
+</script>
+
+<header>
+  <h1>Abastecimento — REP <span style="font-size:12px;opacity:.75">v12</span></h1>
+  <p>Foto do marcador, cálculo por máquina, relatório e pedido de diesel</p>
+</header>
+<div class="tabs">
+  <button id="tabAbast" class="active" onclick="showTab('abast')">Abastecer</button>
+  <button id="tabPedido" onclick="showTab('pedido')">Pedido de diesel</button>
+  <button id="tabHist" onclick="showTab('hist')">Histórico (<span id="countHist">0</span>)</button>
+  <button id="tabCfg" onclick="showTab('cfg')">Configurações</button>
+</div>
+<main>
+  <div id="viewAbast" class="card">
+    <div class="grid2">
+      <div><label>Data do abastecimento</label><input id="aData" type="date"></div>
+      <div><label>Combustível</label><input id="aComb" value="Óleo Diesel B S10"></div>
+    </div>
+    <label>Local do abastecimento</label>
+    <input id="aLocal" value="Estrada Municipal Tenente José Couto, 724, Chácara Ipês, Caçapava/SP">
+    <label>Leitura inicial da bomba (litros)</label>
+    <input id="aInicial" type="number" step="0.1" value="0" oninput="calcSteps()">
+    <p style="font-size:12px;color:var(--muted-2);margin-top:4px">Se a bomba começou do zero, deixe <b>0</b>. Esse valor é descontado da primeira máquina: leitura 120 com inicial 20 conta 100 litros nela.</p>
+    <div id="steps"></div>
+    <div class="row">
+      <button class="btn btn-primary" onclick="addStep()">+ Adicionar máquina</button>
+    </div>
+    <div class="total" id="totalDia">Total do dia: 0,0 L</div>
+    <div class="row">
+      <button class="btn btn-dark" onclick="saveDay()">Salvar abastecimento</button>
+      <button class="btn btn-green" onclick="shareReport()">Enviar relatório no WhatsApp</button>
+      <button class="btn btn-ghost" onclick="printReport()">Baixar / imprimir PDF</button>
+    </div>
+    <div id="printArea" class="hidden">
+      <h2 style="color:var(--teal-text)">Relatório de Abastecimento</h2>
+      <p id="printMeta" style="font-size:13px;margin:6px 0"></p>
+      <div id="printTable"></div>
+      <div id="printPhotos"></div>
+    </div>
+  </div>
+
+  <div id="viewPedido" class="card hidden">
+    <div id="pedidoAlert"></div>
+    <label>Quantidade de diesel (litros)</label>
+    <input id="pLitros" type="number" step="1" placeholder="Ex.: 500">
+    <label>Obra</label>
+    <input id="pObra" placeholder="Ex.: Obra Lote 22 — Caçapava/SP">
+    <label>Endereço da obra</label>
+    <input id="pEndereco" placeholder="Ex.: Estrada Mário Galiotti s/n, Boa Vista, Caçapava/SP">
+    <label>Entrega</label>
+    <input id="pEntrega" type="date">
+    <div class="row">
+      <button class="btn btn-primary" onclick="buildOrder()">Montar pedido</button>
+    </div>
+    <div id="orderBox" class="hidden">
+      <div class="msgbox" id="orderMsg"></div>
+      <div class="row">
+        <button class="btn btn-green" onclick="sendOrder()">Copiar e abrir o grupo do combustível</button>
+        <button class="btn btn-ghost" onclick="copyOrder()">Só copiar o pedido</button>
+      </div>
+      <p style="font-size:12px;color:var(--muted-2);margin-top:8px">O WhatsApp não deixa nenhum aplicativo enviar sozinho: abre o grupo com o pedido copiado, é só colar e tocar em enviar.</p>
+    </div>
+  </div>
+
+  <div id="viewHist" class="card hidden">
+    <div id="abSbStatus" style="font-size:12px;color:var(--muted-2);margin-bottom:8px">Ainda não sincronizado com o banco de dados — salvo no aparelho.</div>
+    <div class="row" style="margin-bottom:12px">
+      <button class="btn btn-ghost" onclick="if(window.__abSbCycle) window.__abSbCycle(true)">Sincronizar agora</button>
+      <button class="btn btn-ghost" onclick="exportJson()">Exportar backup (JSON)</button>
+      <button class="btn btn-ghost" onclick="document.getElementById('importFile').click()">Importar backup</button>
+      <input type="file" id="importFile" accept=".json" class="hidden" onchange="importJson(event)">
+    </div>
+    <div id="listaHist"></div>
+  </div>
+
+  <div id="viewCfg" class="card hidden">
+    <label>Link do grupo do combustível (WhatsApp)</label>
+    <input id="cGrupo" placeholder="https://chat.whatsapp.com/...">
+    <label>Máquinas (uma por linha)</label>
+    <textarea id="cMaquinas"></textarea>
+    <label>Lembrete do pedido: a cada quantos dias</label>
+    <select id="cIntervalo"><option value="2">Dia sim, dia não (a cada 2 dias)</option><option value="1">Todo dia</option><option value="3">A cada 3 dias</option></select>
+    <label>Último pedido de diesel feito em</label>
+    <input id="cUltimoPedido" type="date">
+    <div class="row"><button class="btn btn-primary" onclick="saveCfg()">Salvar configurações</button></div>
+    <p style="font-size:12px;color:var(--muted-2);margin-top:10px">O lembrete aparece aqui no aplicativo e a Muse te avisa no WhatsApp no dia de pedir, na hora que você combinar com ela.</p>
+  </div>
+</main>
+<script>
+var KEY = "abastecimento_rep_v1";
+var CFGKEY = "abastecimento_rep_cfg_v1";
+var hist = [];
+try { hist = JSON.parse(localStorage.getItem(KEY) || "[]"); } catch(e) { hist = []; }
+var cfg = { grupo: "", maquinas: ["Retroescavadeira 1","Retroescavadeira 2","Retroescavadeira 3","HR","Mini escavadeira"], intervalo: 2, ultimoPedido: "" };
+try { var c0 = JSON.parse(localStorage.getItem(CFGKEY) || "null"); if(c0) cfg = Object.assign(cfg, c0); } catch(e) {}
+var steps = [];
+function todayISO(){ var d = new Date(); return d.getFullYear() + "-" + String(d.getMonth()+1).padStart(2,"0") + "-" + String(d.getDate()).padStart(2,"0"); }
+function tomorrowISO(){ var d = new Date(); d.setDate(d.getDate()+1); return d.getFullYear() + "-" + String(d.getMonth()+1).padStart(2,"0") + "-" + String(d.getDate()).padStart(2,"0"); }
+function fmtDate(iso){ if(!iso) return ""; var p = iso.split("-"); return p.length === 3 ? p[2] + "/" + p[1] + "/" + p[0] : iso; }
+function fmtL(v){ return (Math.round(v * 10) / 10).toString().replace(".", ","); }
+function esc(s){ return String(s == null ? "" : s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
+function showTab(t){
+  ["abast","pedido","hist","cfg"].forEach(function(k){
+    document.getElementById("tab" + k[0].toUpperCase() + k.slice(1)).classList.toggle("active", t === k);
+    document.getElementById("view" + k[0].toUpperCase() + k.slice(1)).classList.toggle("hidden", t !== k);
+  });
+  if(t === "hist") renderHist();
+  if(t === "pedido") renderPedidoAlert();
+  if(t === "cfg") loadCfgForm();
+}
+function machineOptions(sel){
+  var opts = cfg.maquinas.map(function(m){ return '<option value="' + esc(m) + '"' + (m === sel ? " selected" : "") + '>' + esc(m) + '</option>'; }).join("");
+  if(sel && cfg.maquinas.indexOf(sel) === -1 && sel !== "__outra"){
+    opts = '<option value="' + esc(sel) + '" selected>' + esc(sel) + '</option>' + opts;
+  }
+  return opts + '<option value="__outra">Outra máquina...</option>';
+}
+function changeMachine(i, val){
+  if(val === "__outra"){
+    var nome = prompt("Nome da outra máquina:");
+    if(nome && nome.trim()){ steps[i].machine = nome.trim(); }
+    renderSteps();
+    return;
+  }
+  steps[i].machine = val;
+  calcSteps();
+}
+function addStep(machine, reading, photo){
+  steps.push({ machine: machine || cfg.maquinas[0] || "Máquina", reading: reading == null ? "" : reading, photo: photo || "" });
+  renderSteps();
+}
+function renderSteps(){
+  var box = document.getElementById("steps");
+  box.innerHTML = steps.map(function(s, i){
+    return '<div class="step"><div class="grid2"><div><label>Máquina</label><select onchange="changeMachine(' + i + ',this.value)">' + machineOptions(s.machine) + '</select></div>' +
+    '<div><label>Leitura da bomba (litros)</label><input type="number" step="0.1" value="' + s.reading + '" placeholder="Ex.: 95,9" oninput="steps[' + i + '].reading=this.value;calcSteps()"></div></div>' +
+    '<label>Foto do marcador ou da nota (lê os litros sozinha)</label><input type="file" accept="image/*" onchange="photoStep(event,' + i + ')">' +
+    '<div style="font-size:12px;color:var(--teal-text);margin-top:4px" id="ocr-' + i + '"></div>' +
+    (s.photo ? '<img src="' + s.photo + '">' : "") +
+    '<div style="margin-top:8px"><span class="litros" id="litros-' + i + '"></span> <button class="btn btn-ghost" style="margin:0;padding:6px 10px;font-size:12px" onclick="steps.splice(' + i + ',1);renderSteps()">Remover</button></div></div>';
+  }).join("");
+  calcSteps();
+}
+function photoStep(ev, i){
+  var f = ev.target.files[0]; if(!f) return;
+  var r = new FileReader();
+  r.onload = function(){
+    var img = new Image();
+    img.onload = function(){
+      var max = 1000, w = img.width, h = img.height;
+      if(w > max){ h = Math.round(h * max / w); w = max; }
+      var cv = document.createElement("canvas"); cv.width = w; cv.height = h;
+      cv.getContext("2d").drawImage(img, 0, 0, w, h);
+      steps[i].photo = cv.toDataURL("image/jpeg", 0.8);
+      renderSteps();
+      ocrReading(cv, i);
+    };
+    img.src = r.result;
+  };
+  r.readAsDataURL(f);
+}
+/* v12: o marcador pode mostrar número inteiro (ex.: 120, sem decimal).
+   Antes a leitura da foto só aceitava número com decimal, então o 120 era
+   ignorado e outro número da foto (ex.: 100,0) entrava no lugar — a máquina
+   aparecia com 100 litros embaixo. Agora inteiro também conta. */
+function parseOcrReading(text){
+  var tokens = String(text || "").split(/[^0-9.,]+/);
+  var best = null;
+  tokens.forEach(function(t){
+    t = t.replace(/^[.,]+|[.,]+$/g, "");
+    if(!/^\d{1,3}(\.\d{3})*(,\d{1,2})?$|^\d{1,4}([.,]\d{1,2})?$/.test(t)) return;
+    var v;
+    if(t.indexOf(",") !== -1) v = parseFloat(t.replace(/\./g, "").replace(",", "."));
+    else if(/^\d{1,3}(\.\d{3})+$/.test(t)) v = parseFloat(t.replace(/\./g, ""));
+    else v = parseFloat(t);
+    if(v > 0 && v < 10000 && (best === null || v > best)) best = v;
+  });
+  return best;
+}
+function ocrReading(canvas, i){
+  var statusEl = document.getElementById("ocr-" + i);
+  if(!window.Tesseract){ if(statusEl) statusEl.textContent = "Leitura automática indisponível sem internet — digite a leitura."; return; }
+  if(statusEl) statusEl.textContent = "Lendo os litros da foto...";
+  Tesseract.recognize(canvas, "por", { tessedit_char_whitelist: "0123456789,." }).then(function(res){
+    var best = parseOcrReading(res.data.text || "");
+    var el = document.getElementById("ocr-" + i);
+    if(best !== null){
+      steps[i].reading = String(best).replace(".", ",");
+      renderSteps();
+      var el2 = document.getElementById("ocr-" + i);
+      if(el2) el2.textContent = "Lido da foto: " + fmtL(best) + " litros — confira e corrija se precisar.";
+    } else if(el){ el.textContent = "Não consegui ler os litros da foto — digite a leitura."; }
+  }).catch(function(){
+    var el = document.getElementById("ocr-" + i);
+    if(el) el.textContent = "Não consegui ler os litros da foto — digite a leitura.";
+  });
+}
+function calcSteps(){
+  var prev = parseFloat(document.getElementById("aInicial").value.replace(",", ".")) || 0;
+  var total = 0;
+  steps.forEach(function(s, i){
+    var r = parseFloat(String(s.reading).replace(",", ".")) || 0;
+    var anterior = prev;
+    var l = r > 0 ? Math.max(0, r - prev) : 0;
+    if(r > 0) prev = r;
+    s.litros = Math.round(l * 10) / 10;
+    total += s.litros;
+    var el = document.getElementById("litros-" + i);
+    if(el){
+      if(r <= 0) el.textContent = "";
+      else if(r < anterior) el.textContent = "⚠️ Leitura " + fmtL(r) + " menor que a anterior (" + fmtL(anterior) + ") — confira a foto ou corrija o valor.";
+      else if(anterior > 0) el.textContent = "= " + fmtL(s.litros) + " litros nesta máquina (leitura " + fmtL(r) + " − anterior " + fmtL(anterior) + ")";
+      else el.textContent = "= " + fmtL(s.litros) + " litros nesta máquina";
+    }
+  });
+  document.getElementById("totalDia").textContent = "Total do dia: " + fmtL(total) + " L";
+  return total;
+}
+function readDay(){
+  calcSteps();
+  return {
+    id: Date.now(),
+    data: document.getElementById("aData").value || todayISO(),
+    combustivel: document.getElementById("aComb").value,
+    local: document.getElementById("aLocal").value,
+    inicial: parseFloat(document.getElementById("aInicial").value.replace(",", ".")) || 0,
+    items: steps.filter(function(s){ return String(s.reading) !== ""; }).map(function(s){ return { machine: s.machine, leitura: parseFloat(String(s.reading).replace(",", ".")) || 0, litros: s.litros || 0, photo: s.photo || "" }; }),
+    total: calcSteps()
+  };
+}
+function persist(){ localStorage.setItem(KEY, JSON.stringify(hist)); document.getElementById("countHist").textContent = hist.length; }
+function saveDay(){
+  var d = readDay();
+  if(!d.items.length){ alert("Coloque ao menos uma leitura da bomba."); return; }
+  hist.unshift(d);
+  persist();
+  alert("Abastecimento de " + fmtDate(d.data) + " salvo: " + fmtL(d.total) + " litros.");
+  showTab("hist");
+}
+function reportText(d){
+  var lines = ["⛽ RELATÓRIO DE ABASTECIMENTO", "Data: " + fmtDate(d.data), "Local: " + d.local, "Combustível: " + d.combustivel, ""];
+  d.items.forEach(function(it){ lines.push("• " + it.machine + ": " + fmtL(it.litros) + " litros"); });
+  lines.push("", "TOTAL: " + fmtL(d.total) + " litros");
+  return lines.join("\n");
+}
+function shareReport(){
+  var d = readDay();
+  if(!d.items.length){ alert("Coloque ao menos uma leitura da bomba."); return; }
+  window.open("https://wa.me/?text=" + encodeURIComponent(reportText(d)), "_blank");
+}
+function printReport(){
+  var d = readDay();
+  if(!d.items.length){ alert("Coloque ao menos uma leitura da bomba."); return; }
+  document.getElementById("printMeta").innerHTML = "<div class='rep-head'><b>REP Engenharia e Serviços Ltda</b><br>Data: " + fmtDate(d.data) + " • Local: " + esc(d.local) + "<br>" + esc(d.combustivel) + "</div>";
+  document.getElementById("printTable").innerHTML = '<table><tr><th>Máquina</th><th class="num">Leitura da bomba</th><th class="num">Litros</th></tr>' +
+    d.items.map(function(it){ return "<tr><td>" + esc(it.machine) + "</td><td class='num'>" + fmtL(it.leitura) + " L</td><td class='num'>" + fmtL(it.litros) + " L</td></tr>"; }).join("") +
+    "</table><div class='rep-total'>TOTAL: " + fmtL(d.total) + " litros</div>";
+  var photos = d.items.filter(function(it){ return it.photo; });
+  document.getElementById("printPhotos").innerHTML = photos.length ? "<div class='print-photos'>" + photos.map(function(it){ return "<figure><img src='" + it.photo + "'><figcaption>" + esc(it.machine) + " — " + fmtL(it.litros) + " litros</figcaption></figure>"; }).join("") + "</div>" : "";
+  document.getElementById("printArea").classList.remove("hidden");
+  window.print();
+  document.getElementById("printArea").classList.add("hidden");
+}
+function nextOrderDate(){
+  if(!cfg.ultimoPedido) return null;
+  var d = new Date(cfg.ultimoPedido + "T12:00:00");
+  d.setDate(d.getDate() + (parseInt(cfg.intervalo) || 2));
+  return d;
+}
+function renderPedidoAlert(){
+  var box = document.getElementById("pedidoAlert");
+  var next = nextOrderDate();
+  var hoje = todayISO();
+  if(!next){ box.innerHTML = '<div class="alert alert-hoje">Cadastre a data do último pedido de diesel nas Configurações para o aplicativo avisar o próximo dia de pedir.</div>'; return; }
+  var nextISO = next.getFullYear() + "-" + String(next.getMonth()+1).padStart(2,"0") + "-" + String(next.getDate()).padStart(2,"0");
+  if(nextISO <= hoje){ box.innerHTML = '<div class="alert alert-hoje"><b>Hoje é dia de pedir diesel!</b> Peça hoje para o diesel chegar amanhã (' + fmtDate(tomorrowISO()) + ').</div>'; }
+  else { box.innerHTML = '<div class="alert alert-ok">Próximo pedido de diesel: <b>' + fmtDate(nextISO) + '</b>. Peça nesse dia para chegar no dia seguinte.</div>'; }
+  document.getElementById("pEntrega").value = tomorrowISO();
+}
+function buildOrder(){
+  var litros = document.getElementById("pLitros").value.trim();
+  var obra = document.getElementById("pObra").value.trim();
+  var end = document.getElementById("pEndereco").value.trim();
+  var ent = document.getElementById("pEntrega").value;
+  if(!litros){ alert("Digite quantos litros você precisa."); return; }
+  if(!obra){ alert("Digite para qual obra é o diesel."); return; }
+  var msg = "⛽ PEDIDO DE DIESEL\n\nQuantidade: " + litros + " litros\nObra: " + obra + "\nEndereço: " + (end || "—") + "\nEntrega: " + fmtDate(ent || tomorrowISO()) + "\n\nPor favor, confirmar o pedido.";
+  document.getElementById("orderMsg").textContent = msg;
+  document.getElementById("orderBox").classList.remove("hidden");
+}
+function orderText(){ return document.getElementById("orderMsg").textContent; }
+function copyOrder(){
+  var t = orderText();
+  if(navigator.clipboard && navigator.clipboard.writeText){ navigator.clipboard.writeText(t).then(function(){ alert("Pedido copiado."); }); }
+  else { var ta = document.createElement("textarea"); ta.value = t; document.body.appendChild(ta); ta.select(); document.execCommand("copy"); ta.remove(); alert("Pedido copiado."); }
+}
+function sendOrder(){
+  copyOrder();
+  cfg.ultimoPedido = todayISO();
+  localStorage.setItem(CFGKEY, JSON.stringify(cfg));
+  renderPedidoAlert();
+  if(cfg.grupo){ window.open(cfg.grupo, "_blank"); }
+  else { alert("Pedido copiado. Cadastre o link do grupo do combustível nas Configurações para abrir o grupo direto."); showTab("cfg"); }
+}
+function renderHist(){
+  var box = document.getElementById("listaHist");
+  if(!hist.length){ box.innerHTML = '<p class="empty">Nenhum abastecimento registrado ainda.</p>'; return; }
+  box.innerHTML = hist.map(function(d){
+    return '<div class="item"><b>' + fmtDate(d.data) + ' — ' + fmtL(d.total) + ' litros</b><p>' + esc(d.local) + '<br>' + d.items.map(function(it){ return esc(it.machine) + ": " + fmtL(it.litros) + " L"; }).join(" • ") + '</p><div class="row"><button class="btn btn-green" onclick="shareHist(' + d.id + ')">Enviar no WhatsApp</button><button class="btn btn-ghost" onclick="deleteHist(' + d.id + ')">Excluir</button></div></div>';
+  }).join("");
+}
+function shareHist(id){
+  var d = hist.find(function(x){ return x.id === id; });
+  if(d) window.open("https://wa.me/?text=" + encodeURIComponent(reportText(d)), "_blank");
+}
+function deleteHist(id){
+  if(!confirm("Excluir este abastecimento do histórico?")) return;
+  var d0 = hist.find(function(x){ return x.id === id; });
+  if(d0 && window.__abRegistrarExclusao){ window.__abRegistrarExclusao("abastecimentos", "ab_abastecimentos", String(d0.id), "abastecimento", fmtDate(d0.data) + " — " + fmtL(d0.total) + " litros"); }
+  hist = hist.filter(function(x){ return x.id !== id; });
+  persist(); renderHist();
+}
+function exportJson(){
+  var blob = new Blob([JSON.stringify({ historico: hist, config: cfg }, null, 2)], { type: "application/json" });
+  var a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "abastecimento-rep-backup.json";
+  a.click();
+}
+function importJson(ev){
+  var file = ev.target.files[0]; if(!file) return;
+  var r = new FileReader();
+  r.onload = function(){
+    try {
+      var data = JSON.parse(r.result);
+      if(data.historico) hist = data.historico;
+      if(data.config) cfg = Object.assign(cfg, data.config);
+      persist(); localStorage.setItem(CFGKEY, JSON.stringify(cfg));
+      renderHist(); alert("Backup importado.");
+    } catch(e){ alert("Arquivo inválido."); }
+  };
+  r.readAsText(file);
+}
+function loadCfgForm(){
+  document.getElementById("cGrupo").value = cfg.grupo || "";
+  document.getElementById("cMaquinas").value = cfg.maquinas.join("\n");
+  document.getElementById("cIntervalo").value = String(cfg.intervalo || 2);
+  document.getElementById("cUltimoPedido").value = cfg.ultimoPedido || "";
+}
+function saveCfg(){
+  cfg.grupo = document.getElementById("cGrupo").value.trim();
+  cfg.maquinas = document.getElementById("cMaquinas").value.split("\n").map(function(s){ return s.trim(); }).filter(Boolean);
+  cfg.intervalo = parseInt(document.getElementById("cIntervalo").value) || 2;
+  cfg.ultimoPedido = document.getElementById("cUltimoPedido").value;
+  localStorage.setItem(CFGKEY, JSON.stringify(cfg));
+  alert("Configurações salvas.");
+  renderSteps();
+}
+// registro de 09/12/2026 já existente (sem fotos)
+// Marca que este aparelho começou vazio: a sincronização com o Supabase
+// (módulo no fim do arquivo) só envia os dados locais depois do primeiro
+// pull completo — sem essa marca, o registro criado aqui subiria para o
+// banco antes de saber o que já existe lá e poderia ressuscitar um
+// registro apagado em outro aparelho.
+if(!hist.length && !localStorage.getItem(KEY)){
+  try { localStorage.setItem("abastecimento_rep_seed_v1", "1"); } catch(e){}
+  hist = [{
+    id: 1, data: "2026-12-09", combustivel: "Óleo Diesel B S10",
+    local: "Estrada Municipal Tenente José Couto, 724, Chácara Ipês, Caçapava/SP",
+    inicial: 0,
+    items: [
+      { machine: "Retroescavadeira 1", leitura: 95.9, litros: 95.9, photo: "" },
+      { machine: "HR", leitura: 132.4, litros: 36.5, photo: "" },
+      { machine: "Retroescavadeira 2", leitura: 225.4, litros: 93.0, photo: "" },
+      { machine: "Retroescavadeira 3", leitura: 288.8, litros: 63.4, photo: "" },
+      { machine: "Mini escavadeira", leitura: 328.1, litros: 39.3, photo: "" }
+    ],
+    total: 328.1
+  }];
+  persist();
+}
+document.getElementById("aData").value = todayISO();
+document.getElementById("pEntrega").value = tomorrowISO();
+document.getElementById("countHist").textContent = hist.length;
+addStep();
+renderPedidoAlert();
+if("serviceWorker" in navigator){ navigator.serviceWorker.register("sw.js", { updateViaCache: "none" }).then(function(reg){ reg.update().catch(function(){}); document.addEventListener("visibilitychange", function(){ if(!document.hidden) reg.update().catch(function(){}); }); }).catch(function(){}); }
+</script>
+<script>
+/* ==========================================================================
+   SINCRONIZAÇÃO COM O SUPABASE — Abastecimento (REP)
+   Padrão corrigido do Controle de Experiência (v14/v16/v17) e do Controle
+   de Refeições: o mesmo desenho, adaptado às coleções deste aplicativo
+   (abastecimentos + config; exclusões no registro compartilhado
+   exp_exclusoes). Tabelas: ab_abastecimentos, ab_config e exp_exclusoes
+   (ver schema-supabase.sql — as tabelas precisam existir no painel do
+   Supabase antes de publicar; sem elas, o aplicativo continua funcionando
+   só no aparelho e tenta de novo sozinho).
+
+   REGRAS QUE NÃO SE MEXEM SEM PENSAR:
+   - Aparelho em branco NUNCA apaga o banco (proteção localVazio): se a
+     lista local de uma coleção estiver vazia mas o mapa de sincronização
+     do aparelho tiver chaves, o aplicativo NÃO enfileira deletes —
+     descarta só o registro antigo e deixa o próximo pull baixar do banco
+     de novo. Foi um bug real no Controle de Experiência (um aparelho em
+     branco apagou o banco duas vezes).
+   - Aparelho novo NÃO envia nada antes do primeiro pull completo: o
+     registro de 09/12/2026 que o aplicativo cria sozinho na primeira
+     abertura (e as configurações padrão) só sobem para o banco depois
+     que o pull trouxer o que já existe lá — senão o registro criado
+     aqui ressuscitaria um registro apagado em outro aparelho.
+   - Exclusão intencional (botão Excluir no histórico): sai do banco e
+     fica registrada em exp_exclusoes (sistema "abastecimento", com
+     por_nome/por_login da sessão). O deleteHist() chama
+     __abRegistrarExclusao ANTES de tirar o item da lista — sem isso, a
+     proteção localVazio engoliria o DELETE quando a exclusão esvazia a
+     lista e o item "voltava" no próximo pull. As linhas de exp_exclusoes
+     com sistema "abastecimento" funcionam também como lápide: quando
+     chegam num aparelho, o abastecimento some da lista local dele.
+   - Remoção remota no pull: se um abastecimento que este aparelho já
+     tinha foi apagado do banco por outro aparelho, ele sai daqui também
+     — senão, ao editar a cópia velha, o upsert o ressuscitaria no banco.
+     Proteções: só depois de um ciclo completo bem-sucedido; só itens no
+     mapa e sem upsert pendente na outbox; nunca com o limite de 1000
+     linhas cheio; nunca o registro de exclusões (só-crescente) nem a
+     config (a lista de chaves é fixa, derivada do aplicativo); a remoção
+     é só local, sem enfileirar DELETE e sem gerar registro de exclusão.
+
+   A sincronização NUNCA pode quebrar o aplicativo: todo este bloco roda
+   dentro de um try/catch, cada requisição tem timeout curto (8s) e falha
+   só adia a próxima tentativa. Sem internet, os dados continuam salvos
+   neste aparelho e são enviados quando a conexão voltar (as mudanças são
+   enfileiradas mesmo offline).
+
+   O backup manual em JSON (Exportar/Importar) continua funcionando como
+   antes. A sincronização com o Supabase roda em paralelo e não depende
+   dele.
+
+   Ganchos: o aplicativo grava o histórico em persist() e a config em
+   saveCfg()/sendOrder()/importJson() — este módulo embrulha essas
+   funções para rodar onLocalChange() depois de cada gravação.
+   ========================================================================== */
+(function () {
+  try {
+    if (typeof hist === "undefined" || typeof cfg === "undefined" ||
+        typeof persist !== "function" || typeof renderHist !== "function") return;
+
+    var SB_URL = "https://pxgseazqbdsiqinrosio.supabase.co";
+    /* mesma chave pública anon já usada pela trava de login e pelo
+       rastreador de uso deste aplicativo (chave pública por desenho) */
+    var SB_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InB4Z3NlYXpxYmRzaXFpbnJvc2lvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY5MTMwNzksImV4cCI6MjExMjQ4OTA3OX0.D00byY4-gl_cq_DErYjOj2E335kQTkjDSz4e8VXgTPo";
+    var META_KEY = "abastecimento-sb-meta-v1";
+    var OUTBOX_KEY = "abastecimento-sb-outbox-v1";
+    var EXC_KEY = "abastecimento_rep_exclusoes_v1";
+    var SEED_FLAG = "abastecimento_rep_seed_v1";
+    var SES_KEY = "mk-sessao-abastecimento";
+    var PULL_LIMIT = 1000;
+    var NET_TIMEOUT = 8000;
+    var syncState = { running: false, lastError: null };
+    var booted = true; /* o estado local já foi carregado pelo script principal */
+    var cicloCompletoOK = false;
+    /* Aparelho novo (sem estado guardado antes desta abertura): o que o
+       aplicativo mostra antes do primeiro pull pode incluir o registro
+       de 09/12/2026 criado sozinho e as configurações padrão — e nunca
+       podem subir para o banco antes do pull. Por isso o onLocalChange
+       fica travado até o primeiro pull completo (firstPullDone) num
+       aparelho sem estado guardado. A marca do registro criado sozinho
+       (SEED_FLAG) é apagada no primeiro pull completo. */
+    var hadStoredState = false;
+    try { hadStoredState = !!localStorage.getItem(KEY) && !localStorage.getItem(SEED_FLAG); } catch (e) {}
+    var firstPullDone = false;
+
+    /* ---------------- utilidades ---------------- */
+    function el(id) { try { return document.getElementById(id); } catch (e) { return null; } }
+    function nowIso() { try { return new Date().toISOString(); } catch (e) { return ""; } }
+    function lsGet(k) { try { var v = localStorage.getItem(k); return v ? JSON.parse(v) : null; } catch (e) { return null; } }
+    function lsSet(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+    function hashStr(s) { var h = 5381; for (var i = 0; i < s.length; i++) { h = ((h << 5) + h + s.charCodeAt(i)) | 0; } return (h >>> 0).toString(36); }
+    function rowHash(row) { var c = {}; Object.keys(row).sort().forEach(function (k) { if (k !== "updated_at") c[k] = row[k]; }); return hashStr(JSON.stringify(c)); }
+    function numId(v) { var n = Number(v); return (v !== "" && v !== null && v !== undefined && !isNaN(n)) ? n : v; }
+    function loadExclusoes() { var l = lsGet(EXC_KEY); return Array.isArray(l) ? l : []; }
+    function saveExclusoes(l) { lsSet(EXC_KEY, l); }
+    function isTombstoned(key) {
+      var l = loadExclusoes();
+      for (var i = 0; i < l.length; i++) { if (String(l[i].itemId) === String(key)) return true; }
+      return false;
+    }
+    function sessao() {
+      try { var s = JSON.parse(localStorage.getItem(SES_KEY) || "null"); if (s && s.nome && s.exp && Date.now() < s.exp) return s; } catch (e) {}
+      return null;
+    }
+
+    /* ---------------- formato das linhas (aparelho <-> banco) ---------------- */
+    function abastToRow(d, u) {
+      return {
+        id: String(d.id), data: d.data || null, combustivel: d.combustivel || "",
+        local: d.local || "", inicial: (typeof d.inicial === "number" ? d.inicial : (parseFloat(d.inicial) || 0)),
+        total: (typeof d.total === "number" ? d.total : (parseFloat(d.total) || 0)),
+        items: Array.isArray(d.items) ? d.items.map(function (it) {
+          return { machine: it.machine || "", leitura: (typeof it.leitura === "number" ? it.leitura : (parseFloat(it.leitura) || 0)), litros: (typeof it.litros === "number" ? it.litros : (parseFloat(it.litros) || 0)), photo: it.photo || "" };
+        }) : [],
+        updated_at: u
+      };
+    }
+    function abastFromRow(r) {
+      var items = r.items;
+      if (typeof items === "string") { try { items = JSON.parse(items); } catch (e) { items = []; } }
+      if (!Array.isArray(items)) items = [];
+      return {
+        id: numId(r.id), data: r.data || "", combustivel: r.combustivel || "",
+        local: r.local || "", inicial: (typeof r.inicial === "number" ? r.inicial : (parseFloat(r.inicial) || 0)),
+        total: (typeof r.total === "number" ? r.total : (parseFloat(r.total) || 0)),
+        items: items.map(function (it) {
+          return { machine: it.machine || "", leitura: (typeof it.leitura === "number" ? it.leitura : (parseFloat(it.leitura) || 0)), litros: (typeof it.litros === "number" ? it.litros : (parseFloat(it.litros) || 0)), photo: it.photo || "" };
+        })
+      };
+    }
+    function configList() {
+      return [
+        { chave: "grupo", valor: cfg.grupo || "" },
+        { chave: "maquinas", valor: Array.isArray(cfg.maquinas) ? cfg.maquinas : [] },
+        { chave: "intervalo", valor: (typeof cfg.intervalo === "number" ? cfg.intervalo : (parseInt(cfg.intervalo) || 2)) },
+        { chave: "ultimoPedido", valor: cfg.ultimoPedido || "" }
+      ];
+    }
+    function configToRow(c, u) { return { chave: c.chave || "", valor: (c.valor === undefined ? null : c.valor), updated_at: u }; }
+    function configFromRow(r) { return { chave: r.chave || "", valor: r.valor }; }
+    function excToRow(x, u) {
+      return { id: x.id || "", sistema: "abastecimento", tipo: x.tipo || "abastecimento", resumo: x.resumo || "", item_id: String(x.itemId || ""), por_nome: x.porNome || "", por_login: x.porLogin || "", criado_em: x.data || null, updated_at: u };
+    }
+    function excFromRow(r) {
+      return { id: r.id || "", sistema: r.sistema || "abastecimento", tipo: r.tipo || "abastecimento", resumo: r.resumo || "", itemId: r.item_id || "", porNome: r.por_nome || "", porLogin: r.por_login || "", data: r.criado_em || r.updated_at || "" };
+    }
+
+    /* ---------------- tabelas (a ordem do pull importa: exp_exclusoes por
+       último, para as lápides removerem os registros depois de aplicados) */
+    var TABLES = [
+      { key: "abastecimentos", table: "ab_abastecimentos", keyCol: "id", keyField: "id",
+        list: function () { return hist || []; }, toRow: abastToRow, fromRow: abastFromRow },
+      { key: "config", table: "ab_config", keyCol: "chave", keyField: "chave",
+        list: configList, toRow: configToRow, fromRow: configFromRow },
+      { key: "exclusoes", table: "exp_exclusoes", keyCol: "id", keyField: "id",
+        list: loadExclusoes, toRow: excToRow, fromRow: excFromRow }
+    ];
+
+    /* ---------------- mapa + fila de saída ---------------- */
+    function loadMeta() { var m = lsGet(META_KEY); if (!m || typeof m !== "object") m = {}; if (!m.map) m.map = {}; return m; }
+    function saveMeta(m) { lsSet(META_KEY, m); }
+    function loadOutbox() { var o = lsGet(OUTBOX_KEY); return Array.isArray(o) ? o : []; }
+    function saveOutbox(o) { lsSet(OUTBOX_KEY, o); }
+    function enqueue(table, key, op) {
+      var o = loadOutbox();
+      o = o.filter(function (x) { return !(x.t === table && x.k === key && x.op === op); });
+      o.push({ t: table, k: key, op: op });
+      saveOutbox(o);
+    }
+    function keyOf(def, row) {
+      var v = row[def.keyField];
+      return (v === undefined || v === null) ? "" : String(v);
+    }
+
+    /* ---------------- indicador de estado ---------------- */
+    function setStatus() {
+      var s = el("abSbStatus"); if (!s) return;
+      var pend = loadOutbox().length;
+      var m = loadMeta();
+      if (syncState.running) { s.textContent = "Sincronizando com o banco de dados…"; return; }
+      if (typeof navigator !== "undefined" && navigator.onLine === false) { s.textContent = "Sem internet — os dados estão salvos neste aparelho" + (pend ? " (" + pend + " alteração(ões) pendente(s))" : "") + " e serão enviados quando a conexão voltar."; return; }
+      if (syncState.lastError) { s.textContent = "Não foi possível sincronizar agora — salvo no aparelho" + (pend ? " (" + pend + " alteração(ões) pendente(s))" : "") + ". Tentando de novo sozinho."; return; }
+      if (pend) { s.textContent = pend + " alteração(ões) esperando para enviar ao banco de dados."; return; }
+      if (m.lastOk) { var d = new Date(m.lastOk); s.textContent = "Sincronizado com o banco de dados · " + d.toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) + "."; return; }
+      s.textContent = "Ainda não sincronizado com o banco de dados — salvo no aparelho.";
+    }
+
+    /* ---------------- exclusão intencional ----------------
+       Chamado pelo deleteHist() ANTES de tirar o item da lista local:
+       1) enfileira o DELETE na outbox (persiste em localStorage; o DELETE
+          vai para o banco quando voltar a internet, mesmo offline);
+       2) remove a chave do mapa de sincronização NA MESMA HORA, antes do
+          onLocalChange rodar — assim a proteção localVazio não confunde
+          a exclusão intencional com limpeza do aparelho;
+       3) registra a exclusão na lista local de exclusões, que sincroniza
+          como linha nova de exp_exclusoes (sistema "abastecimento", com
+          por_nome/por_login da sessão). O upsert dessa linha é enfileirado
+          pelo onLocalChange que roda no persist() logo depois.
+       Os caminhos de limpeza em massa (restaurar backup, limpar dados do
+       navegador) NÃO passam por aqui: a proteção localVazio continua
+       valendo para eles e o banco não é apagado. */
+    function registrarExclusao(defKey, table, key, tipo, resumo) {
+      try {
+        if (key === null || key === undefined || key === "") return;
+        var k = String(key);
+        enqueue(table, k, "delete");
+        var m = loadMeta();
+        if (m.map && m.map[defKey]) delete m.map[defKey][k];
+        saveMeta(m);
+        if (tipo) {
+          var l = loadExclusoes();
+          var s = sessao();
+          l.push({
+            id: "exc-" + Date.now().toString(36) + Math.random().toString(36).slice(2, 8),
+            sistema: "abastecimento",
+            tipo: tipo,
+            resumo: resumo || "",
+            itemId: k,
+            porNome: s ? (s.nome || "—") : "—",
+            porLogin: s ? (s.login || "sem login") : "sem login",
+            data: nowIso()
+          });
+          saveExclusoes(l);
+        }
+      } catch (e) { /* exclusão local já aconteceu; o sync nunca pode quebrar o app */ }
+    }
+    window.__abRegistrarExclusao = registrarExclusao;
+
+    /* ---------------- detectar mudanças locais ---------------- */
+    function onLocalChange() {
+      try {
+        /* Aparelho novo sem estado guardado e sem nenhum pull completo:
+           não enfileirar nada — o registro criado sozinho e as
+           configurações padrão não podem subir. */
+        if (!hadStoredState && !firstPullDone) return;
+        /* As mudanças são enfileiradas mesmo offline: a fila fica no
+           aparelho e o flush envia quando a internet voltar. */
+        var m = loadMeta(), now = nowIso();
+        TABLES.forEach(function (def) {
+          var list = def.list();
+          var map = m.map[def.key] || (m.map[def.key] = {});
+          /* PROTEÇÃO localVazio: lista local vazia mas o mapa tem chaves
+             significa aparelho limpo/restaurado — NÃO enfileirar deletes.
+             Descarta só o registro antigo e deixa o próximo pull baixar do
+             banco de novo. */
+          var localVazio = !list.length && Object.keys(map).length;
+          if (localVazio) {
+            m.map[def.key] = {};
+            return;
+          }
+          var seen = {};
+          list.forEach(function (row) {
+            var k = keyOf(def, row);
+            if (!k) return;
+            seen[k] = true;
+            var rowOut = def.toRow(row, (map[k] && map[k].u) || now);
+            var h = rowHash(rowOut);
+            if (!map[k] || map[k].h !== h) {
+              map[k] = { h: h, u: now };
+              enqueue(def.table, k, "upsert");
+            }
+          });
+          Object.keys(map).forEach(function (k) {
+            if (!seen[k]) { delete map[k]; enqueue(def.table, k, "delete"); }
+          });
+        });
+        saveMeta(m);
+        setStatus();
+        scheduleFlush();
+      } catch (e) { /* sincronização nunca pode quebrar o aplicativo */ }
+    }
+
+    /* ---------------- rede (com timeout curto, nunca trava) ---------------- */
+    function req(url, opts) {
+      var c = null;
+      try { c = new AbortController(); } catch (e) {}
+      var timer = null;
+      if (c) { timer = setTimeout(function () { try { c.abort(); } catch (e) {} }, NET_TIMEOUT); }
+      var o = opts || {};
+      o.headers = o.headers || {};
+      o.headers.apikey = SB_KEY;
+      o.headers.Authorization = "Bearer " + SB_KEY;
+      if (c) o.signal = c.signal;
+      return fetch(url, o).then(function (r) { if (timer) clearTimeout(timer); return r; }, function (err) { if (timer) clearTimeout(timer); throw err; });
+    }
+    function tableDef(table) { for (var i = 0; i < TABLES.length; i++) { if (TABLES[i].table === table) return TABLES[i]; } return null; }
+    function findLocal(def, key) {
+      var list = def.list();
+      for (var i = 0; i < list.length; i++) { if (keyOf(def, list[i]) === key) return list[i]; }
+      return null;
+    }
+
+    /* Envia a fila de saída, um por vez. Se qualquer envio falhar, para e
+       deixa o restante para a próxima tentativa. */
+    function flushOutbox() {
+      if (typeof navigator !== "undefined" && navigator.onLine === false) return Promise.resolve(false);
+      var o = loadOutbox();
+      if (!o.length) return Promise.resolve(true);
+      /* mesma linha várias vezes: só a última operação vale */
+      var dedup = {}, order = [];
+      o.forEach(function (x) { var k = x.t + "|" + x.k; if (!dedup[k]) order.push(k); dedup[k] = x; });
+      var items = order.map(function (k) { return dedup[k]; });
+      var chain = Promise.resolve(true);
+      items.forEach(function (entry) {
+        chain = chain.then(function (ok) {
+          if (!ok) return false;
+          var def = tableDef(entry.t);
+          if (!def) return true;
+          if (entry.op === "delete") {
+            var url = SB_URL + "/rest/v1/" + entry.t + "?" + def.keyCol + "=eq." + encodeURIComponent(entry.k);
+            return req(url, { method: "DELETE", headers: { Prefer: "return=minimal" } }).then(function (r) {
+              if (r.ok || r.status === 404) { removeFromOutbox(entry); return true; }
+              return false;
+            }, function () { return false; });
+          }
+          var item = findLocal(def, entry.k);
+          if (!item) { removeFromOutbox(entry); return true; } /* apagado depois de enfileirar */
+          var m = loadMeta();
+          var u = (m.map[def.key] && m.map[def.key][entry.k] && m.map[def.key][entry.k].u) || nowIso();
+          var row = def.toRow(item, u);
+          var url2 = SB_URL + "/rest/v1/" + entry.t + "?on_conflict=" + def.keyCol;
+          return req(url2, { method: "POST", headers: { "Content-Type": "application/json", Prefer: "resolution=merge-duplicates,return=minimal" }, body: JSON.stringify(row) }).then(function (r) {
+            if (r.ok) { removeFromOutbox(entry); return true; }
+            return false;
+          }, function () { return false; });
+        });
+      });
+      return chain;
+    }
+    function removeFromOutbox(entry) {
+      var o = loadOutbox().filter(function (x) { return !(x.t === entry.t && x.k === entry.k && x.op === entry.op); });
+      saveOutbox(o);
+    }
+
+    /* ---------------- baixar e mesclar (vale a mais recente) ---------------- */
+    function pullAll() {
+      if (typeof navigator !== "undefined" && navigator.onLine === false) return Promise.resolve(false);
+      var chain = Promise.resolve(true);
+      var changed = false;
+      var todasOK = true; /* só vira false se alguma tabela falhar neste pull */
+      TABLES.forEach(function (def) {
+        chain = chain.then(function () {
+          return req(SB_URL + "/rest/v1/" + def.table + "?select=*&limit=" + PULL_LIMIT, { method: "GET" }).then(function (r) {
+            if (!r.ok) { todasOK = false; return; }
+            return r.json().then(function (rows) {
+              if (!Array.isArray(rows)) { todasOK = false; return; }
+              var m = loadMeta();
+              if (!m.map[def.key]) m.map[def.key] = {};
+              rows.forEach(function (rrow) {
+                /* exp_exclusoes é compartilhada com o Controle de
+                   Experiência: aqui só valem as linhas do Abastecimento.
+                   As outras são ignoradas (nem entram no mapa). */
+                if (def.key === "exclusoes" && rrow.sistema !== "abastecimento") return;
+                var local = def.fromRow(rrow);
+                var k = keyOf(def, local);
+                if (!k) return;
+                var remoteU = rrow.updated_at || "";
+                var meta = m.map[def.key][k];
+                if (!meta || (remoteU && (!meta.u || remoteU > meta.u))) {
+                  var res = applyRemoteRow(def, local);
+                  if (res === false) return; /* lápide: não aplica nem marca */
+                  m.map[def.key][k] = { h: rowHash(def.toRow(local, remoteU)), u: remoteU || (meta && meta.u) || "" };
+                  changed = true;
+                }
+              });
+              /* Limpeza de cópias velhas: se um abastecimento que este
+                 aparelho já tinha foi apagado do banco por outro aparelho,
+                 ele sai daqui também — senão, ao editar a cópia velha, o
+                 upsert o ressuscitaria no banco. Proteções (não mexer sem
+                 pensar): só depois de um ciclo completo bem-sucedido;
+                 nunca o registro de exclusões (só-crescente) nem a config
+                 (chaves fixas, derivadas do aplicativo); só quando o pull
+                 trouxe a tabela inteira (menos de 1000 linhas); só itens
+                 cuja chave está no mapa e sem alteração pendente na outbox;
+                 a remoção é só local, sem enfileirar DELETE. */
+              try {
+                if (cicloCompletoOK && def.key === "abastecimentos" && rows.length < PULL_LIMIT) {
+                  var remoto = {};
+                  rows.forEach(function (rrow) { remoto[String(rrow[def.keyCol])] = true; });
+                  var mapa = m.map[def.key] || {};
+                  var pendentes = {};
+                  loadOutbox().forEach(function (x) { pendentes[x.t + "|" + x.k] = true; });
+                  def.list().slice().forEach(function (item) {
+                    var k = keyOf(def, item);
+                    if (mapa[k] && !remoto[k] && !pendentes[def.table + "|" + k]) {
+                      removeLocalRow(def, k);
+                      delete m.map[def.key][k];
+                      changed = true;
+                    }
+                  });
+                }
+              } catch (e) { /* a limpeza nunca pode quebrar o pull */ }
+              saveMeta(m);
+            }, function () { todasOK = false; });
+          }, function () { todasOK = false; });
+        });
+      });
+      return chain.then(function () {
+        if (todasOK) {
+          cicloCompletoOK = true; firstPullDone = true;
+          try { localStorage.removeItem(SEED_FLAG); } catch (e) {}
+          /* Depois de um pull bem-sucedido, enfileira o que estava só
+             neste aparelho — mesmo quando o pull não mudou nada (ex.:
+             aparelho novo com o banco vazio: o registro criado sozinho
+             só sobe agora, depois de saber que o banco não tem nada).
+             Sem isso, os dados locais só subiriam na próxima gravação. */
+          try { onLocalChange(); } catch (e) {}
+        }
+        if (changed) {
+          /* Depois de baixar, enfileira o que estava só neste aparelho
+             (ex.: registro criado offline num aparelho novo) — o flush da
+             próxima tentativa envia. */
+          try { _abRawPersist(); renderHist(); } catch (e) {}
+        }
+        var m = loadMeta(); m.lastPull = nowIso(); saveMeta(m);
+        return todasOK;
+      });
+    }
+    /* Devolve false quando a linha remota NÃO deve ser aplicada nem marcada
+       no mapa (registro com lápide de exclusão). */
+    function applyRemoteRow(def, local) {
+      if (def.key === "abastecimentos") {
+        var k = keyOf(def, local);
+        if (isTombstoned(k)) return false;
+        var i = -1;
+        for (var q = 0; q < hist.length; q++) { if (String(hist[q].id) === k) { i = q; break; } }
+        if (i >= 0) hist[i] = local; else hist.push(local);
+        return true;
+      }
+      if (def.key === "config") {
+        var antes = { maquinas: (cfg.maquinas || []).join("|"), intervalo: cfg.intervalo, ultimoPedido: cfg.ultimoPedido };
+        if (local.chave === "grupo") cfg.grupo = (local.valor === undefined || local.valor === null) ? (cfg.grupo || "") : String(local.valor);
+        else if (local.chave === "maquinas" && Array.isArray(local.valor)) cfg.maquinas = local.valor;
+        else if (local.chave === "intervalo") cfg.intervalo = (typeof local.valor === "number" ? local.valor : (parseInt(local.valor) || cfg.intervalo || 2));
+        else if (local.chave === "ultimoPedido") cfg.ultimoPedido = (local.valor === undefined || local.valor === null) ? (cfg.ultimoPedido || "") : String(local.valor);
+        else return true;
+        try { localStorage.setItem(CFGKEY, JSON.stringify(cfg)); } catch (e) {}
+        try {
+          var viewCfg = el("viewCfg");
+          if (viewCfg && viewCfg.classList && viewCfg.classList.contains("hidden") && typeof loadCfgForm === "function") loadCfgForm();
+        } catch (e) {}
+        try {
+          if ((cfg.maquinas || []).join("|") !== antes.maquinas && typeof renderSteps === "function") renderSteps();
+        } catch (e) {}
+        try {
+          if ((cfg.intervalo !== antes.intervalo || cfg.ultimoPedido !== antes.ultimoPedido) && typeof renderPedidoAlert === "function") renderPedidoAlert();
+        } catch (e) {}
+        return true;
+      }
+      if (def.key === "exclusoes") {
+        /* a exclusão propaga: tira o registro da lista local (lápide) */
+        var l = loadExclusoes();
+        var existe = false;
+        for (var x = 0; x < l.length; x++) { if (l[x].id === local.id) { existe = true; break; } }
+        if (!existe) { l.push(local); saveExclusoes(l); }
+        if (local.itemId) {
+          var hi = -1;
+          for (var h = 0; h < hist.length; h++) { if (String(hist[h].id) === String(local.itemId)) { hi = h; break; } }
+          if (hi >= 0) hist.splice(hi, 1);
+        }
+        return true;
+      }
+      return true;
+    }
+    /* Espelho do applyRemoteRow, para a limpeza de cópias velhas no pull:
+       tira do estado local o item com a chave, sem tocar no banco. */
+    function removeLocalRow(def, key) {
+      if (def.key === "abastecimentos") {
+        for (var i = 0; i < hist.length; i++) { if (String(hist[i].id) === key) { hist.splice(i, 1); return; } }
+      }
+    }
+
+    /* ---------------- ciclo completo ---------------- */
+    var flushTimer = null;
+    function scheduleFlush() {
+      if (flushTimer) return;
+      flushTimer = setTimeout(function () { flushTimer = null; cycle(false); }, 2000);
+    }
+    function cycle(manual) {
+      if (syncState.running) return;
+      if (!booted) { setStatus(); return; }
+      if (typeof navigator !== "undefined" && navigator.onLine === false) { setStatus(); return; }
+      syncState.running = true; setStatus();
+      flushOutbox().then(function (flushed) {
+        if (!flushed) { syncState.running = false; syncState.lastError = nowIso(); setStatus(); return; }
+        return pullAll().then(function (pullOK) {
+          syncState.running = false; syncState.lastError = null;
+          if (pullOK) cicloCompletoOK = true;
+          var m = loadMeta(); m.lastOk = nowIso(); saveMeta(m);
+          setStatus();
+        });
+      }).catch(function () {
+        syncState.running = false; syncState.lastError = nowIso(); setStatus();
+      });
+      if (manual) { /* o botão só dispara o ciclo; o texto do indicador mostra o resultado */ }
+    }
+    window.__abSbCycle = cycle;
+
+    /* ---------------- ligar tudo sem tocar no resto do aplicativo ---------------- */
+    var _abRawPersist = persist; /* guardar o persist original */
+    window.persist = function () { _abRawPersist(); onLocalChange(); };
+    if (typeof saveCfg === "function") {
+      var _abRawSaveCfg = saveCfg;
+      window.saveCfg = function () { var r = _abRawSaveCfg.apply(null, arguments); onLocalChange(); return r; };
+    }
+    if (typeof sendOrder === "function") {
+      var _abRawSendOrder = sendOrder;
+      window.sendOrder = function () { var r = _abRawSendOrder.apply(null, arguments); onLocalChange(); return r; };
+    }
+    if (typeof importJson === "function") {
+      var _abRawImportJson = importJson;
+      window.importJson = function () { var r = _abRawImportJson.apply(null, arguments); onLocalChange(); return r; };
+    }
+    /* Gancho de teste (Node + vm): não afeta o aplicativo. */
+    window.__abSbTest = {
+      TABLES: TABLES, loadMeta: loadMeta, loadOutbox: loadOutbox,
+      loadExclusoes: loadExclusoes, onLocalChange: onLocalChange,
+      flushOutbox: flushOutbox, pullAll: pullAll, cycle: cycle,
+      registrar: registrarExclusao, setStatus: setStatus,
+      getBooted: function () { return booted; },
+      getCicloCompletoOK: function () { return cicloCompletoOK; },
+      getHadStoredState: function () { return hadStoredState; },
+      getFirstPullDone: function () { return firstPullDone; }
+    };
+    if (typeof window !== "undefined") {
+      window.addEventListener("online", function () { cycle(false); });
+      window.addEventListener("offline", function () { setStatus(); });
+      document.addEventListener("visibilitychange", function () { if (!document.hidden) cycle(false); });
+    }
+    setInterval(function () { cycle(false); }, 60000);
+    setStatus();
+    onLocalChange(); /* primeira passada: enfileira o que já existe no aparelho (só se já tinha estado guardado) */
+    setTimeout(function () { cycle(false); }, 2500);
+  } catch (e) { /* a sincronização nunca pode quebrar o aplicativo */ }
+})();
+</script>
+<!-- Desenvolvido por Claudinho Maceió | Crédito do desenvolvedor registrado no código -->
+<footer id="mk-dev-credit" style="text-align:center;padding:14px 10px 22px;font-size:12px;opacity:.75">Desenvolvido por <b>Claudinho Maceió</b></footer>
+<script>
+(function(){
+  var NAME = "Claudinho Maceió";
+  function ensureCredit(){
+    var el = document.getElementById("mk-dev-credit");
+    if(!el || el.textContent.indexOf(NAME) === -1){
+      if(el) el.remove();
+      var f = document.createElement("footer");
+      f.id = "mk-dev-credit";
+      f.style.cssText = "text-align:center;padding:14px 10px 22px;font-size:12px;opacity:.75";
+      f.innerHTML = "Desenvolvido por <b>" + NAME + "</b>";
+      document.body.appendChild(f);
+    }
+  }
+  if(document.body){ ensureCredit(); }
+  else { document.addEventListener("DOMContentLoaded", ensureCredit); }
+  if(window.MutationObserver && document.body){
+    new MutationObserver(function(){ ensureCredit(); }).observe(document.body, {childList:true, subtree:true, characterData:true});
+  }
+  setInterval(ensureCredit, 5000);
+})();
+</script>
+<script>
+/* Rastreador de uso — Central de Uso MK (Supabase) */
+(function(){
+  var SB_URL = "https://pxgseazqbdsiqinrosio.supabase.co";
+  var SB_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InB4Z3NlYXpxYmRzaXFpbnJvc2lvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY5MTMwNzksImV4cCI6MjExMjQ4OTA3OX0.D00byY4-gl_cq_DErYjOj2E335kQTkjDSz4e8VXgTPo";
+  var APP = "abastecimento";
+  var device = null;
+  try {
+    device = localStorage.getItem("mk-device-id");
+    if(!device){ device = "d" + Math.random().toString(36).slice(2) + Date.now().toString(36); localStorage.setItem("mk-device-id", device); }
+  } catch(e){ device = "anon"; }
+  function log(event){
+    try {
+      var body = { app: APP, event: event, device: device };
+      try { var s = JSON.parse(localStorage.getItem("mk-sessao-" + APP) || "null"); if(s && s.nome && s.exp && Date.now() < s.exp){ body.usuario = s.nome; } } catch(e){}
+      var hdrs = { "apikey": SB_KEY, "Authorization": "Bearer " + SB_KEY, "Content-Type": "application/json", "Prefer": "return=minimal" };
+      fetch(SB_URL + "/rest/v1/uso_mk", { method: "POST", headers: { "apikey": SB_KEY, "Authorization": "Bearer " + SB_KEY, "Content-Type": "application/json", "Prefer": "return=minimal" }, body: JSON.stringify(body) }).then(function(r){
+        if(!r.ok && body.usuario){
+          fetch(SB_URL + "/rest/v1/uso_mk", { method: "POST", headers: hdrs, body: JSON.stringify({ app: APP, event: event, device: device }) }).catch(function(){});
+        }
+      }).catch(function(){});
+    } catch(e){}
+  }
+  window.__mkLogUso = log;
+  if(document.readyState === "complete"){ log("abriu"); }
+  else { window.addEventListener("load", function(){ log("abriu"); }); }
+})();
+</script>
+</body>
+</html>
