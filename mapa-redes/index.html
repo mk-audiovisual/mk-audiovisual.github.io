@@ -42,7 +42,7 @@ table.med{width:100%;font-size:13px}table.med td,table.med th{border-color:#3341
 </style>
 </head>
 <body>
-<header><img src="icon-192.png" alt="MK"><div><b>Mapa de Redes MK</b><div class="cred">Desenvolvido por Claudinho Maceió</div></div><span class="v">v3</span><span id="syncBadge">☁️ …</span><div class="sp"></div><button id="btnPanel">☰ Lista</button></header>
+<header><img src="icon-192.png" alt="MK"><div><b>Mapa de Redes MK</b><div class="cred">Desenvolvido por Claudinho Maceió</div></div><span class="v">v4</span><span id="syncBadge">☁️ …</span><div class="sp"></div><button id="btnPanel">☰ Lista</button></header>
 <div id="map"></div>
 <div id="panel">
  <h3>Projeto</h3>
@@ -509,5 +509,9 @@ window.addEventListener("online",syncNow);
 document.addEventListener("visibilitychange",function(){if(!document.hidden)syncNow()});
 if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(function(){});
 </script>
+<script>/* Trava da Central (v4): lê sistemas.travado codigo mapa-redes */
+(function(){function mostra(){if(document.getElementById("travaCentral"))return;var d=document.createElement("div");d.id="travaCentral";d.style.cssText="position:fixed;inset:0;background:#111;color:#fff;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;padding:24px;font-family:sans-serif";d.innerHTML="<div style='font-size:54px'>⛔</div><b style='font-size:22px'>Sistema travado</b><span>O administrador travou o Mapa de Redes MK na Central.<br>Ninguém consegue abrir até ele destravar.</span>";document.body.appendChild(d);}
+try{if(localStorage.getItem("mapa-redes-travado")==="1")mostra();}catch(e){}
+fetch(SB_URL+"/rest/v1/sistemas?codigo=eq.mapa-redes&select=travado",{headers:{apikey:SB_KEY,Authorization:"Bearer "+SB_KEY}}).then(function(r){return r.json();}).then(function(a){var t=!!(a&&a[0]&&a[0].travado);try{localStorage.setItem("mapa-redes-travado",t?"1":"0");}catch(e){}if(t)mostra();else{var d=document.getElementById("travaCentral");if(d)d.remove();}}).catch(function(){});})();</script>
 </body>
 </html>
