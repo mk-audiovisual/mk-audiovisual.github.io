@@ -164,6 +164,13 @@ header{box-shadow:0 10px 30px rgba(15,23,42,.35) !important}
 #s30CafeQty{font-size:34px !important;font-weight:900;text-align:center;min-height:64px !important}
 .s30-qty-btn{width:58px;height:64px;border-radius:18px;border:2px solid #fed7aa;background:#fff7ed;font-size:28px;font-weight:900;color:#9a3412;cursor:pointer;flex:0 0 auto}
 @media (max-width:420px){#s29Names{grid-template-columns:1fr 1fr !important}#simple29{padding-left:10px;padding-right:10px}}
+/* v3: editar/excluir pedido individual na lista do dia (admin) */
+.v3-actions{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
+.v3-btn{min-height:44px;padding:9px 14px;border-radius:12px;font-weight:900;font-size:13px;cursor:pointer;border:2px solid}
+.v3-edit{background:#fffbeb;border-color:#f59e0b;color:#92400e}
+.v3-del{background:#fff1f2;border-color:#fda4af;color:#be123c}
+#v3EditModal .v3-field{width:100%;padding:12px;border-radius:12px;border:1px solid #cbd5e1;font-size:16px;background:#fff;color:#1e293b}
+#v3EditModal .v3-side{display:inline-flex;align-items:center;gap:6px;padding:9px 12px;border-radius:9999px;border:2px solid #e2e8f0;font-weight:700;font-size:13px;color:#334155;cursor:pointer;background:#fff}
 </style>
 </head>
 <body class="text-slate-800 antialiased pb-16">
@@ -185,7 +192,7 @@ header{box-shadow:0 10px 30px rgba(15,23,42,.35) !important}
 @keyframes mkspin{to{transform:rotate(360deg)}}
 </style>
 <div id="mk-gate" role="dialog" aria-label="Acesso restrito">
-  <div title="Versão do sistema" style="position:fixed;top:12px;right:12px;z-index:1;padding:3px 10px;border-radius:9999px;background:#fbbf24;color:#0f172a;border:1px solid #fde68a;font-size:12px;font-weight:900;letter-spacing:.02em">v2</div>
+  <div title="Versão do sistema" style="position:fixed;top:12px;right:12px;z-index:1;padding:3px 10px;border-radius:9999px;background:#fbbf24;color:#0f172a;border:1px solid #fde68a;font-size:12px;font-weight:900;letter-spacing:.02em">v3</div>
   <div class="mk-box" id="mk-gate-check">
     <div class="mk-logo">🔒</div>
     <h1>Verificando acesso...</h1>
@@ -428,7 +435,7 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
                 <div>
                     <h1 class="text-lg sm:text-xl font-extrabold tracking-tight leading-tight flex items-center gap-2">
                         <span>Controle de Refeições</span>
-                        <span id="seloVersaoTopo" title="Versão do sistema" class="shrink-0 px-2 py-0.5 rounded-full bg-amber-400 text-slate-900 border border-amber-200 text-[11px] sm:text-xs font-black tracking-wide shadow-sm">v2</span>
+                        <span id="seloVersaoTopo" title="Versão do sistema" class="shrink-0 px-2 py-0.5 rounded-full bg-amber-400 text-slate-900 border border-amber-200 text-[11px] sm:text-xs font-black tracking-wide shadow-sm">v3</span>
                     </h1>
                     <p class="text-xs text-slate-300">
                         Equipe Operacional • SJC / Caçapava
@@ -565,7 +572,7 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
           <h2 class="text-lg font-extrabold text-slate-800">🧾 Lista de pedidos de hoje</h2>
           <span class="px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 text-xs font-extrabold">todo mundo vê</span>
         </div>
-        <p class="text-xs text-slate-500 mt-1">Histórico do dia: café só quantidade; almoço e janta com nome e opção. Enviar no WhatsApp é só o administrador.</p>
+        <p class="text-xs text-slate-500 mt-1">Histórico do dia: café só quantidade; almoço e janta com nome e opção. ✏️ Editar ou 🗑️ excluir um pedido: só o administrador, com a senha dele.</p>
         <div id="s30TodayList" class="mt-3 space-y-4"></div>
       </div>
 
@@ -592,6 +599,36 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
       </div>
     </section>
     <button type="button" id="s30AdminBall" title="Administrador" aria-label="Administrador" onclick="s30AdminBall()">🔐</button>
+
+    <!-- v3: editar pedido individual (administrador) -->
+    <div id="v3EditModal" class="fixed inset-0 bg-slate-900/70 z-[70] hidden items-center justify-center p-4">
+      <div class="bg-white rounded-2xl shadow-xl max-w-md w-full p-5 space-y-3 max-h-[92vh] overflow-y-auto">
+        <h3 class="text-base font-extrabold text-slate-800">✏️ Editar pedido <span id="v3EditMeal" class="text-orange-700"></span></h3>
+        <div><label class="block text-xs font-extrabold text-slate-700 mb-1">Nome</label>
+          <input id="v3EditName" type="text" class="v3-field"></div>
+        <div id="v3KindRow" class="hidden grid-cols-2 gap-2">
+          <button type="button" id="v3KindMarmita" onclick="v3PickKind('marmita')" class="s29-opt text-center">🍱 Marmita</button>
+          <button type="button" id="v3KindLanche" onclick="v3PickKind('lanche')" class="s29-opt text-center">🥪 Lanche</button>
+        </div>
+        <div id="v3DishWrap"><label class="block text-xs font-extrabold text-slate-700 mb-1">Prato</label>
+          <select id="v3EditDish" class="v3-field"></select></div>
+        <div id="v3SidesWrap"><p class="text-xs font-extrabold text-slate-700 mb-2">Acompanhamentos</p>
+          <div id="v3EditSides" class="flex flex-wrap gap-2"></div></div>
+        <label id="v3NoBeansRow" class="flex items-center gap-2 px-3 py-2.5 rounded-xl border border-amber-200 bg-amber-50 cursor-pointer">
+          <input type="checkbox" id="v3EditNoBeans" class="w-4 h-4 accent-amber-600">
+          <span class="text-xs font-bold text-amber-800">🚫 Sem feijão</span></label>
+        <div id="v3HouseWrap" class="hidden"><label class="block text-xs font-extrabold text-slate-700 mb-1">🏠 Casa de entrega</label>
+          <select id="v3EditHouse" class="v3-field"><option value="Casa 100">Casa 100</option><option value="Casa 25">Casa 25</option></select></div>
+        <div><label class="block text-xs font-extrabold text-slate-700 mb-1">Tamanho</label>
+          <select id="v3EditSize" class="v3-field"><option>Padrão</option><option>Grande</option><option>Pequena</option></select></div>
+        <div><label class="block text-xs font-extrabold text-slate-700 mb-1">Observação</label>
+          <input id="v3EditObs" type="text" placeholder="Ex.: sem cebola" class="v3-field"></div>
+        <div class="flex gap-2 pt-1">
+          <button type="button" onclick="v3CloseEdit()" class="flex-1 py-3 rounded-xl bg-slate-100 text-slate-700 font-extrabold cursor-pointer">Cancelar</button>
+          <button type="button" onclick="v3SaveEdit()" class="flex-1 py-3 rounded-xl bg-orange-600 text-white font-extrabold cursor-pointer">✅ Salvar pedido</button>
+        </div>
+      </div>
+    </div>
 
     <!-- Senha do administrador (v30) -->
     <div id="s29AdminModal" class="fixed inset-0 bg-slate-900/70 z-[60] hidden items-center justify-center p-4">
@@ -1022,7 +1059,7 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
     <!-- Sincronização com o banco de dados (Supabase): roda em paralelo
          com o Google Drive, que continua como reserva até testar. -->
     <div id="refSbBar" class="max-w-7xl mx-auto px-4 pb-4 text-center">
-      <span id="refSbStatus" class="text-[11px] text-slate-500"></span> <span class="text-[11px] font-bold text-slate-500">v2</span>
+      <span id="refSbStatus" class="text-[11px] text-slate-500"></span> <span class="text-[11px] font-bold text-slate-500">v3</span>
       <span class="inline-flex gap-3 ml-1">
         <button id="btnRefSbSyncNow" type="button" class="text-[11px] font-bold text-slate-500 hover:text-slate-600 underline cursor-pointer">Sincronizar agora</button>
       </span>
@@ -4969,8 +5006,12 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
     }
     if(meal === "janta" && houseOfOrder(o)) parts.push("🏠 " + escapeHtml(houseOfOrder(o)));
     if(o.obs) parts.push("⚠️ " + escapeHtml(o.obs));
-    return '<div class="s30-row"><span class="s30-badge">' + (idx + 1) + '</span><div class="min-w-0"><p class="font-extrabold text-slate-800">' +
-      escapeHtml(o.name || "") + '</p><p class="text-xs text-slate-600 mt-0.5">' + parts.join(" • ") + '</p></div></div>';
+    return '<div class="s30-row"><span class="s30-badge">' + (idx + 1) + '</span><div class="min-w-0 flex-1"><p class="font-extrabold text-slate-800">' +
+      escapeHtml(o.name || "") + '</p><p class="text-xs text-slate-600 mt-0.5">' + parts.join(" • ") + '</p>' +
+      '<div class="v3-actions">' +
+      '<button type="button" class="v3-btn v3-edit" data-meal="' + meal + '" data-id="' + escapeHtml(o.id || "") + '" onclick="v3EditOrder(this.dataset.meal,this.dataset.id)">✏️ Editar pedido</button>' +
+      '<button type="button" class="v3-btn v3-del" data-meal="' + meal + '" data-id="' + escapeHtml(o.id || "") + '" onclick="v3DeleteOrder(this.dataset.meal,this.dataset.id)">🗑️ Excluir</button>' +
+      '</div></div></div>';
   }
   function renderTodayList(){
     var box = $("s30TodayList"); if(!box) return;
@@ -6071,7 +6112,7 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
       <div class="max-w-lg mx-auto bg-white rounded-2xl shadow p-5 space-y-4">
         <div class="text-center">
           <div class="text-3xl">🍱</div>
-          <h1 class="text-lg font-extrabold text-slate-800">Faça seu pedido <span title="Versão do sistema" class="align-middle px-2 py-0.5 rounded-full bg-amber-400 text-slate-900 border border-amber-200 text-[11px] font-black">v2</span></h1>
+          <h1 class="text-lg font-extrabold text-slate-800">Faça seu pedido <span title="Versão do sistema" class="align-middle px-2 py-0.5 rounded-full bg-amber-400 text-slate-900 border border-amber-200 text-[11px] font-black">v3</span></h1>
           <p id="orderPageTitle" class="text-sm text-slate-500">Escolha seu nome e o que você quer comer.</p>
         </div>
         <img id="orderMenuPhoto" class="w-full rounded-xl hidden" alt="Cardápio do dia">
@@ -6124,6 +6165,146 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
         <p class="text-center text-xs text-slate-500">Você só vê o cardápio e a lista de nomes — sem acesso ao resto do sistema.</p>
       </div>
     </div>
+
+<script>
+/* ======================================================================
+   v3 (Refeições Novo) — editar e excluir pedido de um em um.
+   - Lista do dia: cada pedido de almoço/janta tem ✏️ Editar pedido e
+     🗑️ Excluir. Café continua só quantidade (sem pedido individual).
+   - Só administrador: travado, tocou pede a senha (s29AskAdmin) e,
+     depois de entrar, abre direto o que ele tocou.
+   - Editar grava no mesmo pedido (mesmo id/data), saveState +
+     sendOrderToDatabase + ciclo de sync: sobe pro servidor e os
+     outros aparelhos veem. Sem caminho paralelo.
+   - Excluir um só: tira da lista, registra a lápide da exclusão
+     (__refSbRegistrar "orders") pro servidor/outros aparelhos, e o
+     nome VOLTA para "Quem ainda não pediu" na hora.
+   ====================================================================== */
+(function(){
+  "use strict";
+  function $(id){ return document.getElementById(id); }
+  function isAdmin3(){ return document.body.classList.contains("admin29"); }
+  function askAdmin3(fn){ if(isAdmin3()){ fn(); return; } if(typeof window.s29AskAdmin === "function") window.s29AskAdmin(fn); }
+  function mealLabel3(m){ return m === "janta" ? "— Janta" : "— Almoço"; }
+  function findOrder(meal, id){
+    return (appState.orders[meal] || []).find(function(o){ return o.id === id; }) || null;
+  }
+  function syncNow(order){
+    saveState(); renderAll();
+    if(order && typeof sendOrderToDatabase === "function"){
+      try {
+        Promise.resolve(sendOrderToDatabase(order)).then(function(ok){
+          showToast(ok ? "Pedido de " + order.name + " gravado no servidor ✅"
+                       : "⚠️ Pedido salvo neste aparelho, aguardando internet para subir.", ok ? "✅" : "⚠️");
+        }).catch(function(){ showToast("⚠️ Pedido salvo neste aparelho, aguardando subir.", "⚠️"); });
+      } catch(e){}
+    }
+    try { if(typeof window.__refSbCycle === "function") window.__refSbCycle(); } catch(e){}
+  }
+
+  /* ---- editar um pedido ---- */
+  var editMeal = "", editId = "", editKind = "marmita";
+  function renderEditKind(){
+    var lanche = editMeal === "janta" && editKind === "lanche";
+    $("v3KindMarmita").className = "s29-opt text-center" + (editKind === "marmita" ? " on" : "");
+    $("v3KindLanche").className = "s29-opt text-center" + (editKind === "lanche" ? " on" : "");
+    $("v3DishWrap").classList.toggle("hidden", lanche);
+    $("v3SidesWrap").classList.toggle("hidden", lanche);
+    $("v3NoBeansRow").classList.toggle("hidden", lanche);
+    $("v3NoBeansRow").classList.toggle("flex", !lanche);
+  }
+  window.v3PickKind = function(k){ editKind = k === "lanche" ? "lanche" : "marmita"; renderEditKind(); };
+  function openEdit(meal, id){
+    var o = findOrder(meal, id);
+    if(!o){ showToast("Esse pedido não está mais na lista.", "⚠️"); renderAll(); return; }
+    editMeal = meal; editId = id;
+    editKind = (meal === "janta" && o.kind === "lanche") ? "lanche" : "marmita";
+    $("v3EditMeal").textContent = mealLabel3(meal);
+    $("v3EditName").value = o.name || "";
+    var menu = appState.menus[meal] || { dishes:[], sides:[] };
+    var dishes = (menu.dishes || []).slice();
+    if(o.dish && o.dish !== "LANCHE" && dishes.indexOf(o.dish) === -1) dishes.push(o.dish);
+    $("v3EditDish").innerHTML = dishes.map(function(d){
+      return '<option value="' + escapeHtml(d) + '">' + escapeHtml(d) + '</option>';
+    }).join("") || '<option value="">Cardápio ainda não colocado</option>';
+    if(o.dish) $("v3EditDish").value = o.dish;
+    var sides = (menu.sides || []).slice();
+    (o.sides || []).forEach(function(sd){ if(sides.indexOf(sd) === -1) sides.push(sd); });
+    $("v3EditSides").innerHTML = sides.map(function(sd){
+      var on = (o.sides || []).indexOf(sd) !== -1;
+      return '<label class="v3-side"><input type="checkbox" class="v3-side-check accent-emerald-600" value="' +
+        escapeHtml(sd) + '"' + (on ? " checked" : "") + '> ' + escapeHtml(sd) + '</label>';
+    }).join("") || '<p class="text-xs text-slate-500">Sem acompanhamentos no cardápio.</p>';
+    $("v3EditNoBeans").checked = !!o.noBeans;
+    var kindRow = $("v3KindRow");
+    kindRow.classList.toggle("hidden", meal !== "janta");
+    kindRow.classList.toggle("grid", meal === "janta");
+    $("v3HouseWrap").classList.toggle("hidden", meal !== "janta");
+    if(meal === "janta"){
+      var house = (typeof houseOfOrder === "function" ? houseOfOrder(o) : o.house) || "";
+      $("v3EditHouse").value = house === "Casa 25" ? "Casa 25" : "Casa 100";
+    }
+    $("v3EditSize").value = ["Padrão","Grande","Pequena"].indexOf(o.size) !== -1 ? o.size : "Padrão";
+    $("v3EditObs").value = o.obs || "";
+    renderEditKind();
+    var m = $("v3EditModal"); m.classList.remove("hidden"); m.classList.add("flex");
+  }
+  window.v3EditOrder = function(meal, id){
+    if(meal !== "almoco" && meal !== "janta") return;
+    askAdmin3(function(){ openEdit(meal, id); });
+  };
+  window.v3CloseEdit = function(){
+    var m = $("v3EditModal"); m.classList.add("hidden"); m.classList.remove("flex");
+    editMeal = ""; editId = "";
+  };
+  window.v3SaveEdit = function(){
+    askAdmin3(function(){
+      var o = findOrder(editMeal, editId);
+      if(!o){ v3CloseEdit(); showToast("Esse pedido não está mais na lista.", "⚠️"); renderAll(); return; }
+      var name = ($("v3EditName").value || "").trim();
+      if(!name){ alert("Informe o nome."); return; }
+      var canon = (typeof canonicalPersonName === "function" && canonicalPersonName(name)) || name;
+      var dup = ordersToday(editMeal).some(function(x){ return x.id !== editId && samePerson(x.name, canon); });
+      if(dup){ alert(canon + " já tem um pedido nesta refeição. Exclua o outro antes de trocar o nome."); return; }
+      var lanche = editMeal === "janta" && editKind === "lanche";
+      var dish = lanche ? "LANCHE" : ($("v3EditDish").value || o.dish || "MARMITA");
+      if(!lanche && !dish){ alert("Escolha o prato."); return; }
+      var sides = lanche ? [] : Array.prototype.slice.call(document.querySelectorAll(".v3-side-check"))
+        .filter(function(c){ return c.checked; }).map(function(c){ return c.value; });
+      /* mesmo pedido, mesmo id/data: só os campos mudam */
+      o.name = canon;
+      o.dish = dish;
+      o.sides = sides;
+      o.kind = lanche ? "lanche" : "marmita";
+      o.noBeans = lanche ? false : !!$("v3EditNoBeans").checked;
+      o.size = $("v3EditSize").value || "Padrão";
+      o.obs = ($("v3EditObs").value || "").trim();
+      if(editMeal === "janta") o.house = $("v3EditHouse").value || "Casa 100";
+      var saved = o;
+      v3CloseEdit();
+      syncNow(saved);
+      showToast("Pedido de " + saved.name + " atualizado! ✏️", "✅");
+    });
+  };
+
+  /* ---- excluir um pedido só ---- */
+  function deleteOne(meal, id){
+    var o = findOrder(meal, id);
+    if(!o){ showToast("Esse pedido não está mais na lista.", "⚠️"); renderAll(); return; }
+    if(!confirm("Excluir só o pedido de " + o.name + " (" + (meal === "janta" ? "janta" : "almoço") + ")?\n\nO nome volta para a lista de quem ainda não pediu.")) return;
+    appState.orders[meal] = (appState.orders[meal] || []).filter(function(x){ return x.id !== id; });
+    if(typeof window.__refSbRegistrar === "function"){ try { window.__refSbRegistrar("orders", id); } catch(e){} }
+    syncNow(null);
+    showToast("Pedido de " + o.name + " excluído. O nome voltou para a lista. 🗑️", "🗑️");
+  }
+  window.v3DeleteOrder = function(meal, id){
+    if(meal !== "almoco" && meal !== "janta") return;
+    askAdmin3(function(){ deleteOne(meal, id); });
+  };
+
+  window.__v3Test = { findOrder: findOrder, isAdmin3: isAdmin3 };
+})();
+</script>
 
 <!-- Desenvolvido por Claudinho Maceió | Crédito do desenvolvedor registrado no código -->
 <footer id="mk-dev-credit" style="text-align:center;padding:14px 10px 22px;font-size:12px;opacity:.75">Desenvolvido por <b>Claudinho Maceió</b></footer>
