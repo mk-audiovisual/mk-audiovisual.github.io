@@ -127,8 +127,260 @@ footer{text-align:center;color:var(--muted);font-size:13px;padding:18px 12px 28p
 </style>
 </head>
 <body>
+<!-- TRAVA DE LOGIN — Central de Uso MK (Supabase) -->
+<style>
+#mk-gate{position:fixed;inset:0;z-index:2147483647;background:#0b1220;color:#e8ecf4;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;display:flex;align-items:center;justify-content:center;padding:20px;box-sizing:border-box}
+#mk-gate *{box-sizing:border-box}
+#mk-gate .mk-box{width:100%;max-width:360px;background:#111a2e;border:1px solid #d4af37;border-radius:16px;padding:24px;text-align:center;box-shadow:0 10px 40px rgba(0,0,0,.6)}
+#mk-gate h1{font-size:20px;margin:0 0 6px;color:#f5d76e}
+#mk-gate p{font-size:14px;color:#aab4c8;margin:0 0 14px;line-height:1.5}
+#mk-gate input{width:100%;padding:12px;border-radius:10px;border:1px solid #33415e;background:#0a0f1e;color:#fff;font-size:16px;margin-bottom:10px}
+#mk-gate button{width:100%;padding:12px;border-radius:10px;border:none;background:#d4af37;color:#111;font-weight:bold;font-size:16px;cursor:pointer}
+#mk-gate button:disabled{opacity:.5;cursor:not-allowed}
+#mk-gate .mk-link{background:none;border:none;color:#7fb3ff;font-size:13px;cursor:pointer;margin-top:12px;padding:6px;width:auto}
+#mk-gate .mk-err{color:#ff8a8a;font-size:13px;min-height:18px;margin:4px 0 8px}
+#mk-gate .mk-ok{color:#7be495;font-size:13px;min-height:18px;margin:4px 0 8px}
+#mk-gate .mk-logo{font-size:40px;margin-bottom:8px}
+#mk-gate .mk-spin{width:34px;height:34px;border:3px solid #33415e;border-top-color:#d4af37;border-radius:50%;margin:14px auto;animation:mkspin 1s linear infinite}
+@keyframes mkspin{to{transform:rotate(360deg)}}
+</style>
+<div id="mk-gate" role="dialog" aria-label="Acesso restrito">
+  <div class="mk-box" id="mk-gate-check">
+    <div class="mk-logo">🔒</div>
+    <h1>Verificando acesso...</h1>
+    <div class="mk-spin"></div>
+    <p>Um momento, conferindo com a Central.</p>
+  </div>
+  <div class="mk-box" id="mk-gate-locked" style="display:none">
+    <div class="mk-logo">⛔</div>
+    <h1>Sistema travado</h1>
+    <p>Este sistema foi travado pelo administrador. Fale com o Claudinho para liberar o acesso.</p>
+  </div>
+  <div class="mk-box" id="mk-gate-login" style="display:none">
+    <div class="mk-logo">🔐</div>
+    <h1>Entrar no sistema</h1>
+    <p>Digite seu login e sua senha para continuar.</p>
+    <input id="mk-gate-user" type="text" placeholder="Login" autocomplete="username" autocapitalize="off">
+    <input id="mk-gate-pass" type="password" placeholder="Senha" autocomplete="current-password">
+    <div class="mk-err" id="mk-gate-err"></div>
+    <button id="mk-gate-btn" type="button">Entrar</button>
+    <button class="mk-link" id="mk-gate-forgot-link" type="button">Esqueci a senha</button>
+  </div>
+  <div class="mk-box" id="mk-gate-forgot" style="display:none">
+    <div class="mk-logo">🔑</div>
+    <h1>Esqueci a senha</h1>
+    <p>Digite seu login e uma nova senha. O administrador precisa aprovar na Central.</p>
+    <input id="mk-gate-fuser" type="text" placeholder="Login" autocomplete="username" autocapitalize="off">
+    <input id="mk-gate-fpass" type="password" placeholder="Nova senha" autocomplete="new-password">
+    <div class="mk-err" id="mk-gate-ferr"></div>
+    <div class="mk-ok" id="mk-gate-fok"></div>
+    <button id="mk-gate-fbtn" type="button">Pedir nova senha</button>
+    <button class="mk-link" id="mk-gate-back-link" type="button">Voltar para o login</button>
+  </div>
+</div>
+<script>
+(function(){
+"use strict";
+var APP = "permissoes-sst";
+var SB_URL = "https://pxgseazqbdsiqinrosio.supabase.co";
+var SB_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InB4Z3NlYXpxYmRzaXFpbnJvc2lvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY5MTMwNzksImV4cCI6MjExMjQ4OTA3OX0.D00byY4-gl_cq_DErYjOj2E335kQTkjDSz4e8VXgTPo";
+var SES_KEY = "mk-sessao-" + APP;
+var TRAVA_KEY = "mk-trava-" + APP;
+var LOGINS_KEY = "mk-logins-" + APP;
+var BLOQ_KEY = "mk-bloq-" + APP;
+var SES_HORAS = 12;
+var MAX_TENT = 5;
+var BLOQ_MIN = 15;
+function $(id){ return document.getElementById(id); }
+function lsGet(k){ try { var v = localStorage.getItem(k); return v ? JSON.parse(v) : null; } catch(e){ return null; } }
+function lsSet(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch(e){} }
+function lsDel(k){ try { localStorage.removeItem(k); } catch(e){} }
+function show(id){ ["mk-gate-check","mk-gate-locked","mk-gate-login","mk-gate-forgot"].forEach(function(x){ var el = $(x); if(el) el.style.display = (x === id) ? "" : "none"; }); }
+function liberar(){ var g = $("mk-gate"); if(g) g.style.display = "none"; }
+function headers(){ return { "apikey": SB_KEY, "Authorization": "Bearer " + SB_KEY, "Content-Type": "application/json" }; }
+function fetchTimeout(url, opts, ms){
+  var c = (typeof AbortController !== "undefined") ? new AbortController() : null;
+  var t = null;
+  if(c){ t = setTimeout(function(){ try { c.abort(); } catch(e){} }, ms || 5000); }
+  var o = opts || {};
+  if(c) o.signal = c.signal;
+  return fetch(url, o).then(function(r){ if(t) clearTimeout(t); return r; }, function(e){ if(t) clearTimeout(t); throw e; });
+}
+function sha256hex(str){
+  if(window.crypto && crypto.subtle && crypto.subtle.digest){
+    return crypto.subtle.digest("SHA-256", new TextEncoder().encode(str)).then(function(buf){
+      return Array.from(new Uint8Array(buf)).map(function(b){ return ("0" + b.toString(16)).slice(-2); }).join("");
+    });
+  }
+  return Promise.reject(new Error("SHA-256 indisponivel"));
+}
+function temSistema(sistemas, codigo){
+  if(!sistemas) return false;
+  return String(sistemas).split(",").map(function(s){ return s.trim(); }).indexOf(codigo) !== -1;
+}
+/* Administrador mestre: admin===true na Central OU login claudinho entra em
+   qualquer sistema, independente da lista sistemas (senha continua obrigatoria)
+   e ve todas as abas (a lista abas["<codigo>"] nao se aplica a ele). */
+function ehAdmin(registro, login){
+  if(!registro) return false;
+  if(registro.admin === true) return true;
+  var l = String(registro.login || login || "").trim().toLowerCase();
+  return l === "claudinho";
+}
+/* Pede a coluna admin; se ela ainda nao existir no banco (HTTP de erro),
+   repete automaticamente o mesmo pedido sem a coluna. Falha de rede
+   (sem internet) NAO cai aqui: propaga para o cache offline de sempre. */
+function fetchLogins(urlComAdmin, urlSemAdmin){
+  return fetchTimeout(urlComAdmin, { headers: headers() }, 5000)
+    .then(function(r){
+      if(r.ok) return r.json();
+      return fetchTimeout(urlSemAdmin, { headers: headers() }, 5000)
+        .then(function(r2){ if(!r2.ok) throw new Error("http " + r2.status); return r2.json(); });
+    });
+}
+function sessaoValida(){
+  var s = lsGet(SES_KEY);
+  return !!(s && s.nome && s.exp && Date.now() < s.exp);
+}
+function bloqueioAtivo(){
+  var b = lsGet(BLOQ_KEY);
+  if(b && b.ate && Date.now() < b.ate){ return Math.ceil((b.ate - Date.now()) / 60000); }
+  if(b && b.ate && Date.now() >= b.ate){ lsDel(BLOQ_KEY); }
+  return 0;
+}
+function registrarFalha(){
+  var b = lsGet(BLOQ_KEY) || { n: 0, ate: 0 };
+  b.n = (b.n || 0) + 1;
+  if(b.n >= MAX_TENT){ b.ate = Date.now() + BLOQ_MIN * 60000; b.n = 0; }
+  lsSet(BLOQ_KEY, b);
+  return bloqueioAtivo();
+}
+function validarLogin(registro, senhaHash, login){
+  if(!registro) return false;
+  if(registro.ativo !== true) return false;
+  if(!ehAdmin(registro, login) && !temSistema(registro.sistemas, APP)) return false;
+  return String(registro.senha_hash || "") === String(senhaHash || "");
+}
+function entrar(){
+  var mins = bloqueioAtivo();
+  var errEl = $("mk-gate-err");
+  if(mins > 0){ errEl.textContent = "Muitas tentativas erradas. Tente novamente em " + mins + " min."; return; }
+  var login = ($("mk-gate-user").value || "").trim().toLowerCase();
+  var senha = $("mk-gate-pass").value || "";
+  if(!login || !senha){ errEl.textContent = "Digite o login e a senha."; return; }
+  var btn = $("mk-gate-btn");
+  btn.disabled = true; btn.textContent = "Entrando...";
+  errEl.textContent = "";
+  sha256hex(login + "|" + senha).then(function(hash){
+    return fetchLogins(
+        SB_URL + "/rest/v1/logins?login=eq." + encodeURIComponent(login) + "&select=login,senha_hash,sistemas,ativo,nome,admin",
+        SB_URL + "/rest/v1/logins?login=eq." + encodeURIComponent(login) + "&select=login,senha_hash,sistemas,ativo,nome")
+      .then(function(rows){
+        var reg = (rows && rows[0]) || null;
+        if(validarLogin(reg, hash, login)){ return { ok: true, nome: reg.nome, admin: ehAdmin(reg, login) }; }
+        return { ok: false };
+      })
+      .catch(function(){
+        var cache = lsGet(LOGINS_KEY) || [];
+        var reg2 = null;
+        for(var i = 0; i < cache.length; i++){ if(cache[i].login === login){ reg2 = cache[i]; break; } }
+        if(reg2 && validarLogin(reg2, hash, login)){ return { ok: true, nome: reg2.nome, admin: ehAdmin(reg2, login), offline: true }; }
+        if(!reg2){ throw new Error("sem-conexao"); }
+        return { ok: false };
+      });
+  }).then(function(res){
+    btn.disabled = false; btn.textContent = "Entrar";
+    if(res && res.ok){
+      lsSet(SES_KEY, { login: login, nome: res.nome, admin: res.admin === true, exp: Date.now() + SES_HORAS * 3600 * 1000 });
+      liberar();
+    } else {
+      var m = registrarFalha();
+      if(m > 0){ errEl.textContent = "Login ou senha errados. Aparelho bloqueado por " + BLOQ_MIN + " minutos."; }
+      else { errEl.textContent = "Login ou senha errados."; }
+    }
+  }).catch(function(e){
+    btn.disabled = false; btn.textContent = "Entrar";
+    if(e && e.message === "sem-conexao"){ errEl.textContent = "Sem internet. Verifique a conexao e tente novamente."; }
+    else { errEl.textContent = "Nao consegui verificar. Tente novamente."; }
+  });
+}
+function pedirReset(){
+  var login = ($("mk-gate-fuser").value || "").trim().toLowerCase();
+  var nova = $("mk-gate-fpass").value || "";
+  var errEl = $("mk-gate-ferr"), okEl = $("mk-gate-fok");
+  errEl.textContent = ""; okEl.textContent = "";
+  if(!login || !nova){ errEl.textContent = "Digite o login e a nova senha."; return; }
+  if(nova.length < 4){ errEl.textContent = "A nova senha precisa ter ao menos 4 caracteres."; return; }
+  var btn = $("mk-gate-fbtn");
+  btn.disabled = true; btn.textContent = "Enviando...";
+  fetchTimeout(SB_URL + "/rest/v1/logins?login=eq." + encodeURIComponent(login) + "&select=login", { headers: headers() }, 5000)
+    .then(function(r){ if(!r.ok) throw new Error("http " + r.status); return r.json(); })
+    .then(function(rows){
+      if(!rows || !rows.length){ throw new Error("login-nao-encontrado"); }
+      return sha256hex(login + "|" + nova);
+    })
+    .then(function(hash){
+      return fetchTimeout(SB_URL + "/rest/v1/reset_solicitacoes", { method: "POST", headers: headers(), body: JSON.stringify({ login: login, nova_senha_hash: hash, status: "pendente" }) }, 5000);
+    })
+    .then(function(r){ if(!r.ok) throw new Error("http " + r.status); return r; })
+    .then(function(){
+      btn.disabled = false; btn.textContent = "Pedir nova senha";
+      okEl.textContent = "Pedido enviado. O administrador precisa aprovar na Central.";
+    })
+    .catch(function(e){
+      btn.disabled = false; btn.textContent = "Pedir nova senha";
+      if(e && e.message === "login-nao-encontrado"){ errEl.textContent = "Login nao encontrado."; }
+      else { errEl.textContent = "Sem internet ou erro ao enviar. Tente novamente."; }
+    });
+}
+function main(){
+  $("mk-gate-btn").addEventListener("click", entrar);
+  $("mk-gate-user").addEventListener("keydown", function(e){ if(e.key === "Enter"){ $("mk-gate-pass").focus(); } });
+  $("mk-gate-pass").addEventListener("keydown", function(e){ if(e.key === "Enter"){ entrar(); } });
+  $("mk-gate-forgot-link").addEventListener("click", function(){ show("mk-gate-forgot"); });
+  $("mk-gate-back-link").addEventListener("click", function(){ show("mk-gate-login"); });
+  $("mk-gate-fbtn").addEventListener("click", pedirReset);
+  show("mk-gate-check");
+  fetchTimeout(SB_URL + "/rest/v1/sistemas?codigo=eq." + encodeURIComponent(APP) + "&select=travado", { headers: headers() }, 5000)
+    .then(function(r){ if(!r.ok) throw new Error("http " + r.status); return r.json(); })
+    .then(function(rows){ return !!(rows && rows[0] && rows[0].travado === true); })
+    .catch(function(){ return null; })
+    .then(function(travado){
+      var cache = lsGet(TRAVA_KEY) || {};
+      if(travado === null){ travado = cache.travado === true; }
+      if(travado === true){
+        lsSet(TRAVA_KEY, { travado: true, temLogin: cache.temLogin === true, ts: Date.now() });
+        show("mk-gate-locked");
+        return;
+      }
+      if(sessaoValida()){ liberar(); return; }
+      return fetchLogins(
+          SB_URL + "/rest/v1/logins?ativo=eq.true&select=login,senha_hash,sistemas,ativo,nome,admin",
+          SB_URL + "/rest/v1/logins?ativo=eq.true&select=login,senha_hash,sistemas,ativo,nome")
+        .then(function(rows){
+          /* Cache offline guarda tambem o administrador (com o campo admin),
+             para ele entrar sem internet. A trava dormente continua igual:
+             so acorda se houver login comum DESTE sistema; o administrador
+             sozinho nao tranca um sistema que estava abrindo normal. */
+          var lista = (rows || []).filter(function(x){ return temSistema(x.sistemas, APP) || ehAdmin(x); });
+          var temLogin = (rows || []).some(function(x){ return temSistema(x.sistemas, APP); });
+          lsSet(TRAVA_KEY, { travado: false, temLogin: temLogin, ts: Date.now() });
+          if(temLogin){ lsSet(LOGINS_KEY, lista); show("mk-gate-login"); }
+          else { lsDel(LOGINS_KEY); liberar(); }
+        })
+        .catch(function(){
+          var c2 = lsGet(TRAVA_KEY) || {};
+          if(c2.temLogin === true){ show("mk-gate-login"); }
+          else { liberar(); }
+        });
+    })
+    .catch(function(){ liberar(); });
+}
+try { main(); } catch(e){ try { liberar(); } catch(e2){} }
+})();
+</script>
 <header>
-<h1>Permissões SST <span class="version-badge">v1</span></h1>
+<h1>Permissões SST <span class="version-badge">v3</span></h1>
 <p>1 Escavação · 2 DDS · 3 Içamento — confira as folhas, assine e baixe o PDF completo.</p>
 </header>
 <main>
@@ -151,6 +403,13 @@ footer{text-align:center;color:var(--muted);font-size:13px;padding:18px 12px 28p
 <div><label>Operador</label><input id="f_operador"></div>
 <div><label>Equipamento</label><input id="f_equipamento"></div>
 <div><label>Modelo</label><input id="f_modelo"></div>
+<div><label>Altura (metros)</label><input id="f_altura"></div>
+<div><label>Profundidade (metros)</label><input id="f_profundidade"></div>
+<div><label>Comprimento (metros)</label><input id="f_comprimento"></div>
+<div><label>Largura (metros)</label><input id="f_largura"></div>
+<div><label>Procedimento de escavação</label><select id="f_procedimento"><option value="">Não marcar</option><option value="manual">Manual</option><option value="mecanico">Mecânico</option><option value="bate">Bate estacas</option><option value="outros">Outros</option></select></div>
+<div><label>Resultado da inspeção (Içamento)</label><select id="f_resultado"><option value="">Não marcar</option><option value="apto">APTO</option><option value="naoapto">NÃO APTO</option></select></div>
+<div class="full"><label>Observações (Içamento folha 2)</label><input id="f_observacoes"></div>
 <div class="chkline"><input type="checkbox" id="f_xEmpresa"><span>Marcar X da empresa (contratada)</span></div>
 </div>
 </section>
@@ -171,11 +430,13 @@ footer{text-align:center;color:var(--muted);font-size:13px;padding:18px 12px 28p
 <h2>✍️ Responsáveis</h2>
 <div class="grid">
 <div><label>Responsável pela emissão — nome</label><input id="f_respEmNome"></div>
-<div><label>Cargo / matrícula</label><input id="f_respEmCargo"></div>
+<div><label>Matrícula ou CPF (só neste aparelho)</label><input id="f_respEmCpf"></div>
+<div><label>Cargo</label><input id="f_respEmCargo"></div>
 <div><label>Vínculo (emissão)</label><select id="f_respEmVinc"><option value="">Não marcar</option><option value="terceirizado">Funcionário terceirizado</option></select></div>
 <div><label>Assinatura (emissão)</label><button class="btn sec small" id="sigRespEm" style="margin-top:0">✍️ Assinar</button><span id="sigRespEmSt" class="signo"></span></div>
 <div><label>Responsável pela liberação — nome</label><input id="f_respLibNome"></div>
-<div><label>Cargo / matrícula</label><input id="f_respLibCargo"></div>
+<div><label>Matrícula ou CPF (só neste aparelho)</label><input id="f_respLibCpf"></div>
+<div><label>Cargo</label><input id="f_respLibCargo"></div>
 <div><label>Vínculo (liberação)</label><select id="f_respLibVinc"><option value="">Não marcar</option><option value="terceirizado">Funcionário terceirizado</option></select></div>
 <div><label>Assinatura (liberação)</label><button class="btn sec small" id="sigRespLib" style="margin-top:0">✍️ Assinar</button><span id="sigRespLibSt" class="signo"></span></div>
 </div>
@@ -197,7 +458,8 @@ footer{text-align:center;color:var(--muted);font-size:13px;padding:18px 12px 28p
 <section id="tab-dds" class="card" style="display:none">
 <h2>📋 DDS — Diálogo Diário de Segurança (1 folha)</h2>
 <div class="grid">
-<div class="full"><label>Tema do DDS (automático pela data)</label><select id="f_ddsTema"></select></div>
+<div class="full"><label>Tema do DDS (manual — digite o tema do dia)</label><input id="f_temaManual" placeholder="Digite o tema do DDS de hoje"></div>
+<div class="full"><label>Ajudinha (opcional): escolher um tema pronto</label><select id="f_ddsTemaAjuda"></select></div>
 <div><label>Instrutor</label><input id="f_instrutor"></div>
 <div><label>Local do DDS</label><input id="f_localDds"></div>
 <div class="full"><label>Descrição do tema (editável)</label><textarea id="f_descricaoTema" rows="4"></textarea></div>
@@ -243,7 +505,7 @@ footer{text-align:center;color:var(--muted);font-size:13px;padding:18px 12px 28p
 
 <script>
 "use strict";
-/* ===== Temas DDS por data ===== */
+/* ===== Temas DDS prontos (só ajudinha opcional; o tema é manual) ===== */
 var TEMAS=[
  {data:"2026-12-14",tema:"Proteção nas operações de espaço confinado",folha:"folhas/ddsA-2.jpg",tipo:"AD",
   descricao:"Espaço confinado só com permissão, medição de gases, ventilação, vigia na entrada e plano de resgate. Ninguém entra sem liberação e sem comunicação com quem ficou fora."},
@@ -261,50 +523,96 @@ var DDS_LINHAS={
  BC:[.461,.476,.493,.509,.525,.541,.556,.573,.588,.604,.62,.636,.652,.668,.684,.699,.715,.731,.747,.763,.779,.795,.811,.826,.842,.859],
  E:[.475,.49,.506,.522,.538,.554,.57,.586,.601,.617,.633,.649,.665,.681,.697,.713,.728,.745,.761,.776,.793,.809,.825,.84,.856,.872]
 };
-/* Linhas de marcação (centros, frações da altura). Intervalos > .03 são cabeçalhos de seção e são pulados. */
-function linhasValidas(lista){
- var out=[];
- for(var i=0;i<lista.length;i++){
-  if(i>0 && (lista[i]-lista[i-1])>.03) continue;
-  out.push(lista[i]);
- }
- return out;
-}
+/* Centros das linhas de marcacao (fracoes da altura, medidos nas folhas em branco). */
+function centros(limites){var o=[];for(var i=0;i<limites.length-1;i++)o.push((limites[i]+limites[i+1])/2);return o;}
 var MARCAS={
- esc1:linhasValidas([.401,.414,.428,.441,.454,.468,.481,.495,.508,.521,.535,.548,.57,.584,.597,.611,.624,.637,.651,.664,.677,.691,.704,.718,.731,.745,.758,.78,.794,.807,.82,.834,.847,.861,.882]),
- esc2:linhasValidas([.196,.209,.223,.236,.25,.264,.277,.299,.321,.342,.356,.37,.391,.404,.418,.44,.454,.467,.48,.494,.507]),
- ica1:linhasValidas([.438,.46,.479,.497,.515,.537,.555,.573,.591,.608,.626,.644,.662,.68,.698,.715,.733,.755,.773,.793,.813,.832,.85,.869,.887,.905,.923,.941,.963]),
- ica2:linhasValidas([.159,.178,.198,.218,.237,.257,.275,.295,.314,.334,.353])
+ /* esc1: 2+10+8+4+6=30 itens (linhas duplas no item 9 da capacitacao, detector e ultimo da area) */
+ esc1:[.4078,.4213,
+  .4475,.4605,.4735,.4865,.4995,.5125,.5255,.5385,.558,.5775,
+  .6037,.617,.6305,.6439,.6573,.6707,.6841,.6975,
+  .7245,.738,.7515,.769,
+  .8003,.8129,.8254,.838,.8506,.8694],
+ esc2:centros([.184,.196,.209,.223,.236,.25,.264]).concat(
+  centros([.277,.299,.321,.342,.356]),
+  centros([.37,.391,.404,.418,.44]),
+  centros([.454,.467,.48,.494,.507])),
+ ica1:centros([.412,.438,.46]).concat(
+  centros([.479,.497,.515,.537]),
+  centros([.555,.573,.591,.608,.626,.644,.662,.68,.698,.715,.733,.755,.773,.793,.813,.832,.85,.869,.887,.905,.923,.941,.963])),
+ ica2:centros([.139,.159,.178,.198,.218,.237,.257]).concat(
+  centros([.275,.295,.314,.334,.353]))
 };
+/* Checklist pre-marcado como nas fotos: tudo SIM, detector de gas (esc1 item 24) NAO APLICAVEL. */
+function marcasPadrao(){
+ var m={};
+ ["esc1","esc2","ica1","ica2"].forEach(function(k){m[k]=MARCAS[k].map(function(){return "sim";});});
+ m.esc1[23]="na";
+ return m;
+}
+var PARTICIPANTES_PADRAO=[
+ ["Carlos A. Andrade","Ajudante","REP"],["Rodinei Congoro","Ajudante","REP"],
+ ["Claudinei","Ajudante","REP"],["Ivan Alves dos S. Junior","Líbero","REP"],
+ ["Luan Costa","Ajudante","REP"],["Ryan dos Santos Rosa","Ajudante","REP"],
+ ["Carlos Eduardo","Ajudante","REP"],["Marcos Vinicius Gomes","Líbero","REP"],
+ ["Maicon Silvio Santos","Líbero","REP"],["Cleidson Vitor","Líbero","REP"],
+ ["Welison Romero","Ajudante","REP"],["José B. S. Santos","Pedreiro","REP"],
+ ["André Luiz Vitor Vieira","Líbero","REP"],["Julio Cesar Bardi","Ajudante","REP"],
+ ["Robestinario P. Salvador","Ajudante","MRRT"],["Yago Calasans Costa","Operador","REP"],
+ ["Alisson de Lima Pessoa","Encarregado","MRRT"],["Felipe Moura","Ajudante","MRRT"],
+ ["Garcia de Lima","Líbero","REP"],["Everton Biachini","Ajudante","REP"],
+ ["Jorge Santos Pereira","Encanador","REP"],["Rodrigo Santana","Encarregado","MRRT"],
+ ["Mikael Lucas","Operador","REP"]
+].map(function(r){return{nome:r[0],funcao:r[1],empresa:r[2],assinatura:null};});
 var AZUL="#173a9e";
 function hoje(){var d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");}
 function agora(){var d=new Date();return String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0");}
-function temaDaData(data){for(var i=0;i<TEMAS.length;i++)if(TEMAS[i].data===data)return i;return -1;}
 function padrao(){
- var ti=temaDaData(hoje());
- return {data:hoje(),hora:agora(),dataFim:hoje(),horaFim:"",os:"",descricao:"",local:"",
-  municipio:"Caçapava",equipe:"",trabalhadores:"",empresa:"REP Engenharia",
-  contrato:"RC 11583701 * ME71331255",operador:"",equipamento:"Retroescavadeira",modelo:"",
-  xEmpresa:true,ddsTema:ti>=0?ti:0,instrutor:"",localDds:"",
-  descricaoTema:TEMAS[ti>=0?ti:0].descricao,
-  marcas:{esc1:[],esc2:[],ica1:[],ica2:[]},
-  participantes:[{nome:"",funcao:"Ajudante",empresa:"REP Engenharia",assinatura:null}],
-  respEm:{nome:"",cargo:"",vinculo:"",assinatura:null},
-  respLib:{nome:"",cargo:"",vinculo:"",assinatura:null}};
+ return {data:hoje(),hora:"09:00",dataFim:"",horaFim:"",os:"",
+  descricao:"Reparo no PV - Retirada de tubo",local:"Mantiqueira - Euclides Araújo Motta",
+  municipio:"Caçapava",equipe:"",trabalhadores:"",empresa:"MRRT",
+  contrato:"11583701",operador:"Yago Calasans Costa",equipamento:"Retroescavadeira",modelo:"",
+  altura:"0,80",profundidade:"0,80",comprimento:"",largura:"",
+  procedimento:"mecanico",resultado:"apto",observacoes:"",
+  xEmpresa:true,ddsTema:0,temaManual:"",instrutor:"Daniela Moura do Nascimento",
+  localDds:"Mantiqueira - Estrada Mario Galiotti",
+  descricaoTema:"",
+  marcas:marcasPadrao(),
+  participantes:JSON.parse(JSON.stringify(PARTICIPANTES_PADRAO)),
+  respEm:{nome:"Daniela Moura do Nascimento",cpf:"",cargo:"Tec. Segurança",vinculo:"terceirizado",assinatura:null},
+  respLib:{nome:"João Paixão",cpf:"",cargo:"Encarregado",vinculo:"terceirizado",assinatura:null}};
 }
 var S;
-try{S=JSON.parse(localStorage.getItem("permissoes-sst-v1"))||padrao();}catch(e){S=padrao();}
+try{S=JSON.parse(localStorage.getItem("permissoes-sst-v3"))||JSON.parse(localStorage.getItem("permissoes-sst-v2"))||JSON.parse(localStorage.getItem("permissoes-sst-v1"))||padrao();}catch(e){S=padrao();}
 if(!S.participantes||!S.marcas||!S.respEm)S=padrao();
-/* Novo dia: nunca reaproveitar assinatura; data/hora novas e marcações limpas. */
+/* Migracao da v1: completa o que estava vazio com a pre-carga, sem apagar o que ja foi digitado. */
+(function(){
+ var d=padrao();
+ ["descricao","local","empresa","contrato","operador","equipamento","altura","profundidade",
+  "procedimento","resultado","instrutor","localDds"].forEach(function(k){if(!S[k])S[k]=d[k];});
+ if(!S.hora)S.hora="09:00";
+ if(S.participantes.length<=1&&!(S.participantes[0]&&S.participantes[0].nome))S.participantes=d.participantes;
+ ["esc1","esc2","ica1","ica2"].forEach(function(k){
+  if(!S.marcas[k]||!S.marcas[k].some(function(v){return v;}))S.marcas[k]=d.marcas[k];
+ });
+ if(S.temaManual===undefined)S.temaManual=(TEMAS[S.ddsTema]||TEMAS[0]).tema;
+ if(S.descricaoTema===undefined)S.descricaoTema="";
+ ["respEm","respLib"].forEach(function(k){
+  if(!S[k].nome)S[k].nome=d[k].nome;
+  if(!S[k].cargo)S[k].cargo=d[k].cargo;
+  if(!S[k].vinculo)S[k].vinculo=d[k].vinculo;
+  if(S[k].cpf===undefined)S[k].cpf="";
+ });
+})();
+/* Novo dia: nunca reaproveitar assinatura; data de hoje, hora 09:00 e checklist pre-marcado.
+   Participantes e cabecalhos ficam. */
 if(S.data!==hoje()){
- S.data=hoje();S.hora=agora();S.dataFim=hoje();S.horaFim="";
+ S.data=hoje();S.hora="09:00";S.dataFim="";S.horaFim="";
  S.participantes.forEach(function(p){p.assinatura=null;});
  S.respEm.assinatura=null;S.respLib.assinatura=null;
- S.marcas={esc1:[],esc2:[],ica1:[],ica2:[]};
- var ti0=temaDaData(S.data);
- if(ti0>=0){S.ddsTema=ti0;S.descricaoTema=TEMAS[ti0].descricao;}
+ S.marcas=marcasPadrao();
+ /* Tema do DDS e manual: virar o dia nao troca tema nem descricao. */
 }
-function salvar(){try{localStorage.setItem("permissoes-sst-v1",JSON.stringify(S));}catch(e){}}
+function salvar(){try{localStorage.setItem("permissoes-sst-v3",JSON.stringify(S));}catch(e){}}
 function $(id){return document.getElementById(id);}
 function toast(m){var t=$("toast");t.textContent=m;t.style.display="block";setTimeout(function(){t.style.display="none";},3000);}
 function fmtData(iso){if(!iso)return"";var p=iso.split("-");return p.length===3?p[2]+"/"+p[1]+"/"+p[0]:iso;}
@@ -313,16 +621,24 @@ function trabalhadores(){return S.trabalhadores!==""&&S.trabalhadores!=null?Stri
 /* ===== Modelo de overlays (frações da folha) — mesmo desenho na prévia % e no canvas natural ===== */
 function T(text,x,y,size,maxW){return{type:"text",text:text==null?"":String(text),x:x,y:y,size:size||.019,maxW:maxW||0};}
 function W(x,y,w,h){return{type:"white",x:x,y:y,w:w,h:h};}
+function TW(text,x,y,size,maxW,maxLines){var o=T(text,x,y,size,maxW);o.wrap=true;o.maxLines=maxLines||6;return o;}
 function X(x,y){return{type:"x",x:x,y:y};}
 function SIG(dataUrl,x,y,w,h){return dataUrl?{type:"sig",src:dataUrl,x:x,y:y,w:w,h:h}:null;}
 function cabecalho(ica){
- var o=[T(fmtData(S.data),.058,.141,.019,.14),T(S.hora,.205,.141,.019,.12),
-  T(fmtData(S.dataFim),.335,.141,.019,.13),T(S.horaFim,.472,.141,.019,.09),
-  T(S.os,.565,.141,.019,.39),
-  T(S.descricao,.058,.174,.02,.88),
-  T(S.local,.058,.207,.019,.55),
-  W(.632,.200,.31,.027),T(S.municipio,.64,.205,.019,.29)];
- if(S.xEmpresa)o.push(X(.097,ica?.335:.303));
+ /* Coordenadas medidas nas folhas: o cabecalho do Icamento fica ~0,025 abaixo do da Escavacao. */
+ var yData=ica?.173:.146, yDesc=ica?.206:.179, yLocal=ica?.239:.212;
+ var o=[T(fmtData(S.data),.058,yData,.019,.125),T(S.hora,.198,yData,.019,.11),
+  T(fmtData(S.dataFim),.324,yData,.019,.13),T(S.horaFim,.47,yData,.019,.08),
+  T(S.os,.565,yData,.019,.38),
+  T(S.descricao,.058,yDesc,.02,.79),
+  T(S.altura,ica?.878:.868,yDesc,.019,.08),
+  T(S.local,.058,yLocal,.019,.51)];
+ if(ica){
+  o.push(T(S.municipio,.66,yLocal,.019,.29));
+ }else{
+  o.push(W(.633,.201,.315,.026),T(S.municipio,.64,yLocal,.019,.29));
+ }
+ if(S.xEmpresa)o.push(X(ica?.06:.065,ica?.336:.3035));
  return o;
 }
 function marcasOv(chave,xs){
@@ -336,64 +652,82 @@ function marcasOv(chave,xs){
  return o;
 }
 function participantesEsc(folha){
- var o=[],inicio=folha===2?.671:.156,desloc=folha===2?0:13,cap=folha===2?13:15;
+ var o=[],desloc=folha===2?0:12,cap=folha===2?12:15; /* folha 2 tem 12 linhas, folha 3 tem 15 */
+ var y0=folha===2?.673:.1585, passo=folha===2?.0196:.019;
  for(var i=0;i<cap;i++){
   var p=S.participantes[desloc+i];if(!p)break;
-  var y=inicio+i*.019;
-  o.push(T(p.nome,.058,y+.002,.0165,.30));
-  o.push(T(p.funcao,.37,y+.002,.0165,.165));
-  o.push(T(p.empresa,.545,y+.002,.0165,.21));
-  var s=SIG(p.assinatura,.765,y+.001,.175,.017);if(s)o.push(s);
+  var y=y0+i*passo;
+  o.push(T(p.nome,.058,y,.0165,.295));
+  o.push(T(p.funcao,.37,y,.0165,.18));
+  o.push(T(p.empresa,.567,y,.0165,.18));
+  var sg=SIG(p.assinatura,.763,y-.001,.185,.018);if(sg)o.push(sg);
  }
  return o;
 }
-function responsaveis(yNome){
+function responsaveis(ica){
+ /* esc3: nome .455-.483, matricula/cargo .483-.512, vinculo/visto .512-.560
+    ica2: nome .555-.585, matricula/cargo .585-.614, vinculo/visto .614-.651 */
+ var yNome=ica?.568:.465, yMat=ica?.597:.494, yVisto=ica?.62:.518, yTerc=ica?.642:.545;
+ var xEm=.053, xEmCargo=ica?.265:.268, xLib=ica?.513:.515, xLibCargo=ica?.715:.727;
  var o=[
-  T(S.respEm.nome,.058,yNome,.017,.42),T(S.respLib.nome,.515,yNome,.017,.42),
-  T(S.respEm.cargo,.058,yNome+.035,.016,.42),T(S.respLib.cargo,.515,yNome+.035,.016,.42)];
- var a=SIG(S.respEm.assinatura,.275,yNome+.055,.2,.04);if(a)o.push(a);
- var b=SIG(S.respLib.assinatura,.73,yNome+.055,.2,.04);if(b)o.push(b);
- if(S.respEm.vinculo==="terceirizado")o.push(X(.097,yNome+.082));
- if(S.respLib.vinculo==="terceirizado")o.push(X(.515,yNome+.082));
+  T(S.respEm.nome,xEm,yNome,.017,.44),T(S.respLib.nome,xLib,yNome,.017,.44),
+  T(S.respEm.cpf,xEm,yMat,.016,.20),T(S.respEm.cargo,xEmCargo,yMat,.016,.22),
+  T(S.respLib.cpf,xLib,yMat,.016,.19),T(S.respLib.cargo,xLibCargo,yMat,.016,.22)];
+ var a=SIG(S.respEm.assinatura,xEmCargo,yVisto,.22,.038);if(a)o.push(a);
+ var b=SIG(S.respLib.assinatura,xLibCargo,yVisto,.22,.038);if(b)o.push(b);
+ if(S.respEm.vinculo==="terceirizado")o.push(X(ica?.07:.073,yTerc));
+ if(S.respLib.vinculo==="terceirizado")o.push(X(ica?.53:.523,ica?.642:.54));
  return o;
 }
 function overlays(pagina){
  /* 0,1,2 escavação · 3 DDS · 4,5 içamento */
  if(pagina===0){
   return cabecalho(false).concat([
-   T(S.equipe,.39,.261,.018,.44),T(trabalhadores(),.845,.261,.018,.12),
-   T(S.contrato,.39,.301,.017,.18),T(S.empresa,.58,.301,.018,.25),T(trabalhadores(),.845,.301,.018,.12)
-  ],marcasOv("esc1",[.845,.89,.94]));
+   T(S.equipe,.238,.267,.018,.58),T(trabalhadores(),.838,.267,.018,.11),
+   T(S.contrato,.238,.30,.017,.15),T(S.empresa,.403,.30,.018,.42),T(trabalhadores(),.838,.30,.018,.11)
+  ],marcasOv("esc1",[.85,.901,.9495]));
  }
- if(pagina===1)return marcasOv("esc2",[.845,.89,.94]).concat(participantesEsc(2));
- if(pagina===2)return participantesEsc(3).concat(responsaveis(.46));
+ if(pagina===1){
+  var procX={manual:.073,mecanico:.205,bate:.343,outros:.505}[S.procedimento];
+  var o1=marcasOv("esc2",[.85,.901,.9495]).concat([
+   T(S.comprimento,.205,.592,.017,.13),T(S.largura,.492,.592,.017,.13),
+   T(S.profundidade,.78,.592,.017,.17)]);
+  if(procX)o1.push(X(procX,.6315));
+  return o1.concat(participantesEsc(2));
+ }
+ if(pagina===2)return participantesEsc(3).concat(responsaveis(false));
  if(pagina===3){
   var tema=TEMAS[S.ddsTema]||TEMAS[0];
   var linhas=DDS_LINHAS[tema.tipo];
-  var descY=(tema.tipo==="BC")?.343:.37;
-  var descH=linhas[0]-descY-.035;
-  var o=[W(.12,.158,.525,.03),{type:"text",text:tema.tema,x:.125,y:.162,size:.019,maxW:.505,wrap:true,maxLines:2},
-   W(.66,.158,.22,.03),T(fmtData(S.data),.665,.162,.019,.20),
-   T(S.instrutor,.335,.202,.019,.60),
-   T(S.localDds,.125,.242,.019,.80),
-   W(.12,descY,.765,descH),
-   {type:"text",text:S.descricaoTema,x:.125,y:descY+.004,size:.0165,maxW:.75,wrap:true,maxLines:Math.max(1,Math.floor(descH/.019))}];
-  for(var i=0;i<Math.min(25,linhas.length);i++){
+  /* Tema e descricao sao manuais: apaga os impressos na folha e escreve os digitados. */
+  var altDesc={AD:.118,BC:.090,E:.104}[tema.tipo]||.090;
+  var maxLin={AD:8,BC:6,E:7}[tema.tipo]||6;
+  var o=[W(.121,.160,.522,.028),T(S.temaManual||"",.127,.163,.019,.51),
+   W(.121,.339,.768,altDesc),TW(S.descricaoTema||"",.127,.342,.0155,.755,maxLin),
+   W(.652,.163,.235,.024),T(fmtData(S.data),.657,.165,.019,.20),
+   T(S.instrutor,.33,.21,.019,.55),
+   T(S.localDds,.127,.255,.019,.75)];
+  for(var i=0;i<Math.min(25,linhas.length-2);i++){
    var p=S.participantes[i];if(!p)break;
-   var y=linhas[i];
-   o.push(T(p.nome,.16,y-.008,.0165,.25));
-   o.push(T(p.funcao,.42,y-.008,.0165,.19));
-   var s=SIG(p.assinatura,.625,y-.008,.225,.016);if(s)o.push(s);
+   /* linhas[0] e o topo do cabecalho da tabela; a linha 1 fica entre linhas[1] e linhas[2] */
+   var centro=(linhas[i+1]+linhas[i+2])/2;
+   o.push(T(p.nome,.163,centro-.007,.0165,.245));
+   o.push(T(p.funcao,.422,centro-.007,.0165,.195));
+   var sg=SIG(p.assinatura,.629,centro-.0075,.222,.015);if(sg)o.push(sg);
   }
   return o;
  }
  if(pagina===4){
   return cabecalho(true).concat([
-   T(S.operador,.39,.294,.018,.44),T(S.equipamento,.845,.294,.018,.14),
-   T(S.contrato,.39,.334,.017,.18),T(S.empresa,.58,.334,.018,.25),T(S.modelo,.845,.334,.018,.14)
-  ],marcasOv("ica1",[.755,.8,.885]));
+   T(S.operador,.238,.30,.018,.58),T(S.equipamento,.84,.30,.017,.12),
+   T(S.contrato,.238,.333,.017,.15),T(S.empresa,.403,.333,.018,.42),T(S.modelo,.84,.333,.017,.12)
+  ],marcasOv("ica1",[.769,.8165,.9025]));
  }
- return marcasOv("ica2",[.755,.8,.885]).concat(responsaveis(.558));
+ var o5=marcasOv("ica2",[.769,.8165,.9025]);
+ if(S.observacoes)o5.push(T(S.observacoes,.068,.418,.017,.89));
+ if(S.resultado==="apto")o5.push(X(.072,.514));
+ else if(S.resultado==="naoapto")o5.push(X(.257,.514));
+ return o5.concat(responsaveis(true));
 }
 var FOLHAS=[
  {src:"folhas/esc-1.jpg",nome:"Escavacao-folha-1",rotulo:"Escavação — folha 1"},
@@ -430,7 +764,7 @@ function renderPrevia(){
      var fs=o.size;
      if(o.maxW&&!o.wrap)fs=Math.min(fs,o.maxW/(Math.max(1,o.text.length)*.55));
      s.style.fontSize=(fs*100)+"cqw";
-     if(o.wrap)s.style.width=(o.maxW*100)+"%";
+     if(o.wrap){s.style.width=(o.maxW*100)+"%";s.style.lineHeight="1.25";}
      sheet.appendChild(s);
     }else if(o.type==="x"){
      var x=document.createElement("span");x.className="ov x";x.textContent="✕";
@@ -612,38 +946,41 @@ var CAMPOS={f_data:"data",f_hora:"hora",f_dataFim:"dataFim",f_horaFim:"horaFim",
  f_descricao:"descricao",f_local:"local",f_municipio:"municipio",f_equipe:"equipe",
  f_trabalhadores:"trabalhadores",f_empresa:"empresa",f_contrato:"contrato",
  f_operador:"operador",f_equipamento:"equipamento",f_modelo:"modelo",
- f_instrutor:"instrutor",f_localDds:"localDds",f_descricaoTema:"descricaoTema"};
+ f_instrutor:"instrutor",f_localDds:"localDds",f_temaManual:"temaManual",f_descricaoTema:"descricaoTema",
+ f_altura:"altura",f_profundidade:"profundidade",f_comprimento:"comprimento",f_largura:"largura",
+ f_procedimento:"procedimento",f_resultado:"resultado",f_observacoes:"observacoes"};
 Object.keys(CAMPOS).forEach(function(id){
  var el=$(id);el.value=S[CAMPOS[id]]||"";
  el.addEventListener("input",function(){
   S[CAMPOS[id]]=el.value;
-  if(id==="f_data"){
-   var ti=temaDaData(el.value);
-   if(ti>=0&&ti!==S.ddsTema){
-    S.ddsTema=ti;S.descricaoTema=TEMAS[ti].descricao;
-    $("f_ddsTema").value=String(ti);$("f_descricaoTema").value=S.descricaoTema;
-   }
-  }
+  /* Mudar a data NAO troca o tema: tema do DDS e manual. */
   salvar();renderPrevia();
  });
 });
 $("f_xEmpresa").checked=!!S.xEmpresa;
 $("f_xEmpresa").addEventListener("change",function(){S.xEmpresa=this.checked;salvar();renderPrevia();});
-var selTema=$("f_ddsTema");
+var selTema=$("f_ddsTemaAjuda");
+var op0=document.createElement("option");op0.value="";
+op0.textContent="— escolher só se quiser (opcional) —";selTema.appendChild(op0);
 TEMAS.forEach(function(t,i){
  var op=document.createElement("option");op.value=String(i);
- op.textContent=fmtData(t.data)+" — "+t.tema;selTema.appendChild(op);
+ op.textContent=t.tema;selTema.appendChild(op);
 });
-selTema.value=String(S.ddsTema);
+selTema.value="";
 selTema.addEventListener("change",function(){
+ if(this.value==="")return;
  S.ddsTema=Number(this.value);
+ S.temaManual=TEMAS[S.ddsTema].tema;
  S.descricaoTema=TEMAS[S.ddsTema].descricao;
+ $("f_temaManual").value=S.temaManual;
  $("f_descricaoTema").value=S.descricaoTema;
  salvar();renderPrevia();
 });
+/* Digitou na mao: a ajudinha volta para vazio, o que vale e o texto manual. */
+$("f_temaManual").addEventListener("input",function(){selTema.value="";});
 /* Responsáveis */
-[["f_respEmNome","respEm","nome"],["f_respEmCargo","respEm","cargo"],["f_respEmVinc","respEm","vinculo"],
- ["f_respLibNome","respLib","nome"],["f_respLibCargo","respLib","cargo"],["f_respLibVinc","respLib","vinculo"]
+[["f_respEmNome","respEm","nome"],["f_respEmCpf","respEm","cpf"],["f_respEmCargo","respEm","cargo"],["f_respEmVinc","respEm","vinculo"],
+ ["f_respLibNome","respLib","nome"],["f_respLibCpf","respLib","cpf"],["f_respLibCargo","respLib","cargo"],["f_respLibVinc","respLib","vinculo"]
 ].forEach(function(cfg){
  var el=$(cfg[0]);el.value=S[cfg[1]][cfg[2]]||"";
  el.addEventListener("input",function(){S[cfg[1]][cfg[2]]=el.value;salvar();renderPrevia();});
@@ -696,7 +1033,7 @@ $("btnAddPart").onclick=function(){
  salvar();renderParticipantes();renderPrevia();
 };
 
-/* ===== Marcações (nunca marcadas por padrão) ===== */
+/* ===== Marcações (pre-marcadas SIM como nas fotos, alteraveis item a item) ===== */
 function renderMarcas(containerId,chave,rotulo){
  var box=$(containerId);box.innerHTML="";
  MARCAS[chave].forEach(function(y,i){

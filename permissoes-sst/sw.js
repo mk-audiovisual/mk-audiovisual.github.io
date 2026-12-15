@@ -1,5 +1,5 @@
-// Service Worker v1 — Permissões SST
-var CACHE = "permissoes-sst-v1";
+// Service Worker v3 — Permissões SST
+var CACHE = "permissoes-sst-v3";
 var FILES = ["./", "index.html", "manifest.json", "icon-192.png", "icon-512.png", "icon-maskable-512.png", "icon-180.png",
 "folhas/esc-1.jpg","folhas/esc-2.jpg","folhas/esc-3.jpg","folhas/ica-1.jpg","folhas/ica-2.jpg",
 "folhas/ddsA-2.jpg","folhas/ddsB-4.jpg","folhas/ddsC-5.jpg","folhas/ddsD-6.jpg","folhas/ddsE-8.jpg"];
