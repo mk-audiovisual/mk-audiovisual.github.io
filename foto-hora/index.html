@@ -167,7 +167,7 @@ footer#mk-dev-credit{text-align:center;padding:10px 10px 4px;font-size:12px;opac
 
 <!-- Topo discreto: versão + bolinha de configuração -->
 <div class="topo">
-  <span class="version-badge">v2</span>
+  <span class="version-badge">v3</span>
   <button class="btn-config" id="btnConfig" type="button" aria-label="Abrir configuração">⚙️</button>
 </div>
 
@@ -189,7 +189,7 @@ footer#mk-dev-credit{text-align:center;padding:10px 10px 4px;font-size:12px;opac
   <div class="config-folha">
     <div class="config-topo">
       <h2>⚙️ Configuração</h2>
-      <span class="version-badge">v2</span>
+      <span class="version-badge">v3</span>
       <button class="btn-fechar-config" id="btnFecharConfig" type="button" aria-label="Fechar configuração">✖️</button>
     </div>
     <p class="status" style="margin:0 4px 12px">Foto com data, hora e localização carimbadas de forma transparente na parte de baixo. O ícone da empresa é opcional e fica antes das informações.</p>
@@ -223,6 +223,12 @@ footer#mk-dev-credit{text-align:center;padding:10px 10px 4px;font-size:12px;opac
       <div class="row" style="margin-top:0">
         <button class="btn btn-ghost" id="btnGps" type="button">📍 Atualizar localização</button>
       </div>
+    </section>
+
+    <section class="card" aria-label="Baixar no celular">
+      <h2>⬇️ Baixar no celular</h2>
+      <p class="dica">Ao tirar a foto, ela <b>baixa automática no celular</b> e também fica em Minhas fotos neste aparelho. <b>Não salva no servidor</b> e funciona <b>offline</b> depois que o app está instalado.</p>
+      <label class="liga" for="chkBaixarAuto"><input type="checkbox" id="chkBaixarAuto" checked> Baixar automática ao tirar a foto</label>
     </section>
 
     <section class="card" aria-label="Minhas fotos">
@@ -354,6 +360,7 @@ var ultimoEnderecoEm = 0, enderecoLat = null, enderecoLon = null, gpsObservando 
 var iconeDataUrl = null, iconeImg = null, iconeLigado = false;
 var fotos = []; /* {id, ts, blob, nome, url} */
 var fotoAberta = null;
+var baixarAuto = true; /* baixar automática no celular ao tirar (sem servidor) */
 var toastTimer = null;
 
 function toast(msg){
@@ -588,6 +595,17 @@ $("btnRemoverIcone").addEventListener("click", function(){
   toast("Ícone removido. A foto sai só com as informações.");
 });
 
+/* ================= BAIXAR AUTOMÁTICA NO CELULAR (sem servidor, offline) ================= */
+function carregarBaixarAuto(){
+  try { baixarAuto = localStorage.getItem("foto-hora-baixar-auto") !== "0"; } catch (e) { baixarAuto = true; }
+  var chk = $("chkBaixarAuto"); if (chk) chk.checked = baixarAuto;
+}
+$("chkBaixarAuto").addEventListener("change", function(){
+  baixarAuto = $("chkBaixarAuto").checked;
+  try { localStorage.setItem("foto-hora-baixar-auto", baixarAuto ? "1" : "0"); } catch (e) {}
+  toast(baixarAuto ? "⬇️ Baixa automática ligada: ao tirar, a foto baixa no celular." : "Baixa automática desligada: a foto fica só em Minhas fotos.");
+});
+
 /* ================= CARIMBAR E GUARDAR A FOTO ================= */
 function nomeFoto(d){
   return "foto-hora-" + d.getFullYear() + fhPad2(d.getMonth() + 1) + fhPad2(d.getDate()) + "-" +
@@ -686,7 +704,8 @@ function guardarFoto(blob, agora){
   fotos.unshift(foto);
   desenharGaleria();
   dbOperacao("readwrite", function(store){ return store.put({ id: foto.id, ts: foto.ts, nome: foto.nome, blob: foto.blob }); })
-    .then(function(){ toast("📸 Foto carimbada e guardada em Minhas fotos!"); });
+    .then(function(){ toast(baixarAuto ? "📸 Foto carimbada e guardada no aparelho, baixando no celular…" : "📸 Foto carimbada e guardada em Minhas fotos!"); });
+  if (baixarAuto) baixarFoto(foto, true);
   abrirFoto(foto);
 }
 function carregarFotos(){
@@ -732,14 +751,14 @@ function fecharFoto(){
 }
 $("btnFechar").addEventListener("click", fecharFoto);
 $("modal").addEventListener("click", function(e){ if (e.target === $("modal")) fecharFoto(); });
-function baixarFoto(foto){
+function baixarFoto(foto, automatica){
   var a = document.createElement("a");
   a.href = foto.url;
   a.download = foto.nome;
   document.body.appendChild(a);
   a.click();
   a.remove();
-  toast("⬇️ Baixando a foto… no iPhone, se não baixar, use Compartilhar → Salvar Imagem.");
+  toast(automatica ? "⬇️ Baixando a foto no celular… sem servidor, pode usar offline." : "⬇️ Baixando a foto… no iPhone, se não baixar, use Compartilhar → Salvar Imagem.");
 }
 $("btnBaixar").addEventListener("click", function(){ if (fotoAberta) baixarFoto(fotoAberta); });
 $("btnCompartilhar").addEventListener("click", function(){
@@ -768,6 +787,7 @@ $("btnApagar").addEventListener("click", function(){
 
 /* ================= INÍCIO ================= */
 carregarIconeGuardado();
+carregarBaixarAuto();
 atualizarTextoGps();
 atualizarPrevia();
 ligarCamera();
@@ -791,6 +811,7 @@ if ("serviceWorker" in navigator) {
     if(!device){ device = "d" + Math.random().toString(36).slice(2) + Date.now().toString(36); localStorage.setItem("mk-device-id", device); }
   } catch(e){ device = "anon"; }
   function log(event){
+    if (navigator.onLine === false) return; /* offline: a foto funciona igual, só o aviso de uso espera */
     try {
       var body = { app: APP, event: event, device: device };
       var hdrs = { "apikey": SB_KEY, "Authorization": "Bearer " + SB_KEY, "Content-Type": "application/json", "Prefer": "return=minimal" };
