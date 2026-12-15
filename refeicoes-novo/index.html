@@ -202,7 +202,7 @@ header{box-shadow:0 10px 30px rgba(15,23,42,.35) !important}
 @keyframes mkspin{to{transform:rotate(360deg)}}
 </style>
 <div id="mk-gate" role="dialog" aria-label="Acesso restrito">
-  <div title="Versão do sistema" style="position:fixed;top:12px;right:12px;z-index:1;padding:3px 10px;border-radius:9999px;background:#fbbf24;color:#0f172a;border:1px solid #fde68a;font-size:12px;font-weight:900;letter-spacing:.02em">v7</div>
+  <div title="Versão do sistema" style="position:fixed;top:12px;right:12px;z-index:1;padding:3px 10px;border-radius:9999px;background:#fbbf24;color:#0f172a;border:1px solid #fde68a;font-size:12px;font-weight:900;letter-spacing:.02em">v8</div>
   <div class="mk-box" id="mk-gate-check">
     <div class="mk-logo">🔒</div>
     <h1>Verificando acesso...</h1>
@@ -445,7 +445,7 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
                 <div>
                     <h1 class="text-lg sm:text-xl font-extrabold tracking-tight leading-tight flex items-center gap-2">
                         <span>Controle de Refeições</span>
-                        <span id="seloVersaoTopo" title="Versão do sistema" class="shrink-0 px-2 py-0.5 rounded-full bg-amber-400 text-slate-900 border border-amber-200 text-[11px] sm:text-xs font-black tracking-wide shadow-sm">v7</span>
+                        <span id="seloVersaoTopo" title="Versão do sistema" class="shrink-0 px-2 py-0.5 rounded-full bg-amber-400 text-slate-900 border border-amber-200 text-[11px] sm:text-xs font-black tracking-wide shadow-sm">v8</span>
                         <button type="button" id="v4SyncBadge" title="Atualizar agora" onclick="if(window.__refSbCycle)window.__refSbCycle()" class="shrink-0 px-2 py-0.5 rounded-full bg-slate-700 text-slate-100 border border-slate-500 text-[11px] sm:text-xs font-bold tracking-wide shadow-sm cursor-pointer">🔄 Atualizando…</button>
                     </h1>
                     <p class="text-xs text-slate-300">
@@ -585,6 +585,7 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
           <button type="button" id="v7RemoveEmployeeBtn" onclick="v7OpenEmployees('excluir')" class="py-3.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-extrabold shadow-sm cursor-pointer">🗑️ Excluir funcionário</button>
         </div>
         <p class="text-[11px] text-slate-500 mt-1.5 text-center">🔒 Adicionar ou excluir funcionário: só o administrador, com a senha dele.</p>
+        <label class="flex items-center gap-2 mt-3 px-3 py-2.5 rounded-xl border border-sky-200 bg-sky-50 cursor-pointer"><input type="checkbox" id="v8HideVr" onchange="s29RenderNames()" class="w-4 h-4 accent-sky-600"><span class="text-xs font-bold text-sky-800">🎫 Esconder quem já tem VR (não entra na contagem de faltantes)</span></label>
         <input id="s29Search" type="text" oninput="s29RenderNames()" placeholder="Buscar nome..." class="w-full mt-3 px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm bg-white text-slate-800 outline-none">
         <div id="s29Names" class="grid grid-cols-2 sm:grid-cols-3 gap-2 mt-3"></div>
         <p id="s29AllDone" class="hidden text-center text-sm font-extrabold text-emerald-700 py-4">✅ Todos já pediram nesta refeição. Obrigado!</p>
@@ -1089,7 +1090,7 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
     <!-- Sincronização com o banco de dados (Supabase): roda em paralelo
          com o Google Drive, que continua como reserva até testar. -->
     <div id="refSbBar" class="max-w-7xl mx-auto px-4 pb-4 text-center">
-      <span id="refSbStatus" class="text-[11px] text-slate-500"></span> <span class="text-[11px] font-bold text-slate-500">v7</span>
+      <span id="refSbStatus" class="text-[11px] text-slate-500"></span> <span class="text-[11px] font-bold text-slate-500">v8</span>
       <span class="inline-flex gap-3 ml-1">
         <button id="btnRefSbSyncNow" type="button" class="text-[11px] font-bold text-slate-500 hover:text-slate-600 underline cursor-pointer">Sincronizar agora</button>
       </span>
@@ -1130,6 +1131,14 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
                 <p class="text-[11px] text-slate-500">Cadastro único: o funcionário sai de todas as equipes, ganha lápide no servidor e não volta sozinho em nenhum aparelho. Pedidos já feitos ficam no histórico.</p>
             </div>
 
+            <div class="border-2 border-sky-300 bg-sky-50/60 rounded-xl p-3 space-y-2">
+                <p class="text-sm font-extrabold text-slate-800">🎫 VR — quem já tem vale-refeição</p>
+                <div class="flex flex-col sm:flex-row gap-2">
+                    <select id="v8VrSelect" onfocus="v8FillVr()" class="bg-white text-slate-800 flex-1 p-2.5 rounded-xl border border-slate-300 text-sm font-semibold outline-none"></select>
+                    <button type="button" onclick="v8ToggleVr()" class="px-3 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-sm font-extrabold cursor-pointer">🎫 Marcar / desmarcar VR</button>
+                </div>
+                <p class="text-[11px] text-slate-500">Quem tem VR aparece com a sigla <b>VR</b> no nome e não entra na contagem de faltantes. Só administrador (este modal já é só dele).</p>
+            </div>
             <div id="teamsEditor" class="space-y-3 max-h-80 overflow-y-auto pr-1 custom-scrollbar"></div>
 
             <!-- Mover pessoa entre equipes (por toque/seleção) -->
@@ -1731,7 +1740,7 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
           if(!key) return;
           if(!appState.peopleMeta[key]) appState.peopleMeta[key] = {};
           Object.keys(patch || {}).forEach(function(k){ appState.peopleMeta[key][k] = patch[k]; });
-          if(!appState.peopleMeta[key].house && !appState.peopleMeta[key].phone && !appState.peopleMeta[key].noBeans && !appState.peopleMeta[key].distinctFrom) delete appState.peopleMeta[key];
+          if(!appState.peopleMeta[key].house && !appState.peopleMeta[key].phone && !appState.peopleMeta[key].noBeans && !appState.peopleMeta[key].distinctFrom && !appState.peopleMeta[key].vr) delete appState.peopleMeta[key];
         }
         // "Sem feijão" é um marcador da pessoa (peopleMeta), como a casa e o
         // telefone: quem não quer feijão já sai com o pedido marcado.
@@ -1740,6 +1749,17 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
           var m = appState.peopleMeta[normName(stripLeadDash(name))];
           return !!(m && m.noBeans);
         }
+        /* v8: VR (vale-refeição) é marcador da pessoa (peopleMeta.vr),
+           como casa/telefone/sem feijão: viaja no servidor no registro
+           people|nome. Quem tem VR aparece com a sigla VR no nome. */
+        function vrOf(name){
+          if(!name) return false;
+          var key = normName(stripLeadDash(name));
+          var m = appState.peopleMeta && appState.peopleMeta[key];
+          if(m && m.vr) return true;
+          try { return vrOkEmployeesSet.has(key); } catch(e){ return false; }
+        }
+        window.__vrOf = vrOf;
         function isFeijaoSide(s){ return normName(s).indexOf("feijao") !== -1; }
         // Casa do pedido: na janta vale a casa escolhida na hora do pedido
         // (foto do momento); nos pedidos sem esse campo vale a casa
@@ -3425,7 +3445,7 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
             if(!housesDraft.peopleMeta[key]) housesDraft.peopleMeta[key] = {};
             if(digits) housesDraft.peopleMeta[key].phone = digits;
             else delete housesDraft.peopleMeta[key].phone;
-            if(!housesDraft.peopleMeta[key].house && !housesDraft.peopleMeta[key].phone && !housesDraft.peopleMeta[key].noBeans && !housesDraft.peopleMeta[key].distinctFrom) delete housesDraft.peopleMeta[key];
+            if(!housesDraft.peopleMeta[key].house && !housesDraft.peopleMeta[key].phone && !housesDraft.peopleMeta[key].noBeans && !housesDraft.peopleMeta[key].distinctFrom && !housesDraft.peopleMeta[key].vr) delete housesDraft.peopleMeta[key];
           });
           // "Sem feijão" marcado no editor (vale para todo mundo, alojado ou não)
           document.querySelectorAll('#noBeansEditor [data-nobeans-for]').forEach(function(inp){
@@ -3433,7 +3453,7 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
             if(!housesDraft.peopleMeta[key]) housesDraft.peopleMeta[key] = {};
             if(inp.checked) housesDraft.peopleMeta[key].noBeans = true;
             else delete housesDraft.peopleMeta[key].noBeans;
-            if(!housesDraft.peopleMeta[key].house && !housesDraft.peopleMeta[key].phone && !housesDraft.peopleMeta[key].noBeans && !housesDraft.peopleMeta[key].distinctFrom) delete housesDraft.peopleMeta[key];
+            if(!housesDraft.peopleMeta[key].house && !housesDraft.peopleMeta[key].phone && !housesDraft.peopleMeta[key].noBeans && !housesDraft.peopleMeta[key].distinctFrom && !housesDraft.peopleMeta[key].vr) delete housesDraft.peopleMeta[key];
           });
         }
         function addHouse(){
@@ -3455,7 +3475,7 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
           housesDraft.houses.splice(i, 1);
           Object.keys(housesDraft.peopleMeta).forEach(function(k){
             if(housesDraft.peopleMeta[k].house === h) delete housesDraft.peopleMeta[k].house;
-            if(housesDraft.peopleMeta[k] && !housesDraft.peopleMeta[k].house && !housesDraft.peopleMeta[k].phone && !housesDraft.peopleMeta[k].noBeans) delete housesDraft.peopleMeta[k];
+            if(housesDraft.peopleMeta[k] && !housesDraft.peopleMeta[k].house && !housesDraft.peopleMeta[k].phone && !housesDraft.peopleMeta[k].noBeans && !housesDraft.peopleMeta[k].vr) delete housesDraft.peopleMeta[k];
           });
           renderHousesEditor();
         }
@@ -3475,7 +3495,7 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
           collectHousesFromEditor();
           var key = normName(personName);
           if(housesDraft.peopleMeta[key]) delete housesDraft.peopleMeta[key].house;
-          if(housesDraft.peopleMeta[key] && !housesDraft.peopleMeta[key].phone && !housesDraft.peopleMeta[key].noBeans && !housesDraft.peopleMeta[key].distinctFrom) delete housesDraft.peopleMeta[key];
+          if(housesDraft.peopleMeta[key] && !housesDraft.peopleMeta[key].phone && !housesDraft.peopleMeta[key].noBeans && !housesDraft.peopleMeta[key].distinctFrom && !housesDraft.peopleMeta[key].vr) delete housesDraft.peopleMeta[key];
           renderHousesEditor();
         }
         function saveHouses(){
@@ -4626,9 +4646,11 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
   window.s29RenderNames = function(){
     var box = $("s29Names"); if(!box) return;
     var q = normName(($("s29Search") && $("s29Search").value) || "");
-    var names = availableNames().filter(function(n){ return !q || normName(n).indexOf(q) !== -1; });
+    var hideVr = !!($("v8HideVr") && $("v8HideVr").checked);
+    var names = availableNames().filter(function(n){ return (!q || normName(n).indexOf(q) !== -1) && !(hideVr && window.__vrOf && window.__vrOf(n)); });
     box.innerHTML = names.map(function(n){
-      return '<button type="button" class="s29-name" data-n="' + escapeHtml(n) + '" onclick="s29PickName(this.dataset.n)">' + escapeHtml(n) + '</button>';
+      var vr = (window.__vrOf && window.__vrOf(n)) ? ' <span style="display:inline-block;padding:1px 7px;border-radius:9999px;background:#e0f2fe;color:#075985;font-size:10px;font-weight:900;vertical-align:middle">VR</span>' : '';
+      return '<button type="button" class="s29-name" data-n="' + escapeHtml(n) + '" onclick="s29PickName(this.dataset.n)">' + escapeHtml(n) + vr + '</button>';
     }).join("");
     var done = $("s29AllDone");
     if(done) done.classList.toggle("hidden", !(availableNames().length === 0));
@@ -4651,7 +4673,7 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
       if((menu.sides || []).length) html += '<p class="text-xs text-slate-600 pt-1"><b>Acompanhamentos:</b> ' + escapeHtml(menu.sides.join(" • ")) + '</p>';
     }
     $("s29MenuBody").innerHTML = html;
-    var falta = availableNames().length, ja = orderedToday().length;
+    var falta = availableNames().filter(function(n){ return !(window.__vrOf && window.__vrOf(n)); }).length, ja = orderedToday().length;
     $("s29Count").textContent = meal === "cafe" ? ("☕ " + ja + (ja === 1 ? " kit café" : " kits café")) : (falta + " faltam • " + ja + " já pediram");
     if($("s29NamesCard")) $("s29NamesCard").classList.toggle("hidden", meal === "cafe");
     if($("s30CafeCard")) $("s30CafeCard").classList.toggle("hidden", meal !== "cafe");
@@ -4680,6 +4702,10 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
       if(h30p !== "casa 100" && h30p !== "casa 25"){ showToast("Janta é só para o pessoal da Casa 100 e da Casa 25.", "🏠"); return; }
     }
     if(hasOrdered(name)){ showToast(name + " já pediu nesta refeição.", "⚠️"); renderSimple(); return; }
+    /* v8: atenção — pessoa com VR: avisa e só continua se confirmar. */
+    if(window.__vrOf && window.__vrOf(name)){
+      if(!confirm("⚠️ Atenção: " + name + " já tem VR.\n\nFazer o pedido mesmo assim?")) return;
+    }
     selName = name; selKind = "marmita";
     var meal = appState.activeMeal, menu = appState.menus[meal] || { dishes:[], sides:[] };
     selDish = (menu.dishes && menu.dishes[0]) || "";
@@ -5393,7 +5419,7 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
       });
       Object.keys(appState.peopleMeta||{}).forEach(function(k){
         var m=appState.peopleMeta[k]||{};
-        out["people|"+k]={type:"people",key:k,data:{key:k,house:m.house||"",phone:m.phone||"",noBeans:!!m.noBeans,distinctFrom:m.distinctFrom||""}};
+        out["people|"+k]={type:"people",key:k,data:{key:k,house:m.house||"",phone:m.phone||"",noBeans:!!m.noBeans,distinctFrom:m.distinctFrom||"",vr:!!m.vr}};
       });
       (appState.houses||[]).forEach(function(h,i){
         out["house|"+h]={type:"house",key:h,data:{name:h,ordem:i}};
@@ -5706,8 +5732,8 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
       }
       if(type==="people"){
         if(!appState.peopleMeta) appState.peopleMeta={};
-        if(!data.house&&!data.phone&&!data.noBeans&&!data.distinctFrom) delete appState.peopleMeta[key];
-        else appState.peopleMeta[key]={house:data.house||"",phone:data.phone||"",noBeans:!!data.noBeans,distinctFrom:data.distinctFrom||""};
+        if(!data.house&&!data.phone&&!data.noBeans&&!data.distinctFrom&&!data.vr) delete appState.peopleMeta[key];
+        else appState.peopleMeta[key]={house:data.house||"",phone:data.phone||"",noBeans:!!data.noBeans,distinctFrom:data.distinctFrom||"",vr:!!data.vr};
         return true;
       }
       if(type==="house"){
@@ -6365,7 +6391,7 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
       <div class="max-w-lg mx-auto bg-white rounded-2xl shadow p-5 space-y-4">
         <div class="text-center">
           <div class="text-3xl">🍱</div>
-          <h1 class="text-lg font-extrabold text-slate-800">Faça seu pedido <span title="Versão do sistema" class="align-middle px-2 py-0.5 rounded-full bg-amber-400 text-slate-900 border border-amber-200 text-[11px] font-black">v7</span></h1>
+          <h1 class="text-lg font-extrabold text-slate-800">Faça seu pedido <span title="Versão do sistema" class="align-middle px-2 py-0.5 rounded-full bg-amber-400 text-slate-900 border border-amber-200 text-[11px] font-black">v8</span></h1>
           <p id="orderPageTitle" class="text-sm text-slate-500">Escolha seu nome e o que você quer comer.</p>
         </div>
         <img id="orderMenuPhoto" class="w-full rounded-xl hidden" alt="Cardápio do dia">
@@ -6631,6 +6657,40 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
 })();
 </script>
 
+<script>
+/* v8: VR — marcar/desmarcar no modal de funcionários (só admin).
+   Grava em peopleMeta.vr, marca dirty "people" e salva: sobe no
+   registro people|nome do servidor, igual casa/telefone. */
+(function(){
+  "use strict";
+  function nomes(){
+    try { return (typeof allEmployees === "function" ? allEmployees() : []).slice().sort(function(a,b){return a.localeCompare(b,"pt-BR");}); }
+    catch(e){ return []; }
+  }
+  window.v8FillVr = function(){
+    var sel = document.getElementById("v8VrSelect"); if(!sel) return;
+    var atual = sel.value;
+    sel.innerHTML = nomes().map(function(n){
+      var vr = window.__vrOf && window.__vrOf(n);
+      return '<option value="' + n.replace(/"/g,"&quot;") + '">' + n + (vr ? " — VR" : "") + "</option>";
+    }).join("");
+    if(atual) sel.value = atual;
+  };
+  window.v8ToggleVr = function(){
+    var sel = document.getElementById("v8VrSelect"); if(!sel || !sel.value) return;
+    var nome = sel.value, key = normName(nome);
+    if(!appState.peopleMeta) appState.peopleMeta = {};
+    if(!appState.peopleMeta[key]) appState.peopleMeta[key] = {};
+    appState.peopleMeta[key].vr = !(window.__vrOf && window.__vrOf(nome));
+    if(typeof window.__refV21Dirty === "function") window.__refV21Dirty("people");
+    if(typeof saveState === "function") saveState();
+    if(typeof renderAll === "function") renderAll();
+    window.v8FillVr(); sel.value = nome;
+    if(typeof showToast === "function") showToast(nome + (appState.peopleMeta[key].vr ? ": VR marcado 🎫" : ": VR desmarcado"), "🎫");
+  };
+  window.__v8Test = { fillVr: window.v8FillVr, toggleVr: window.v8ToggleVr };
+})();
+</script>
 <!-- Desenvolvido por Claudinho Maceió | Crédito do desenvolvedor registrado no código -->
 <footer id="mk-dev-credit" style="text-align:center;padding:14px 10px 22px;font-size:12px;opacity:.75">Desenvolvido por <b>Claudinho Maceió</b></footer>
 <script>
