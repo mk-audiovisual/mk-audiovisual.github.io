@@ -1,0 +1,807 @@
+<!-- Sistema desenvolvido por Claudinho Maceió -->
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<!-- REPÓRTER DE ERROS — Central MK (tabela erros_mk no Supabase): avisa a Central quando algo quebra neste aplicativo. Não mostra nada na tela e nunca trava o aplicativo. -->
+<script>
+(function () {
+  try {
+    if (window.__mkReporterErros) return;
+    window.__mkReporterErros = true;
+    var SISTEMA = "permissoes-sst";
+    var SB_URL = "https://pxgseazqbdsiqinrosio.supabase.co";
+    var SB_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InB4Z3NlYXpxYmRzaXFpbnJvc2lvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY5MTMwNzksImV4cCI6MjExMjQ4OTA3OX0.D00byY4-gl_cq_DErYjOj2E335kQTkjDSz4e8VXgTPo";
+    var enviados = 0;
+    var ultimos = {};
+    function texto(v) {
+      try {
+        if (v === null || v === undefined) return "";
+        if (typeof v === "string") return v;
+        if (v && v.message) return String(v.message);
+        return String(v);
+      } catch (e) { return ""; }
+    }
+    function mkReportarErro(mensagem, detalhe) {
+      try {
+        mensagem = texto(mensagem).slice(0, 500);
+        if (!mensagem) mensagem = "Erro sem mensagem";
+        detalhe = texto(detalhe).slice(0, 2000);
+        if (detalhe.indexOf("mkReportarErro") !== -1 || mensagem.indexOf("erros_mk") !== -1) return;
+        var agora = Date.now();
+        var chave = "m:" + mensagem;
+        if (ultimos[chave] && agora - ultimos[chave] < 60000) return;
+        if (enviados >= 20) return;
+        ultimos[chave] = agora;
+        enviados++;
+        var corpo = {
+          sistema: SISTEMA,
+          login: null,
+          mensagem: mensagem,
+          detalhe: detalhe || null,
+          pagina: (window.location && window.location.href) || null
+        };
+        var p = fetch(SB_URL + "/rest/v1/erros_mk", {
+          method: "POST",
+          keepalive: true,
+          headers: { "apikey": SB_KEY, "Authorization": "Bearer " + SB_KEY, "Content-Type": "application/json", "Prefer": "return=minimal" },
+          body: JSON.stringify(corpo)
+        });
+        if (p && p.catch) p.catch(function () {});
+      } catch (e) {}
+    }
+    window.addEventListener("error", function (ev) {
+      try {
+        var erro = ev && ev.error;
+        var msg = (ev && ev.message) || texto(erro);
+        var det = (erro && erro.stack) || ((ev && ev.filename) ? (ev.filename + ":" + (ev.lineno || "") + ":" + (ev.colno || "")) : "");
+        mkReportarErro(msg, det);
+      } catch (e) {}
+    });
+    window.addEventListener("unhandledrejection", function (ev) {
+      try {
+        var r = ev && ev.reason;
+        mkReportarErro(texto(r) || "Promessa rejeitada sem mensagem", (r && r.stack) || texto(r));
+      } catch (e) {}
+    });
+  } catch (e) {}
+})();
+</script>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Permissões SST — Escavação, DDS e Içamento</title>
+<meta name="theme-color" content="#111111">
+<meta name="color-scheme" content="light dark">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<style>
+:root{--bg:#f4f1e8;--surface:#fff;--text:#1c1c1c;--muted:#5b5b5b;--border:#e3ddcf;--gold:#c9a227;--dark:#111;--ok:#15803d;--danger:#b91c1c;--ghost:#ece7da;--azul:#173a9e}
+@media(prefers-color-scheme:dark){:root{--bg:#121212;--surface:#1e1e1e;--text:#f3f0e6;--muted:#b8b2a2;--border:#38342a;--ghost:#2c2c2c}}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Arial,Helvetica,sans-serif;background:var(--bg);color:var(--text);padding-bottom:env(safe-area-inset-bottom)}
+header{background:var(--dark);color:#fff;padding:14px 16px;border-bottom:3px solid var(--gold)}
+header h1{font-size:20px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.version-badge{background:#f59e0b;color:#111827;font-size:15px;font-weight:900;padding:3px 12px;border-radius:999px}
+header p{color:#cfc9b8;font-size:13px;margin-top:4px}
+main{padding:12px;max-width:900px;margin:0 auto}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:14px;margin-bottom:12px}
+.card h2{font-size:16px;margin-bottom:10px}
+.card .hint{font-size:13px;color:var(--muted);margin-bottom:8px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.grid .full{grid-column:1/-1}
+label{font-size:12px;color:var(--muted);display:block;margin-bottom:3px;font-weight:bold}
+input,select,textarea{width:100%;padding:11px;border:1px solid var(--border);border-radius:10px;background:var(--bg);color:var(--text);font-size:15px}
+.chkline{display:flex;gap:8px;align-items:center;font-size:14px;padding:6px 0}
+.chkline input{width:auto}
+nav{display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap}
+nav button{flex:1;min-width:100px;padding:12px 4px;border-radius:12px;border:1px solid var(--border);background:var(--surface);color:var(--text);font-weight:bold;font-size:14px;cursor:pointer}
+nav button.on{background:var(--gold);color:#111;border-color:var(--gold)}
+.btn{display:block;width:100%;padding:14px;border:none;border-radius:12px;background:var(--gold);color:#111;font-weight:900;font-size:16px;cursor:pointer;margin-top:10px}
+.btn.sec{background:var(--ghost);color:var(--text)}
+.btn.small{padding:10px;font-size:14px}
+.btnrow{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+details{margin-top:6px}
+summary{font-weight:bold;cursor:pointer;padding:10px 0}
+.mark{display:flex;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--border);font-size:13px}
+.mark span{flex:1}
+.mark select{width:150px;padding:8px;font-size:14px}
+.part{border:1px solid var(--border);border-radius:12px;padding:10px;margin-bottom:10px}
+.part .grid{grid-template-columns:1fr 1fr}
+.part .full{grid-column:1/-1}
+.sigok{color:var(--ok);font-weight:bold;font-size:13px}
+.signo{color:var(--muted);font-size:13px}
+.sheetwrap{margin-top:12px}
+.sheetwrap h3{font-size:14px;margin-bottom:6px}
+.sheet{position:relative;width:100%;border:1px solid var(--border);border-radius:8px;overflow:hidden;background:#fff;container-type:inline-size}
+.sheet img.base{display:block;width:100%;height:auto}
+.ov{position:absolute;color:var(--azul);font-weight:bold;line-height:1.15;white-space:nowrap;pointer-events:none;font-family:Arial,Helvetica,sans-serif}
+.ov.wrap{white-space:pre-wrap;word-break:break-word}
+.ov.white{background:#fff}
+.ov.x{transform:translate(-50%,-50%)}
+.ov.sig{object-fit:contain}
+#sigModal{display:none;position:fixed;inset:0;background:rgba(0,0,0,.65);z-index:50;padding:16px;align-items:center;justify-content:center}
+#sigBox{background:var(--surface);color:var(--text);border-radius:16px;padding:16px;width:100%;max-width:640px}
+#sigCanvas{width:100%;height:220px;background:#fff;border:2px dashed var(--border);border-radius:12px;touch-action:none}
+#toast{display:none;position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#111;color:#fff;padding:12px 18px;border-radius:999px;font-weight:bold;z-index:60;max-width:92vw;text-align:center}
+footer{text-align:center;color:var(--muted);font-size:13px;padding:18px 12px 28px}
+</style>
+</head>
+<body>
+<header>
+<h1>Permissões SST <span class="version-badge">v1</span></h1>
+<p>1 Escavação · 2 DDS · 3 Içamento — confira as folhas, assine e baixe o PDF completo.</p>
+</header>
+<main>
+
+<section class="card">
+<h2>📝 Dados do dia</h2>
+<div class="grid">
+<div><label>Data</label><input type="date" id="f_data"></div>
+<div><label>Hora</label><input type="time" id="f_hora"></div>
+<div><label>Data fim</label><input type="date" id="f_dataFim"></div>
+<div><label>Hora fim</label><input type="time" id="f_horaFim"></div>
+<div><label>OS</label><input id="f_os" placeholder="Ordem de serviço"></div>
+<div><label>Município</label><input id="f_municipio"></div>
+<div class="full"><label>Descrição do serviço</label><input id="f_descricao"></div>
+<div class="full"><label>Local</label><input id="f_local"></div>
+<div><label>Equipe</label><input id="f_equipe"></div>
+<div><label>Nº trabalhadores (vazio = nº participantes)</label><input id="f_trabalhadores" inputmode="numeric"></div>
+<div><label>Empresa</label><input id="f_empresa"></div>
+<div><label>Contrato</label><input id="f_contrato"></div>
+<div><label>Operador</label><input id="f_operador"></div>
+<div><label>Equipamento</label><input id="f_equipamento"></div>
+<div><label>Modelo</label><input id="f_modelo"></div>
+<div class="chkline"><input type="checkbox" id="f_xEmpresa"><span>Marcar X da empresa (contratada)</span></div>
+</div>
+</section>
+
+<section class="card">
+<h2>👷 Participantes (<span id="totalPart">0</span>/25)</h2>
+<p class="hint">A mesma lista sai na Escavação e no DDS. Cada um toca em <b>Assinar</b> e assina com o dedo. Assinatura nunca é reaproveitada de outro dia.</p>
+<div id="partList"></div>
+<button class="btn sec" id="btnAddPart">➕ Adicionar participante</button>
+<datalist id="funcoes">
+<option value="Ajudante"></option><option value="Líbero"></option><option value="Encarregado"></option>
+<option value="Operador"></option><option value="Pedreiro"></option><option value="Encanador"></option>
+<option value="Técnico de Segurança"></option><option value="Motorista"></option><option value="Soldador"></option>
+</datalist>
+</section>
+
+<section class="card">
+<h2>✍️ Responsáveis</h2>
+<div class="grid">
+<div><label>Responsável pela emissão — nome</label><input id="f_respEmNome"></div>
+<div><label>Cargo / matrícula</label><input id="f_respEmCargo"></div>
+<div><label>Vínculo (emissão)</label><select id="f_respEmVinc"><option value="">Não marcar</option><option value="terceirizado">Funcionário terceirizado</option></select></div>
+<div><label>Assinatura (emissão)</label><button class="btn sec small" id="sigRespEm" style="margin-top:0">✍️ Assinar</button><span id="sigRespEmSt" class="signo"></span></div>
+<div><label>Responsável pela liberação — nome</label><input id="f_respLibNome"></div>
+<div><label>Cargo / matrícula</label><input id="f_respLibCargo"></div>
+<div><label>Vínculo (liberação)</label><select id="f_respLibVinc"><option value="">Não marcar</option><option value="terceirizado">Funcionário terceirizado</option></select></div>
+<div><label>Assinatura (liberação)</label><button class="btn sec small" id="sigRespLib" style="margin-top:0">✍️ Assinar</button><span id="sigRespLibSt" class="signo"></span></div>
+</div>
+</section>
+
+<nav>
+<button data-tab="esc" class="on">1 · Escavação</button>
+<button data-tab="dds">2 · DDS</button>
+<button data-tab="ica">3 · Içamento</button>
+</nav>
+
+<section id="tab-esc" class="card">
+<h2>⛏️ Permissão de Escavação (3 folhas)</h2>
+<details><summary>Marcações folha 1 — Sim / Não / Não aplicável</summary><div id="marksEsc1"></div></details>
+<details><summary>Marcações folha 2 — Sim / Não / Não aplicável</summary><div id="marksEsc2"></div></details>
+<div id="prevEsc"></div>
+</section>
+
+<section id="tab-dds" class="card" style="display:none">
+<h2>📋 DDS — Diálogo Diário de Segurança (1 folha)</h2>
+<div class="grid">
+<div class="full"><label>Tema do DDS (automático pela data)</label><select id="f_ddsTema"></select></div>
+<div><label>Instrutor</label><input id="f_instrutor"></div>
+<div><label>Local do DDS</label><input id="f_localDds"></div>
+<div class="full"><label>Descrição do tema (editável)</label><textarea id="f_descricaoTema" rows="4"></textarea></div>
+</div>
+<div id="prevDds"></div>
+</section>
+
+<section id="tab-ica" class="card" style="display:none">
+<h2>🏗️ Permissão de Içamento (2 folhas)</h2>
+<details><summary>Marcações folha 1 — Sim / Não / Não aplicável</summary><div id="marksIca1"></div></details>
+<details><summary>Marcações folha 2 — Sim / Não / Não aplicável</summary><div id="marksIca2"></div></details>
+<div id="prevIca"></div>
+</section>
+
+<section class="card">
+<h2>⬇️ Exportar (sequência completa: 6 folhas)</h2>
+<p class="hint">Escavação 1–3, DDS, Içamento 1–2, no tamanho original das folhas.</p>
+<button class="btn" id="btnPdf">📄 Baixar PDF completo (6 folhas)</button>
+<div class="btnrow">
+<button class="btn sec" data-pdf="esc">📄 PDF Escavação (3 folhas)</button>
+<button class="btn sec" data-pdf="dds">📄 PDF DDS</button>
+<button class="btn sec" data-pdf="ica">📄 PDF Içamento (2 folhas)</button>
+</div>
+<div class="btnrow">
+<button class="btn sec" id="btnJpgs">🖼️ Baixar JPG de cada folha</button>
+<button class="btn sec" id="btnShare">📤 Compartilhar PDF</button>
+</div>
+</section>
+
+</main>
+<footer id="mk-dev-credit">Desenvolvido por <b>Claudinho Maceió</b></footer>
+
+<div id="sigModal"><div id="sigBox">
+<h2 id="sigTitle" style="margin-bottom:10px">Assinar</h2>
+<canvas id="sigCanvas" width="900" height="360"></canvas>
+<div class="btnrow">
+<button class="btn sec" id="sigClear">Limpar</button>
+<button class="btn" id="sigSave">Salvar assinatura</button>
+</div>
+<button class="btn sec" id="sigCancel">Cancelar</button>
+</div></div>
+<div id="toast"></div>
+
+<script>
+"use strict";
+/* ===== Temas DDS por data ===== */
+var TEMAS=[
+ {data:"2026-12-14",tema:"Proteção nas operações de espaço confinado",folha:"folhas/ddsA-2.jpg",tipo:"AD",
+  descricao:"Espaço confinado só com permissão, medição de gases, ventilação, vigia na entrada e plano de resgate. Ninguém entra sem liberação e sem comunicação com quem ficou fora."},
+ {data:"2026-12-15",tema:"Trabalho seguro em vala",folha:"folhas/ddsB-4.jpg",tipo:"BC",
+  descricao:"Vala segura é vala escorada, isolada e sinalizada. Conferir escoramento, acesso por escada, material afastado da borda e nunca ficar dentro da vala sem proteção."},
+ {data:"2026-12-16",tema:"Atenção ao Líbero de Segurança",folha:"folhas/ddsC-5.jpg",tipo:"BC",
+  descricao:"O Líbero de Segurança acompanha a frente de serviço, orienta a equipe e pode parar a atividade diante de risco. Respeitar as orientações dele e comunicar qualquer situação insegura."},
+ {data:"2026-12-17",tema:"O caminho não era esse!",folha:"folhas/ddsD-6.jpg",tipo:"AD",
+  descricao:"Antes de escavar, confirmar o traçado e as interferências existentes. Rede não localizada é risco de rompimento: na dúvida, parar, verificar e só seguir com liberação."},
+ {data:"2026-12-18",tema:"Uma escavação virou vazamento!",folha:"folhas/ddsE-8.jpg",tipo:"E",
+  descricao:"Escavação perto de rede de água exige cuidado redobrado. Rompeu, vazou: isolar a área, avisar o responsável e não tentar conter sozinho sem orientação."}
+];
+var DDS_LINHAS={
+ AD:[.49,.505,.521,.537,.553,.569,.585,.601,.616,.632,.648,.664,.68,.696,.712,.728,.743,.76,.776,.792,.808,.823,.84,.855,.871,.887],
+ BC:[.461,.476,.493,.509,.525,.541,.556,.573,.588,.604,.62,.636,.652,.668,.684,.699,.715,.731,.747,.763,.779,.795,.811,.826,.842,.859],
+ E:[.475,.49,.506,.522,.538,.554,.57,.586,.601,.617,.633,.649,.665,.681,.697,.713,.728,.745,.761,.776,.793,.809,.825,.84,.856,.872]
+};
+/* Linhas de marcação (centros, frações da altura). Intervalos > .03 são cabeçalhos de seção e são pulados. */
+function linhasValidas(lista){
+ var out=[];
+ for(var i=0;i<lista.length;i++){
+  if(i>0 && (lista[i]-lista[i-1])>.03) continue;
+  out.push(lista[i]);
+ }
+ return out;
+}
+var MARCAS={
+ esc1:linhasValidas([.401,.414,.428,.441,.454,.468,.481,.495,.508,.521,.535,.548,.57,.584,.597,.611,.624,.637,.651,.664,.677,.691,.704,.718,.731,.745,.758,.78,.794,.807,.82,.834,.847,.861,.882]),
+ esc2:linhasValidas([.196,.209,.223,.236,.25,.264,.277,.299,.321,.342,.356,.37,.391,.404,.418,.44,.454,.467,.48,.494,.507]),
+ ica1:linhasValidas([.438,.46,.479,.497,.515,.537,.555,.573,.591,.608,.626,.644,.662,.68,.698,.715,.733,.755,.773,.793,.813,.832,.85,.869,.887,.905,.923,.941,.963]),
+ ica2:linhasValidas([.159,.178,.198,.218,.237,.257,.275,.295,.314,.334,.353])
+};
+var AZUL="#173a9e";
+function hoje(){var d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");}
+function agora(){var d=new Date();return String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0");}
+function temaDaData(data){for(var i=0;i<TEMAS.length;i++)if(TEMAS[i].data===data)return i;return -1;}
+function padrao(){
+ var ti=temaDaData(hoje());
+ return {data:hoje(),hora:agora(),dataFim:hoje(),horaFim:"",os:"",descricao:"",local:"",
+  municipio:"Caçapava",equipe:"",trabalhadores:"",empresa:"REP Engenharia",
+  contrato:"RC 11583701 * ME71331255",operador:"",equipamento:"Retroescavadeira",modelo:"",
+  xEmpresa:true,ddsTema:ti>=0?ti:0,instrutor:"",localDds:"",
+  descricaoTema:TEMAS[ti>=0?ti:0].descricao,
+  marcas:{esc1:[],esc2:[],ica1:[],ica2:[]},
+  participantes:[{nome:"",funcao:"Ajudante",empresa:"REP Engenharia",assinatura:null}],
+  respEm:{nome:"",cargo:"",vinculo:"",assinatura:null},
+  respLib:{nome:"",cargo:"",vinculo:"",assinatura:null}};
+}
+var S;
+try{S=JSON.parse(localStorage.getItem("permissoes-sst-v1"))||padrao();}catch(e){S=padrao();}
+if(!S.participantes||!S.marcas||!S.respEm)S=padrao();
+/* Novo dia: nunca reaproveitar assinatura; data/hora novas e marcações limpas. */
+if(S.data!==hoje()){
+ S.data=hoje();S.hora=agora();S.dataFim=hoje();S.horaFim="";
+ S.participantes.forEach(function(p){p.assinatura=null;});
+ S.respEm.assinatura=null;S.respLib.assinatura=null;
+ S.marcas={esc1:[],esc2:[],ica1:[],ica2:[]};
+ var ti0=temaDaData(S.data);
+ if(ti0>=0){S.ddsTema=ti0;S.descricaoTema=TEMAS[ti0].descricao;}
+}
+function salvar(){try{localStorage.setItem("permissoes-sst-v1",JSON.stringify(S));}catch(e){}}
+function $(id){return document.getElementById(id);}
+function toast(m){var t=$("toast");t.textContent=m;t.style.display="block";setTimeout(function(){t.style.display="none";},3000);}
+function fmtData(iso){if(!iso)return"";var p=iso.split("-");return p.length===3?p[2]+"/"+p[1]+"/"+p[0]:iso;}
+function trabalhadores(){return S.trabalhadores!==""&&S.trabalhadores!=null?String(S.trabalhadores):String(S.participantes.filter(function(p){return p.nome;}).length||S.participantes.length);}
+
+/* ===== Modelo de overlays (frações da folha) — mesmo desenho na prévia % e no canvas natural ===== */
+function T(text,x,y,size,maxW){return{type:"text",text:text==null?"":String(text),x:x,y:y,size:size||.019,maxW:maxW||0};}
+function W(x,y,w,h){return{type:"white",x:x,y:y,w:w,h:h};}
+function X(x,y){return{type:"x",x:x,y:y};}
+function SIG(dataUrl,x,y,w,h){return dataUrl?{type:"sig",src:dataUrl,x:x,y:y,w:w,h:h}:null;}
+function cabecalho(ica){
+ var o=[T(fmtData(S.data),.058,.141,.019,.14),T(S.hora,.205,.141,.019,.12),
+  T(fmtData(S.dataFim),.335,.141,.019,.13),T(S.horaFim,.472,.141,.019,.09),
+  T(S.os,.565,.141,.019,.39),
+  T(S.descricao,.058,.174,.02,.88),
+  T(S.local,.058,.207,.019,.55),
+  W(.632,.200,.31,.027),T(S.municipio,.64,.205,.019,.29)];
+ if(S.xEmpresa)o.push(X(.097,ica?.335:.303));
+ return o;
+}
+function marcasOv(chave,xs){
+ var o=[],vals=S.marcas[chave]||[];
+ MARCAS[chave].forEach(function(y,i){
+  var v=vals[i];
+  if(v==="sim")o.push(X(xs[0],y));
+  else if(v==="nao")o.push(X(xs[1],y));
+  else if(v==="na")o.push(X(xs[2],y));
+ });
+ return o;
+}
+function participantesEsc(folha){
+ var o=[],inicio=folha===2?.671:.156,desloc=folha===2?0:13,cap=folha===2?13:15;
+ for(var i=0;i<cap;i++){
+  var p=S.participantes[desloc+i];if(!p)break;
+  var y=inicio+i*.019;
+  o.push(T(p.nome,.058,y+.002,.0165,.30));
+  o.push(T(p.funcao,.37,y+.002,.0165,.165));
+  o.push(T(p.empresa,.545,y+.002,.0165,.21));
+  var s=SIG(p.assinatura,.765,y+.001,.175,.017);if(s)o.push(s);
+ }
+ return o;
+}
+function responsaveis(yNome){
+ var o=[
+  T(S.respEm.nome,.058,yNome,.017,.42),T(S.respLib.nome,.515,yNome,.017,.42),
+  T(S.respEm.cargo,.058,yNome+.035,.016,.42),T(S.respLib.cargo,.515,yNome+.035,.016,.42)];
+ var a=SIG(S.respEm.assinatura,.275,yNome+.055,.2,.04);if(a)o.push(a);
+ var b=SIG(S.respLib.assinatura,.73,yNome+.055,.2,.04);if(b)o.push(b);
+ if(S.respEm.vinculo==="terceirizado")o.push(X(.097,yNome+.082));
+ if(S.respLib.vinculo==="terceirizado")o.push(X(.515,yNome+.082));
+ return o;
+}
+function overlays(pagina){
+ /* 0,1,2 escavação · 3 DDS · 4,5 içamento */
+ if(pagina===0){
+  return cabecalho(false).concat([
+   T(S.equipe,.39,.261,.018,.44),T(trabalhadores(),.845,.261,.018,.12),
+   T(S.contrato,.39,.301,.017,.18),T(S.empresa,.58,.301,.018,.25),T(trabalhadores(),.845,.301,.018,.12)
+  ],marcasOv("esc1",[.845,.89,.94]));
+ }
+ if(pagina===1)return marcasOv("esc2",[.845,.89,.94]).concat(participantesEsc(2));
+ if(pagina===2)return participantesEsc(3).concat(responsaveis(.46));
+ if(pagina===3){
+  var tema=TEMAS[S.ddsTema]||TEMAS[0];
+  var linhas=DDS_LINHAS[tema.tipo];
+  var descY=(tema.tipo==="BC")?.343:.37;
+  var descH=linhas[0]-descY-.035;
+  var o=[W(.12,.158,.525,.03),{type:"text",text:tema.tema,x:.125,y:.162,size:.019,maxW:.505,wrap:true,maxLines:2},
+   W(.66,.158,.22,.03),T(fmtData(S.data),.665,.162,.019,.20),
+   T(S.instrutor,.335,.202,.019,.60),
+   T(S.localDds,.125,.242,.019,.80),
+   W(.12,descY,.765,descH),
+   {type:"text",text:S.descricaoTema,x:.125,y:descY+.004,size:.0165,maxW:.75,wrap:true,maxLines:Math.max(1,Math.floor(descH/.019))}];
+  for(var i=0;i<Math.min(25,linhas.length);i++){
+   var p=S.participantes[i];if(!p)break;
+   var y=linhas[i];
+   o.push(T(p.nome,.16,y-.008,.0165,.25));
+   o.push(T(p.funcao,.42,y-.008,.0165,.19));
+   var s=SIG(p.assinatura,.625,y-.008,.225,.016);if(s)o.push(s);
+  }
+  return o;
+ }
+ if(pagina===4){
+  return cabecalho(true).concat([
+   T(S.operador,.39,.294,.018,.44),T(S.equipamento,.845,.294,.018,.14),
+   T(S.contrato,.39,.334,.017,.18),T(S.empresa,.58,.334,.018,.25),T(S.modelo,.845,.334,.018,.14)
+  ],marcasOv("ica1",[.755,.8,.885]));
+ }
+ return marcasOv("ica2",[.755,.8,.885]).concat(responsaveis(.558));
+}
+var FOLHAS=[
+ {src:"folhas/esc-1.jpg",nome:"Escavacao-folha-1",rotulo:"Escavação — folha 1"},
+ {src:"folhas/esc-2.jpg",nome:"Escavacao-folha-2",rotulo:"Escavação — folha 2"},
+ {src:"folhas/esc-3.jpg",nome:"Escavacao-folha-3",rotulo:"Escavação — folha 3"},
+ {src:null,nome:"DDS",rotulo:"DDS — folha única"},
+ {src:"folhas/ica-1.jpg",nome:"Icamento-folha-1",rotulo:"Içamento — folha 1"},
+ {src:"folhas/ica-2.jpg",nome:"Icamento-folha-2",rotulo:"Içamento — folha 2"}
+];
+function folhaSrc(pagina){return pagina===3?(TEMAS[S.ddsTema]||TEMAS[0]).folha:FOLHAS[pagina].src;}
+
+/* ===== Prévia com overlays em % ===== */
+function renderPrevia(){
+ var grupos=[["prevEsc",[0,1,2]],["prevDds",[3]],["prevIca",[4,5]]];
+ grupos.forEach(function(g){
+  var box=$(g[0]);box.innerHTML="";
+  g[1].forEach(function(pagina){
+   var wrap=document.createElement("div");wrap.className="sheetwrap";
+   var h=document.createElement("h3");h.textContent=FOLHAS[pagina].rotulo;wrap.appendChild(h);
+   var sheet=document.createElement("div");sheet.className="sheet";
+   var img=document.createElement("img");img.className="base";img.src=folhaSrc(pagina);img.alt=FOLHAS[pagina].rotulo;
+   sheet.appendChild(img);
+   overlays(pagina).forEach(function(o){
+    if(!o)return;
+    if(o.type==="white"){
+     var d=document.createElement("div");d.className="ov white";
+     d.style.left=(o.x*100)+"%";d.style.top=(o.y*100)+"%";
+     d.style.width=(o.w*100)+"%";d.style.height=(o.h*100)+"%";
+     sheet.appendChild(d);
+    }else if(o.type==="text"&&o.text){
+     var s=document.createElement("span");s.className="ov"+(o.wrap?" wrap":"");
+     s.textContent=o.text;
+     s.style.left=(o.x*100)+"%";s.style.top=(o.y*100)+"%";
+     var fs=o.size;
+     if(o.maxW&&!o.wrap)fs=Math.min(fs,o.maxW/(Math.max(1,o.text.length)*.55));
+     s.style.fontSize=(fs*100)+"cqw";
+     if(o.wrap)s.style.width=(o.maxW*100)+"%";
+     sheet.appendChild(s);
+    }else if(o.type==="x"){
+     var x=document.createElement("span");x.className="ov x";x.textContent="✕";
+     x.style.left=(o.x*100)+"%";x.style.top=(o.y*100)+"%";
+     x.style.fontSize="2cqw";
+     sheet.appendChild(x);
+    }else if(o.type==="sig"){
+     var im=document.createElement("img");im.className="ov sig";im.src=o.src;im.alt="Assinatura";
+     im.style.left=(o.x*100)+"%";im.style.top=(o.y*100)+"%";
+     im.style.width=(o.w*100)+"%";im.style.height=(o.h*100)+"%";
+     sheet.appendChild(im);
+    }
+   });
+   wrap.appendChild(sheet);
+   var b=document.createElement("button");b.className="btn sec small";
+   b.textContent="🖼️ Baixar JPG — "+FOLHAS[pagina].rotulo;
+   b.onclick=function(){baixarJpgFolha(pagina);};
+   wrap.appendChild(b);
+   box.appendChild(wrap);
+  });
+ });
+}
+
+/* ===== Exportação canvas no tamanho natural ===== */
+var imgsCache={};
+function carregarImg(src){
+ if(!imgsCache[src])imgsCache[src]=new Promise(function(res,rej){
+  var i=new Image();i.onload=function(){res(i);};i.onerror=rej;i.src=src;
+ });
+ return imgsCache[src];
+}
+function desenharTexto(c,o,Wd,Ht){
+ if(!o.text)return;
+ c.fillStyle=AZUL;c.textAlign="left";c.textBaseline="top";
+ var fs=o.size*Wd;
+ if(o.wrap){
+  c.font="bold "+fs+"px Arial";
+  var palavras=String(o.text).split(/\s+/),linhas=[],atual="";
+  palavras.forEach(function(p){
+   var teste=atual?atual+" "+p:p;
+   if(c.measureText(teste).width>o.maxW*Wd&&atual){linhas.push(atual);atual=p;}
+   else atual=teste;
+  });
+  if(atual)linhas.push(atual);
+  if(o.maxLines)linhas=linhas.slice(0,o.maxLines);
+  linhas.forEach(function(l,i){c.fillText(l,o.x*Wd,o.y*Ht+i*fs*1.25);});
+ }else{
+  c.font="bold "+fs+"px Arial";
+  if(o.maxW)while(c.measureText(o.text).width>o.maxW*Wd&&fs>12){fs-=2;c.font="bold "+fs+"px Arial";}
+  c.fillText(o.text,o.x*Wd,o.y*Ht);
+ }
+}
+function renderFolha(pagina){
+ return carregarImg(folhaSrc(pagina)).then(function(bg){
+  var cv=document.createElement("canvas");
+  cv.width=bg.naturalWidth;cv.height=bg.naturalHeight;
+  var c=cv.getContext("2d"),Wd=cv.width,Ht=cv.height;
+  c.drawImage(bg,0,0,Wd,Ht);
+  var sigs=[];
+  overlays(pagina).forEach(function(o){
+   if(!o)return;
+   if(o.type==="white"){c.fillStyle="#fff";c.fillRect(o.x*Wd,o.y*Ht,o.w*Wd,o.h*Ht);}
+   else if(o.type==="text")desenharTexto(c,o,Wd,Ht);
+   else if(o.type==="x"){
+    c.strokeStyle=AZUL;c.lineWidth=Math.max(3,Wd*.003);
+    var r=Wd*.008,cx=o.x*Wd,cy=o.y*Ht;
+    c.beginPath();
+    c.moveTo(cx-r,cy-r);c.lineTo(cx+r,cy+r);
+    c.moveTo(cx+r,cy-r);c.lineTo(cx-r,cy+r);
+    c.stroke();
+   }else if(o.type==="sig")sigs.push(o);
+  });
+  return Promise.all(sigs.map(function(o){
+   return carregarImg(o.src).then(function(im){
+    var s=Math.min(o.w*Wd/im.naturalWidth,o.h*Ht/im.naturalHeight);
+    var dw=im.naturalWidth*s,dh=im.naturalHeight*s;
+    c.drawImage(im,o.x*Wd+(o.w*Wd-dw)/2,o.y*Ht+(o.h*Ht-dh)/2,dw,dh);
+   }).catch(function(){});
+  })).then(function(){return cv;});
+ });
+}
+function baixarBlob(blob,nome){
+ var a=document.createElement("a");
+ a.href=URL.createObjectURL(blob);a.download=nome;
+ document.body.appendChild(a);a.click();
+ setTimeout(function(){URL.revokeObjectURL(a.href);a.remove();},4000);
+}
+function canvasJpeg(cv,qualidade){
+ return new Promise(function(res){
+  cv.toBlob(function(b){b.arrayBuffer().then(function(ab){res({bytes:new Uint8Array(ab),w:cv.width,h:cv.height});});},"image/jpeg",qualidade||.9);
+ });
+}
+function baixarJpgFolha(pagina){
+ renderFolha(pagina).then(function(cv){
+  cv.toBlob(function(b){baixarBlob(b,FOLHAS[pagina].nome+"-"+S.data+".jpg");toast("JPG gerado ✔");},"image/jpeg",.9);
+ }).catch(function(){toast("Não consegui gerar o JPG.");});
+}
+function baixarTodosJpg(){
+ var paginas=[0,1,2,3,4,5];
+ paginas.reduce(function(p,pagina){
+  return p.then(function(){
+   return renderFolha(pagina).then(function(cv){
+    return new Promise(function(res){
+     cv.toBlob(function(b){baixarBlob(b,FOLHAS[pagina].nome+"-"+S.data+".jpg");setTimeout(res,450);},"image/jpeg",.9);
+    });
+   });
+  });
+ },Promise.resolve()).then(function(){toast("JPGs gerados ✔");})
+ .catch(function(){toast("Não consegui gerar os JPGs.");});
+}
+/* PDF multipágina manual, embutindo os JPEGs (DCTDecode) */
+function pdfDeJpegs(jpegs){
+ var objs=[];
+ var kids=jpegs.map(function(_,i){return (4+i*3)+" 0 R";}).join(" ");
+ objs.push("<< /Type /Catalog /Pages 2 0 R >>");
+ objs.push("<< /Type /Pages /Kids ["+kids+"] /Count "+jpegs.length+" >>");
+ objs.push("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>");
+ jpegs.forEach(function(j,i){
+  var imgId=5+i*3,contId=6+i*3;
+  objs.push("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /XObject << /Im"+i+" "+imgId+" 0 R >> >> /Contents "+contId+" 0 R >>");
+  objs.push({stream:j.bytes,dict:"<< /Type /XObject /Subtype /Image /Width "+j.w+" /Height "+j.h+" /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length "+j.bytes.length+" >>"});
+  var content="q 595 0 0 842 0 0 cm /Im"+i+" Do Q";
+  objs.push({stream:new TextEncoder().encode(content),dict:"<< /Length "+content.length+" >>"});
+ });
+ var enc=new TextEncoder(),partes=[enc.encode("%PDF-1.4\n")],pos=9,offsets=[];
+ objs.forEach(function(o,i){
+  offsets[i]=pos;
+  var head=(i+1)+" 0 obj\n";
+  if(typeof o==="string"){
+   var s=head+o+"\nendobj\n";partes.push(enc.encode(s));pos+=enc.encode(s).length;
+  }else{
+   var h=head+o.dict+"\nstream\n",t="\nendstream\nendobj\n";
+   partes.push(enc.encode(h));pos+=enc.encode(h).length;
+   partes.push(o.stream);pos+=o.stream.length;
+   partes.push(enc.encode(t));pos+=enc.encode(t).length;
+  }
+ });
+ var xref="xref\n0 "+(objs.length+1)+"\n0000000000 65535 f \n";
+ offsets.forEach(function(o){xref+=String(o).padStart(10,"0")+" 00000 n \n";});
+ xref+="trailer\n<< /Size "+(objs.length+1)+" /Root 1 0 R >>\nstartxref\n"+pos+"\n%%EOF";
+ partes.push(enc.encode(xref));
+ return new Blob(partes,{type:"application/pdf"});
+}
+function gerarPdf(paginas){
+ return Promise.all((paginas||[0,1,2,3,4,5]).map(function(p){
+  return renderFolha(p).then(function(cv){return canvasJpeg(cv,.88);});
+ })).then(function(jpegs){return pdfDeJpegs(jpegs);});
+}
+$("btnPdf").onclick=function(){
+ gerarPdf().then(function(blob){baixarBlob(blob,"Permissoes-SST-"+S.data+".pdf");toast("PDF gerado ✔");})
+ .catch(function(){toast("Não consegui gerar o PDF.");});
+};
+$("btnJpgs").onclick=baixarTodosJpg;
+document.querySelectorAll("[data-pdf]").forEach(function(b){
+ b.onclick=function(){
+  var mapa={esc:{paginas:[0,1,2],nome:"Permissao-Escavacao"},dds:{paginas:[3],nome:"DDS"},ica:{paginas:[4,5],nome:"Permissao-Icamento"}};
+  var d=mapa[b.dataset.pdf];
+  gerarPdf(d.paginas).then(function(blob){baixarBlob(blob,d.nome+"-"+S.data+".pdf");toast("PDF gerado ✔");})
+  .catch(function(){toast("Não consegui gerar o PDF.");});
+ };
+});
+$("btnShare").onclick=function(){
+ gerarPdf().then(function(blob){
+  var nome="Permissoes-SST-"+S.data+".pdf";
+  var arquivo=new File([blob],nome,{type:"application/pdf"});
+  if(navigator.canShare&&navigator.canShare({files:[arquivo]})){
+   return navigator.share({files:[arquivo],title:"Permissões SST "+fmtData(S.data)});
+  }
+  baixarBlob(blob,nome);
+  toast("Compartilhar não disponível aqui — PDF baixado.");
+ }).catch(function(e){
+  if(e&&e.name==="AbortError")return;
+  toast("Não consegui compartilhar o PDF.");
+ });
+};
+
+/* ===== Formulário ===== */
+var CAMPOS={f_data:"data",f_hora:"hora",f_dataFim:"dataFim",f_horaFim:"horaFim",f_os:"os",
+ f_descricao:"descricao",f_local:"local",f_municipio:"municipio",f_equipe:"equipe",
+ f_trabalhadores:"trabalhadores",f_empresa:"empresa",f_contrato:"contrato",
+ f_operador:"operador",f_equipamento:"equipamento",f_modelo:"modelo",
+ f_instrutor:"instrutor",f_localDds:"localDds",f_descricaoTema:"descricaoTema"};
+Object.keys(CAMPOS).forEach(function(id){
+ var el=$(id);el.value=S[CAMPOS[id]]||"";
+ el.addEventListener("input",function(){
+  S[CAMPOS[id]]=el.value;
+  if(id==="f_data"){
+   var ti=temaDaData(el.value);
+   if(ti>=0&&ti!==S.ddsTema){
+    S.ddsTema=ti;S.descricaoTema=TEMAS[ti].descricao;
+    $("f_ddsTema").value=String(ti);$("f_descricaoTema").value=S.descricaoTema;
+   }
+  }
+  salvar();renderPrevia();
+ });
+});
+$("f_xEmpresa").checked=!!S.xEmpresa;
+$("f_xEmpresa").addEventListener("change",function(){S.xEmpresa=this.checked;salvar();renderPrevia();});
+var selTema=$("f_ddsTema");
+TEMAS.forEach(function(t,i){
+ var op=document.createElement("option");op.value=String(i);
+ op.textContent=fmtData(t.data)+" — "+t.tema;selTema.appendChild(op);
+});
+selTema.value=String(S.ddsTema);
+selTema.addEventListener("change",function(){
+ S.ddsTema=Number(this.value);
+ S.descricaoTema=TEMAS[S.ddsTema].descricao;
+ $("f_descricaoTema").value=S.descricaoTema;
+ salvar();renderPrevia();
+});
+/* Responsáveis */
+[["f_respEmNome","respEm","nome"],["f_respEmCargo","respEm","cargo"],["f_respEmVinc","respEm","vinculo"],
+ ["f_respLibNome","respLib","nome"],["f_respLibCargo","respLib","cargo"],["f_respLibVinc","respLib","vinculo"]
+].forEach(function(cfg){
+ var el=$(cfg[0]);el.value=S[cfg[1]][cfg[2]]||"";
+ el.addEventListener("input",function(){S[cfg[1]][cfg[2]]=el.value;salvar();renderPrevia();});
+ el.addEventListener("change",function(){S[cfg[1]][cfg[2]]=el.value;salvar();renderPrevia();});
+});
+function statusResp(){
+ $("sigRespEmSt").textContent=S.respEm.assinatura?" ✔ assinado":"";
+ $("sigRespEmSt").className=S.respEm.assinatura?"sigok":"signo";
+ $("sigRespLibSt").textContent=S.respLib.assinatura?" ✔ assinado":"";
+ $("sigRespLibSt").className=S.respLib.assinatura?"sigok":"signo";
+}
+$("sigRespEm").onclick=function(){abrirAssinatura("Responsável pela emissão",function(url){S.respEm.assinatura=url;salvar();statusResp();renderPrevia();});};
+$("sigRespLib").onclick=function(){abrirAssinatura("Responsável pela liberação",function(url){S.respLib.assinatura=url;salvar();statusResp();renderPrevia();});};
+
+/* ===== Participantes ===== */
+function renderParticipantes(){
+ $("totalPart").textContent=String(S.participantes.length);
+ var box=$("partList");box.innerHTML="";
+ S.participantes.forEach(function(p,i){
+  var d=document.createElement("div");d.className="part";
+  d.innerHTML='<div class="grid">'+
+   '<div class="full"><label>Nome '+(i+1)+'</label><input data-k="nome"></div>'+
+   '<div><label>Função</label><input data-k="funcao" list="funcoes"></div>'+
+   '<div><label>Empresa</label><input data-k="empresa"></div></div>';
+  d.querySelectorAll("input").forEach(function(inp){
+   inp.value=p[inp.dataset.k]||"";
+   inp.addEventListener("input",function(){p[inp.dataset.k]=inp.value;salvar();renderPrevia();});
+  });
+  var row=document.createElement("div");row.className="btnrow";
+  var bSig=document.createElement("button");bSig.className="btn sec small";
+  bSig.textContent=p.assinatura?"✍️ Assinar de novo ✔":"✍️ Assinar";
+  bSig.onclick=function(){
+   abrirAssinatura(p.nome||("Participante "+(i+1)),function(url){
+    p.assinatura=url;salvar();renderParticipantes();renderPrevia();
+   });
+  };
+  var bDel=document.createElement("button");bDel.className="btn sec small";
+  bDel.textContent="🗑️ Remover";
+  bDel.onclick=function(){
+   S.participantes.splice(i,1);salvar();renderParticipantes();renderPrevia();
+  };
+  row.appendChild(bSig);row.appendChild(bDel);d.appendChild(row);
+  box.appendChild(d);
+ });
+ $("btnAddPart").disabled=S.participantes.length>=25;
+}
+$("btnAddPart").onclick=function(){
+ if(S.participantes.length>=25){toast("Máximo de 25 participantes.");return;}
+ S.participantes.push({nome:"",funcao:"Ajudante",empresa:S.empresa||"REP Engenharia",assinatura:null});
+ salvar();renderParticipantes();renderPrevia();
+};
+
+/* ===== Marcações (nunca marcadas por padrão) ===== */
+function renderMarcas(containerId,chave,rotulo){
+ var box=$(containerId);box.innerHTML="";
+ MARCAS[chave].forEach(function(y,i){
+  var row=document.createElement("div");row.className="mark";
+  var span=document.createElement("span");span.textContent=rotulo+" — item "+(i+1);
+  var sel=document.createElement("select");
+  sel.innerHTML='<option value="">— vazio —</option><option value="sim">Sim</option><option value="nao">Não</option><option value="na">Não aplicável</option>';
+  sel.value=(S.marcas[chave]||[])[i]||"";
+  sel.addEventListener("change",function(){
+   if(!S.marcas[chave])S.marcas[chave]=[];
+   S.marcas[chave][i]=sel.value;salvar();renderPrevia();
+  });
+  row.appendChild(span);row.appendChild(sel);box.appendChild(row);
+ });
+}
+renderMarcas("marksEsc1","esc1","Escavação folha 1");
+renderMarcas("marksEsc2","esc2","Escavação folha 2");
+renderMarcas("marksIca1","ica1","Içamento folha 1");
+renderMarcas("marksIca2","ica2","Içamento folha 2");
+
+/* ===== Abas 1 Escavação · 2 DDS · 3 Içamento ===== */
+document.querySelectorAll("nav button").forEach(function(b){
+ b.onclick=function(){
+  document.querySelectorAll("nav button").forEach(function(x){x.classList.remove("on");});
+  b.classList.add("on");
+  ["esc","dds","ica"].forEach(function(t){
+   $("tab-"+t).style.display=t===b.dataset.tab?"":"none";
+  });
+ };
+});
+
+/* ===== Assinatura com o dedo (modal) ===== */
+var sigCallback=null,sigDesenhou=false;
+function abrirAssinatura(titulo,cb){
+ sigCallback=cb;sigDesenhou=false;
+ $("sigTitle").textContent="Assinar — "+titulo;
+ var cv=$("sigCanvas"),c=cv.getContext("2d");
+ c.clearRect(0,0,cv.width,cv.height);
+ $("sigModal").style.display="flex";
+}
+(function(){
+ var cv=$("sigCanvas"),c=cv.getContext("2d"),desenhando=false,ultimo=null;
+ function pos(ev){
+  var r=cv.getBoundingClientRect();
+  return{x:(ev.clientX-r.left)*cv.width/r.width,y:(ev.clientY-r.top)*cv.height/r.height};
+ }
+ cv.addEventListener("pointerdown",function(ev){
+  ev.preventDefault();cv.setPointerCapture(ev.pointerId);
+  desenhando=true;ultimo=pos(ev);
+ });
+ cv.addEventListener("pointermove",function(ev){
+  if(!desenhando)return;
+  ev.preventDefault();
+  var p=pos(ev);
+  c.strokeStyle=AZUL;c.lineWidth=5;c.lineCap="round";c.lineJoin="round";
+  c.beginPath();c.moveTo(ultimo.x,ultimo.y);c.lineTo(p.x,p.y);c.stroke();
+  ultimo=p;sigDesenhou=true;
+ });
+ ["pointerup","pointercancel"].forEach(function(t){
+  cv.addEventListener(t,function(){desenhando=false;});
+ });
+ $("sigClear").onclick=function(){c.clearRect(0,0,cv.width,cv.height);sigDesenhou=false;};
+ $("sigCancel").onclick=function(){$("sigModal").style.display="none";sigCallback=null;};
+ $("sigSave").onclick=function(){
+  if(!sigDesenhou){toast("Assine na tela primeiro.");return;}
+  var url=cv.toDataURL("image/png");
+  $("sigModal").style.display="none";
+  if(sigCallback)sigCallback(url);
+  sigCallback=null;
+ };
+})();
+
+renderParticipantes();
+statusResp();
+renderPrevia();
+salvar();
+if("serviceWorker" in navigator){
+ window.addEventListener("load",function(){
+  navigator.serviceWorker.register("sw.js").catch(function(){});
+ });
+}
+</script>
+<script>
+/* Rastreador de uso — Central de Uso MK (Supabase) */
+(function(){
+  var SB_URL = "https://pxgseazqbdsiqinrosio.supabase.co";
+  var SB_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InB4Z3NlYXpxYmRzaXFpbnJvc2lvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY5MTMwNzksImV4cCI6MjExMjQ4OTA3OX0.D00byY4-gl_cq_DErYjOj2E335kQTkjDSz4e8VXgTPo";
+  var APP = "permissoes-sst";
+  var device = null;
+  try {
+    device = localStorage.getItem("mk-device-id");
+    if(!device){ device = "d" + Math.random().toString(36).slice(2) + Date.now().toString(36); localStorage.setItem("mk-device-id", device); }
+  } catch(e){ device = "anon"; }
+  function log(event){
+    if (navigator.onLine === false) return;
+    try {
+      var body = { app: APP, event: event, device: device };
+      var hdrs = { "apikey": SB_KEY, "Authorization": "Bearer " + SB_KEY, "Content-Type": "application/json", "Prefer": "return=minimal" };
+      fetch(SB_URL + "/rest/v1/uso_mk", { method: "POST", headers: hdrs, body: JSON.stringify(body) }).catch(function(){});
+    } catch(e){}
+  }
+  window.__mkLogUso = log;
+  if(document.readyState === "complete"){ log("abriu"); }
+  else { window.addEventListener("load", function(){ log("abriu"); }); }
+})();
+</script>
+</body>
+</html>
