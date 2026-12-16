@@ -68,13 +68,22 @@
 })();
 </script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>Treinamento EAD — Cursos em vídeo, teste e certificado</title>
+<title>Treinamento EAD — Cursos em vídeo, avaliação e certificado</title>
 <meta name="theme-color" content="#111111">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-180.png">
 </head>
 <body>
+<script>/* v5 — entrada primeiro: se nao ha sessao guardada neste aparelho, o
+   sistema nasce bloqueado (so a tela de login aparece). Com sessao, abre
+   direto na mesma aba de antes, sem pedir login de novo. */
+(function(){try{
+ var ses=JSON.parse(localStorage.getItem("ead-aluno-sessao")||"null");
+ var adm=JSON.parse(localStorage.getItem("ead-admin-sessao")||"null");
+ if(!(ses&&ses.login)&&!(adm&&adm.admin))document.documentElement.classList.add("ead-bloqueado");
+}catch(e){document.documentElement.classList.add("ead-bloqueado")}})();
+</script>
 <!-- TRAVA DE LOGIN — Central de Uso MK (Supabase) -->
 <style>
 #mk-gate{position:fixed;inset:0;z-index:2147483647;background:#0b1220;color:#e8ecf4;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;display:flex;align-items:center;justify-content:center;padding:20px;box-sizing:border-box}
@@ -364,13 +373,48 @@ body.modo-datashow main{max-width:1280px}body.modo-datashow header h1{font-size:
 #dsVideo{width:100%;max-height:78vh;background:#000;border-radius:14px}
 .linkbox{word-break:break-all;background:var(--bg);border:1px dashed var(--gold);border-radius:10px;padding:10px;font-size:14px;margin:6px 0}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}@media(max-width:640px){.grid2{grid-template-columns:1fr}}
+/* ===== v5 — organizado: login primeiro, tela limpa, abas ===== */
+html.ead-bloqueado body>*{display:none!important}
+html.ead-bloqueado body>main{display:block!important;max-width:460px;padding-top:8vh}
+html.ead-bloqueado main>*{display:none!important}
+html.ead-bloqueado #loginAluno{display:block!important}
+html.ead-bloqueado body>#mk-gate:not([style*="display: none"]){display:flex!important}
+#loginAluno{max-width:460px;margin:0 auto}
+#loginAluno h2{text-align:center;font-size:24px}
+#loginAluno .btn{width:100%}
+#loginProjeto{text-align:center;font-weight:700;color:var(--gold);margin:0 0 8px}
+.btn.link{background:none;border:0;color:var(--muted);font-size:14px;text-decoration:underline;width:100%}
+.topbar{align-items:center}
+.topbar .quem{font-weight:700;margin-right:auto;font-size:15px}
+.abas{display:flex;gap:6px;flex-wrap:wrap}
+.aba{border:2px solid var(--gold);background:transparent;color:var(--text);border-radius:999px;padding:9px 16px;font-size:15px;font-weight:700;cursor:pointer}
+.aba.ativa{background:var(--gold);color:#111}
+body:not(.ead-admin) .so-admin{display:none!important}
+#secProjetos,#secAlunoForm{display:none!important}
+body.aba-aulas #secTeste,body.aba-aulas #secCert,
+body.aba-teste #secCurso,body.aba-teste #secAula1,body.aba-teste #secAula2,body.aba-teste #aulasExtras,body.aba-teste #secCert,
+body.aba-certificado #secCurso,body.aba-certificado #secAula1,body.aba-certificado #secAula2,body.aba-certificado #aulasExtras,body.aba-certificado #secTeste{display:none!important}
+body:not(.aba-config) #adminPanel{display:none!important}
+body.aba-config #secCurso,body.aba-config #secAula1,body.aba-config #secAula2,body.aba-config #aulasExtras,body.aba-config #secTeste,body.aba-config #secCert,body.aba-config #loginAluno{display:none!important}
+body.ead-admin #loginAluno{display:none!important}
+#cursoDesc,#secCurso .hint{display:none}
+#secCurso{padding-bottom:10px}
+video{aspect-ratio:16/9}
+body.modo-datashow .topbar{display:none}
+
 </style>
-<header><h1>🎓 Treinamento EAD <span class="badge">v4</span></h1><p>Cursos em vídeo narrado, teste e certificado</p></header>
+<header><h1>🎓 Treinamento EAD <span class="badge">v6</span></h1><p>Cursos em vídeo narrado, avaliação e certificado</p></header>
 <div class="topbar">
-<button class="btn small sec" onclick="abrirConfig()">⚙️ Configuração</button>
-<button class="btn small sec" onclick="irDatashow()">📽️ Apresentar no Datashow</button>
-<button class="btn small whats" onclick="enviarLinkTeste()">🔗 Enviar link do teste</button>
-<button class="btn small sec" onclick="copiarLink('curso')">🎓 Copiar link do curso</button>
+<span class="quem" id="quemLogado"></span>
+<nav class="abas">
+<button class="aba" data-aba="aulas" onclick="irAba('aulas')">▶️ Aulas</button>
+<button class="aba" data-aba="teste" onclick="irAba('teste')">📝 Avaliação</button>
+<button class="aba" data-aba="certificado" onclick="irAba('certificado')">🏆 Certificado</button>
+<button class="aba so-admin" data-aba="config" onclick="abrirConfig()">⚙️ Configuração</button>
+</nav>
+<button class="btn small sec so-admin" onclick="irDatashow()">📽️ Datashow</button>
+<button class="btn small whats so-admin" onclick="enviarLinkTeste()">🔗 Link da avaliação</button>
+<button class="btn small danger" onclick="sairSistema()">🚪 Sair</button>
 </div>
 <main>
 <section class="card" id="secDatashow"><h2 id="dsTitulo">📽️ Apresentação — Líbero de Segurança</h2>
@@ -381,12 +425,12 @@ body.modo-datashow main{max-width:1280px}body.modo-datashow header h1{font-size:
 <span id="dsExtras"></span>
 <button class="btn ok" onclick="dsTelaCheia()">⛶ Tela cheia (Datashow)</button>
 <a class="btn sec" href="?modo=curso">Sair do modo Datashow</a></p>
-<p class="hint">Espelhe este aparelho no Datashow/TV ou abra este link direto no computador ligado ao projetor. Ao terminar uma aula, a próxima entra sozinha (incluindo os vídeos adicionados pelo administrador, que ficam guardados no servidor). No fim da apresentação, envie o link do teste para cada funcionário fazer no próprio celular.</p></section>
+<p class="hint">Espelhe este aparelho no Datashow/TV ou abra este link direto no computador ligado ao projetor. Ao terminar uma aula, a próxima entra sozinha (incluindo os vídeos adicionados pelo administrador, que ficam guardados no servidor). No fim da apresentação, envie o link da avaliação para cada funcionário fazer no próprio celular.</p></section>
 
 <section class="card" id="adminPanel"><h2>⚙️ Configuração — administrador / técnico de segurança</h2>
-<p class="hint">Aqui o administrador cadastra as pessoas que vão fazer o teste (cada uma com seu <b>login e senha</b>), envia o link do teste e acompanha a <b>nota de cada um</b>.</p>
+<p class="hint">Aqui o administrador cadastra as pessoas que vão fazer a avaliação (cada uma com seu <b>login e senha</b>), envia o link da avaliação e acompanha a <b>nota de cada um</b>.</p>
 <h3>📁 Projetos de treinamento</h3>
-<p class="hint">Crie um projeto novo com o nome que quiser (ex.: <b>Técnico de Segurança</b>), selecione os vídeos dele abaixo e monte o teste próprio dele. Cada projeto tem link de curso, link de teste e notas separados.</p>
+<p class="hint">Crie um projeto novo com o nome que quiser (ex.: <b>Técnico de Segurança</b>), selecione os vídeos dele abaixo e monte a avaliação própria dele. Cada projeto tem link de curso, link de avaliação e notas separados.</p>
 <label>Projeto que estou gerenciando</label><select id="admProjetoSel" onchange="trocarProjeto(this.value,'admin')"><option value="libero-seguranca-nts0392">Líbero de Segurança — NTS 0392</option></select>
 <div class="grid2">
 <div><label>Nome do projeto novo</label><input id="projNome" placeholder="Ex.: Técnico de Segurança"></div>
@@ -395,7 +439,7 @@ body.modo-datashow main{max-width:1280px}body.modo-datashow header h1{font-size:
 <button class="btn ok" onclick="admCriarProjeto()">➕ Criar projeto novo</button>
 <button class="btn sec" id="btnProjAtivo" onclick="admProjetoAtivo()">Esconder / mostrar projeto</button>
 <p class="hint" id="projMsg"></p>
-<h3>➕ Adicionar pessoa ao teste</h3>
+<h3>➕ Adicionar pessoa à avaliação</h3>
 <div class="grid2">
 <div><label>Nome completo</label><input id="admNome" placeholder="Nome do funcionário"></div>
 <div><label>Função</label><input id="admFuncao" placeholder="Ex.: Líbero de Segurança"></div>
@@ -406,10 +450,10 @@ body.modo-datashow main{max-width:1280px}body.modo-datashow header h1{font-size:
 <button class="btn ok" onclick="admAdicionar()">Adicionar pessoa</button>
 <p class="hint" id="admMsg"></p>
 <h3>🔗 Links para enviar</h3>
-<p class="hint"><b>Link do teste</b> (funcionário abre no celular, entra com login e senha e faz o teste):</p>
+<p class="hint"><b>Link da avaliação</b> (funcionário abre no celular, entra com login e senha e faz a avaliação):</p>
 <div class="linkbox" id="linkTesteBox"></div>
-<button class="btn whats" onclick="enviarLinkTeste()">Enviar link do teste (WhatsApp)</button>
-<button class="btn sec" onclick="copiarLink('teste')">Copiar link do teste</button>
+<button class="btn whats" onclick="enviarLinkTeste()">Enviar link da avaliação (WhatsApp)</button>
+<button class="btn sec" onclick="copiarLink('teste')">Copiar link da avaliação</button>
 <p class="hint"><b>Link do curso</b> (assistir às aulas em qualquer aparelho) e <b>link do Datashow</b> (apresentação em tela cheia):</p>
 <div class="linkbox" id="linkCursoBox"></div>
 <button class="btn sec" onclick="copiarLink('curso')">Copiar link do curso</button>
@@ -428,8 +472,8 @@ body.modo-datashow main{max-width:1280px}body.modo-datashow header h1{font-size:
 <h4>✅ Selecionar vídeos já no servidor para este projeto</h4>
 <p class="hint">Marque os vídeos que fazem parte <b>deste projeto</b>. O mesmo vídeo pode estar em mais de um projeto; desmarcar tira só deste projeto, sem apagar do servidor.</p>
 <div id="admVideosSelecionar"><p class="hint">Carregando…</p></div>
-<h3>📝 Teste deste projeto (perguntas próprias)</h3>
-<p class="hint">Monte as perguntas do teste <b>deste projeto</b>. Aprovação com 70% dos acertos. Se quiser, comece copiando as 20 perguntas do Líbero e ajuste depois.</p>
+<h3>📝 Avaliação deste projeto (perguntas próprias)</h3>
+<p class="hint">Monte as perguntas da avaliação <b>deste projeto</b>. Aprovação com 70% dos acertos. Se quiser, comece copiando as 20 perguntas do Líbero e ajuste depois.</p>
 <button class="btn sec" onclick="admCopiarTesteLibero()">📋 Copiar as 20 perguntas do Líbero para este projeto</button>
 <div class="grid2">
 <div><label>Pergunta</label><input id="qPergunta" placeholder="Escreva a pergunta"></div>
@@ -440,7 +484,7 @@ body.modo-datashow main{max-width:1280px}body.modo-datashow header h1{font-size:
 <div><label>Alternativa D</label><input id="qAlt3" placeholder="Alternativa D"></div>
 <div><label>Resposta certa</label><select id="qCerta"><option value="0">A</option><option value="1">B</option><option value="2">C</option><option value="3">D</option></select></div>
 </div>
-<button class="btn ok" onclick="admAdicionarPergunta()">➕ Adicionar pergunta ao teste</button>
+<button class="btn ok" onclick="admAdicionarPergunta()">➕ Adicionar pergunta à avaliação</button>
 <p class="hint" id="qMsg"></p>
 <div id="admPerguntas"><p class="hint">Carregando perguntas…</p></div>
 <h3>👥 Pessoas cadastradas</h3>
@@ -453,27 +497,28 @@ body.modo-datashow main{max-width:1280px}body.modo-datashow header h1{font-size:
 <button class="btn danger" onclick="fecharConfig()">Fechar configuração</button></section>
 
 <section class="card so-curso" id="secProjetos"><h2>📁 Projeto de treinamento</h2>
-<p class="hint">Escolha o projeto: cada projeto tem os <b>seus vídeos</b> e o <b>seu teste</b> próprios (ex.: Líbero de Segurança, Técnico de Segurança). O administrador cria projetos novos na ⚙️ Configuração.</p>
+<p class="hint">Escolha o projeto: cada projeto tem os <b>seus vídeos</b> e a <b>sua avaliação</b> próprios (ex.: Líbero de Segurança, Técnico de Segurança). O administrador cria projetos novos na ⚙️ Configuração.</p>
 <label>Projeto</label><select id="projetoSel" onchange="trocarProjeto(this.value)"><option value="libero-seguranca-nts0392">Líbero de Segurança — NTS 0392</option></select>
 <p class="hint" id="projetoMsg"></p></section>
 
-<section class="card" id="loginAluno"><h2>🔐 Entrar para fazer o teste</h2>
+<section class="card" id="loginAluno"><h2>🎓 Treinamento EAD</h2>
+<p id="loginProjeto"></p>
 <div class="deslogado">
-<p class="hint" id="loginHint">Use o <b>login e a senha</b> que o administrador cadastrou para você. A sua nota fica registrada no seu nome.</p>
+<p class="hint" id="loginHint" style="text-align:center">Entre com o <b>login e a senha</b> que o administrador cadastrou para você.</p>
 <div class="grid2">
 <div><label>Login</label><input id="alLogin" placeholder="Seu login" autocapitalize="off" autocomplete="username"></div>
-<div><label>Senha</label><input id="alSenha" type="password" placeholder="Sua senha" autocomplete="current-password"></div>
+<div><label>Senha</label><input id="alSenha" type="password" placeholder="Sua senha" autocomplete="current-password" onkeydown="if(event.key==='Enter')alunoEntrar()"></div>
 </div>
 <button class="btn ok" onclick="alunoEntrar()">Entrar</button>
-<p class="hint" id="alMsg"></p></div>
-<div class="logado"><p>✅ Entrando como <b id="alNomeLogado"></b> (<span id="alLoginLogado"></span>)</p>
-<button class="btn sec" onclick="alunoSair()">Sair / trocar de pessoa</button></div></section>
+<p class="hint" id="alMsg"></p>
+<button class="btn link" type="button" onclick="abrirConfig()">⚙️ Sou o administrador / técnico de segurança</button></div>
+<div class="logado"><p>✅ Entrando como <b id="alNomeLogado"></b> (<span id="alLoginLogado"></span>)</p></div></section>
 
-<section class="card so-curso"><h2>👤 Aluno</h2>
+<section class="card so-curso" id="secAlunoForm"><h2>👤 Aluno</h2>
 <label>Nome completo</label><input id="aluno" placeholder="Nome de quem vai fazer o curso" autocomplete="name">
 <label>Função</label><input id="funcao" placeholder="Ex.: Líbero de Segurança">
 <label>Empresa / equipe</label><input id="empresa" placeholder="Ex.: REP">
-<p class="hint">O progresso fica salvo neste aparelho e o resultado da prova é enviado para o servidor quando houver internet. Sem internet, fica na fila e sobe depois.</p></section>
+<p class="hint">O progresso fica salvo neste aparelho e o resultado da avaliação é enviado para o servidor quando houver internet. Sem internet, fica na fila e sobe depois.</p></section>
 
 <section class="card so-curso" id="secCurso"><h2 id="cursoTitulo">🦺 Curso: Líbero de Segurança — NTS 0392</h2>
 <p class="hint" id="cursoDesc">Treinamento completo a partir do material da REP: comando seguro das frentes de escavação mecanizada, ZEO, bandeira, regras de ouro, sinais manuais, içamento excepcional e checklist no Obrasoft.</p>
@@ -489,11 +534,11 @@ body.modo-datashow main{max-width:1280px}body.modo-datashow header h1{font-size:
 
 <div id="aulasExtras"></div>
 
-<section class="card"><h2 id="quizTitulo">📝 Teste do curso — 20 perguntas</h2>
+<section class="card" id="secTeste"><h2 id="quizTitulo">📝 Avaliação do curso — 20 perguntas</h2>
 <p class="hint" id="quizHint">Responda todas. Aprovação com <b>14 acertos ou mais (70%)</b>. Depois de enviar, aparece a explicação de cada pergunta. Se não passar, pode refazer.</p>
 <div id="quiz"></div>
 <button class="btn" id="btnEnviar" onclick="enviar()">Enviar respostas</button>
-<button class="btn sec" onclick="refazer()">Refazer teste</button>
+<button class="btn sec" onclick="refazer()">Refazer avaliação</button>
 <div id="resultado"></div></section>
 
 <section class="card" id="secCert"><h2>🏆 Certificado e assinatura</h2>
@@ -517,7 +562,7 @@ var ESTADO_KEY=(CURSO==="libero-seguranca-nts0392"?"ead-libero-v1":"ead-projeto-
 try{estado=JSON.parse(localStorage.getItem(ESTADO_KEY)||JSON.stringify(estado))}catch(e){}
 function salvar(){try{localStorage.setItem(ESTADO_KEY,JSON.stringify(estado))}catch(e){}progresso()}
 window.__eadTotalAulas=(CURSO==="libero-seguranca-nts0392"?2:0);
-function progresso(){var total=window.__eadTotalAulas;if(total==null)total=2;var n=0;for(var k in estado.assistidas)if(estado.assistidas[k])n++;if(n>total)n=total;var p=total?Math.round(n/total*100):0;document.getElementById("prog").style.width=p+"%";document.getElementById("progTxt").textContent=n+" de "+total+" aulas assistidas ("+p+"%)"+(estado.aprovado?" · Teste aprovado com "+estado.acertos+"/"+(estado.total||20):"")}
+function progresso(){var total=window.__eadTotalAulas;if(total==null)total=2;var n=0;for(var k in estado.assistidas)if(estado.assistidas[k])n++;if(n>total)n=total;var p=total?Math.round(n/total*100):0;document.getElementById("prog").style.width=p+"%";document.getElementById("progTxt").textContent=n+" de "+total+" aulas assistidas ("+p+"%)"+(estado.aprovado?" · Avaliação aprovada com "+estado.acertos+"/"+(estado.total||20):"")}
 window.__eadMarcar=marcar;window.__eadProgresso=progresso;
 function marcar(a){estado.assistidas[a]=true;salvar()}
 ["v1","v2"].forEach(function(id,i){document.getElementById(id).addEventListener("ended",function(){marcar(i?"aula2":"aula1")})});
@@ -526,17 +571,17 @@ window.__eadPerguntasBase=PERGUNTAS;
 function escQ(t){return String(t==null?"":t).replace(/&/g,"&amp;").replace(/</g,"&lt;")}
 function renderQuiz(){
  quiz.innerHTML="";
- if(!PERGUNTAS.length){quiz.innerHTML='<p class="hint">Este projeto ainda não tem perguntas cadastradas. O administrador monta o teste na ⚙️ Configuração, em “Teste deste projeto”.</p>';}
+ if(!PERGUNTAS.length){quiz.innerHTML='<p class="hint">Este projeto ainda não tem perguntas cadastradas. O administrador monta a avaliação na ⚙️ Configuração, em “Avaliação deste projeto”.</p>';}
  PERGUNTAS.forEach(function(q,i){var d=document.createElement("div");d.className="q";var h="<b>"+(i+1)+". "+escQ(q[0])+"</b>";q[1].forEach(function(a,j){h+='<label class="alt" id="alt-'+i+'-'+j+'"><input type="radio" name="q'+i+'" value="'+j+'">'+escQ(a)+"</label>"});h+='<div class="exp" id="exp-'+i+'">💡 '+escQ(q[3]||"")+"</div>";d.innerHTML=h;quiz.appendChild(d)});
  var min=Math.ceil(PERGUNTAS.length*0.7);
- document.getElementById("quizTitulo").textContent="📝 Teste do curso — "+PERGUNTAS.length+" pergunta"+(PERGUNTAS.length===1?"":"s");
+ document.getElementById("quizTitulo").textContent="📝 Avaliação do curso — "+PERGUNTAS.length+" pergunta"+(PERGUNTAS.length===1?"":"s");
  document.getElementById("quizHint").innerHTML="Responda todas. Aprovação com <b>"+min+" acertos ou mais (70%)</b>. Depois de enviar, aparece a explicação de cada pergunta. Se não passar, pode refazer.";
 }
 window.__eadSetPerguntas=function(lista){PERGUNTAS=lista||[];renderQuiz()};
 renderQuiz();
 function enviar(){
- if(!PERGUNTAS.length){alert("Este projeto ainda não tem perguntas. O administrador precisa montar o teste na Configuração.");return}
- if(window.__eadExigeLogin&&!window.__eadAluno){alert("Entre com seu login e senha (cadastrados pelo administrador) antes de enviar o teste.");document.getElementById("loginAluno").scrollIntoView({behavior:"smooth"});return}
+ if(!PERGUNTAS.length){alert("Este projeto ainda não tem perguntas. O administrador precisa montar a avaliação na Configuração.");return}
+ if(!window.__eadAluno){alert("Entre com seu login e senha (cadastrados pelo administrador) antes de enviar a avaliação.");return}
  var nome=(window.__eadAluno?window.__eadAluno.nome:document.getElementById("aluno").value.trim());if(!nome){alert("Preencha o nome completo do aluno.");return}
  var resp=[],acertos=0;
  for(var i=0;i<PERGUNTAS.length;i++){var s=document.querySelector('input[name="q'+i+'"]:checked');if(!s){alert("Responda a pergunta "+(i+1)+".");return}resp.push(+s.value);if(+s.value===PERGUNTAS[i][2])acertos++}
@@ -544,7 +589,7 @@ function enviar(){
  var total=PERGUNTAS.length,minimo=Math.ceil(total*0.7);var ok=acertos>=minimo;estado.aprovado=ok;estado.acertos=acertos;estado.total=total;salvar();
  var r=document.getElementById("resultado");r.className=ok?"aprovado":"reprovado";
  var nota=Math.round(acertos/total*100)/10;
- r.textContent=ok?("🎉 Aprovado! Nota "+nota.toFixed(1).replace(".",",")+" — "+acertos+"/"+total+" ("+Math.round(acertos/total*100)+"%). Assine abaixo e gere o certificado."):("Não aprovado. Nota "+nota.toFixed(1).replace(".",",")+" — "+acertos+"/"+total+". Refaça o teste — precisa de "+minimo+" acertos (nota 7,0).");
+ r.textContent=ok?("🎉 Aprovado! Nota "+nota.toFixed(1).replace(".",",")+" — "+acertos+"/"+total+" ("+Math.round(acertos/total*100)+"%). Assine abaixo e gere o certificado."):("Não aprovado. Nota "+nota.toFixed(1).replace(".",",")+" — "+acertos+"/"+total+". Refaça a avaliação — precisa de "+minimo+" acertos (nota 7,0).");
  var rec={id:Date.now().toString(36)+Math.random().toString(36).slice(2,8),curso:CURSO,login:(window.__eadAluno?window.__eadAluno.login:null),nota:nota,aluno:nome,funcao:document.getElementById("funcao").value.trim(),empresa:document.getElementById("empresa").value.trim(),acertos:acertos,total:total,aprovado:ok,respostas:resp,criado_em:new Date().toISOString()};
  enviarServidor(rec);r.scrollIntoView({behavior:"smooth"})}
 function enviarServidor(rec){
@@ -568,21 +613,21 @@ cv.addEventListener("pointermove",function(e){if(!desenhando)return;var p=pos(e)
 ["pointerup","pointercancel"].forEach(function(ev){cv.addEventListener(ev,function(){desenhando=false})});
 function limparSig(){ctx.clearRect(0,0,cv.width,cv.height);assinou=false}
 function gerarCert(){
- if(!estado.aprovado){alert("O certificado só sai depois da aprovação no teste (70% de acertos).");return}
+ if(!estado.aprovado){alert("O certificado só sai depois da aprovação na avaliação (70% de acertos).");return}
  var nome=document.getElementById("aluno").value.trim();if(!nome){alert("Preencha o nome do aluno.");return}
  if(!assinou){alert("Assine no quadro azul antes de gerar.");return}
  var data=new Date().toLocaleDateString("pt-BR");
  var c=document.getElementById("cert");c.style.display="block";
- c.innerHTML="<h2>🏆 Certificado de Conclusão</h2><p>Certificamos que</p><p class='nome'>"+nome.replace(/</g,"&lt;")+"</p><p>concluiu o curso <b>"+escQ(window.__eadProjetoNome||"Líbero de Segurança — NTS 0392")+"</b> (vídeos narrados + teste),<br>com nota <b>"+(Math.round(estado.acertos/(estado.total||20)*100)/10).toFixed(1).replace('.',',')+"</b> — aproveitamento de <b>"+estado.acertos+"/"+(estado.total||20)+" ("+Math.round(estado.acertos/(estado.total||20)*100)+"%)</b>, em "+data+".</p><p><img src='"+cv.toDataURL("image/png")+"' alt='Assinatura'></p><p>___________________________<br>Assinatura do aluno</p><p class='hint'>Desenvolvido por Claudinho Maceió</p>";
+ c.innerHTML="<h2>🏆 Certificado de Conclusão</h2><p>Certificamos que</p><p class='nome'>"+nome.replace(/</g,"&lt;")+"</p><p>concluiu o curso <b>"+escQ(window.__eadProjetoNome||"Líbero de Segurança — NTS 0392")+"</b> (vídeos narrados + avaliação),<br>com nota <b>"+(Math.round(estado.acertos/(estado.total||20)*100)/10).toFixed(1).replace('.',',')+"</b> — aproveitamento de <b>"+estado.acertos+"/"+(estado.total||20)+" ("+Math.round(estado.acertos/(estado.total||20)*100)+"%)</b>, em "+data+".</p><p><img src='"+cv.toDataURL("image/png")+"' alt='Assinatura'></p><p>___________________________<br>Assinatura do aluno</p><p class='hint'>Desenvolvido por Claudinho Maceió</p>";
  document.getElementById("btnPrint").style.display="inline-block";c.scrollIntoView({behavior:"smooth"})}
 progresso();flushFila();
 if("serviceWorker" in navigator){window.addEventListener("load",function(){navigator.serviceWorker.register("sw.js").catch(function(){})})}
 </script>
 
 <script>
-/* ===== v2/v3 — login por pessoa, configuração do administrador, link do teste,
+/* ===== v2/v3/v5 — login por pessoa, configuração do administrador, link da avaliação,
    notas de cada um e modo Datashow. Não quebra a v1: sem ninguém cadastrado
-   (ou sem a tabela nova), o teste continua pelo nome, como antes. ===== */
+   (ou sem a tabela nova), a avaliação continua pelo nome, como antes. ===== */
 (function(){
 "use strict";
 var SB=window.SB_URL||"https://pxgseazqbdsiqinrosio.supabase.co";
@@ -594,10 +639,11 @@ function sha(str){return crypto.subtle.digest("SHA-256",new TextEncoder().encode
 function lsGet(k,d){try{var v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}}
 function lsSet(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
 var modo=(new URLSearchParams(location.search).get("modo")||"curso").toLowerCase();
+if(modo==="avaliacao")modo="teste";/* v6: nome visivel e avaliacao; modo=teste antigo continua valendo */
 if(modo==="teste")document.body.classList.add("modo-teste");
 if(modo==="datashow")document.body.classList.add("modo-datashow");
 function baseLink(){return location.origin+location.pathname}
-function linkModo(m){return baseLink()+"?modo="+m+"&projeto="+encodeURIComponent(window.__eadProjetoId||"libero-seguranca-nts0392")}
+function linkModo(m){return baseLink()+"?modo="+(m==="teste"?"avaliacao":m)+"&projeto="+encodeURIComponent(window.__eadProjetoId||"libero-seguranca-nts0392")}
 window.copiarLink=function(m){
  var url=linkModo(m);
  function feito(){alert("Link copiado:\n"+url)}
@@ -605,8 +651,8 @@ window.copiarLink=function(m){
  else prompt("Copie o link:",url)};
 window.enviarLinkTeste=function(){
  var url=linkModo("teste");
- var txt="Olá! Faça o teste do treinamento "+(window.__eadProjetoNome||"")+" neste link, entrando com seu login e senha: "+url;
- if(navigator.share){navigator.share({title:"Teste — "+(window.__eadProjetoNome||"Treinamento"),text:txt,url:url}).catch(function(){})}
+ var txt="Olá! Faça a avaliação do treinamento "+(window.__eadProjetoNome||"")+" neste link, entrando com seu login e senha: "+url;
+ if(navigator.share){navigator.share({title:"Avaliação — "+(window.__eadProjetoNome||"Treinamento"),text:txt,url:url}).catch(function(){})}
  else window.open("https://wa.me/?text="+encodeURIComponent(txt),"_blank")};
 window.irDatashow=function(){location.href=linkModo("datashow")};
 /* Datashow */
@@ -619,24 +665,62 @@ window.dsAula=function(n){dsAtual=n;var item=dsPlaylist[n-1]||dsPlaylist[0];if(!
  v.play().catch(function(){})};
 window.dsTelaCheia=function(){var v=$("dsVideo");if(v.requestFullscreen)v.requestFullscreen();v.play().catch(function(){})};
 var dsv=$("dsVideo");if(dsv)dsv.addEventListener("ended",function(){if(dsAtual<dsPlaylist.length)dsAula(dsAtual+1)});
-/* Aluno logado */
-window.__eadAluno=null;window.__eadExigeLogin=false;
+/* ===== v5 — login primeiro, sessao persistente ate clicar em Sair,
+   mesma aba ao reabrir, tela limpa (titulos + quadrado do video) ===== */
+window.__eadAluno=null;window.__eadExigeLogin=true;
+var PROJ_ATUAL=window.__eadProjetoId||"libero-seguranca-nts0392";
+function chaveAba(){var a=window.__eadAluno;return "ead-aba-"+(a?a.login:"admin")+"-"+PROJ_ATUAL}
+window.irAba=function(aba){
+ if(["aulas","teste","certificado","config"].indexOf(aba)<0)aba="aulas";
+ document.body.classList.remove("aba-aulas","aba-teste","aba-certificado","aba-config");
+ document.body.classList.add("aba-"+aba);
+ document.querySelectorAll(".aba[data-aba]").forEach(function(b){
+  b.classList.toggle("ativa",b.getAttribute("data-aba")===aba)});
+ try{localStorage.setItem(chaveAba(),aba)}catch(e){}
+ window.scrollTo(0,0)};
+function abaGuardada(){
+ try{return localStorage.getItem(chaveAba())}catch(e){return null}}
 function aplicarAluno(a){
  window.__eadAluno=a;
  var box=$("loginAluno");
  box.querySelector(".deslogado").style.display=a?"none":"";
- box.querySelector(".logado").style.display=a?"block":"none";
- if(a){$("alNomeLogado").textContent=a.nome;$("alLoginLogado").textContent=a.login;
+ box.querySelector(".logado").style.display="none";
+ box.style.display=a?"none":"";
+ if(a){document.documentElement.classList.remove("ead-bloqueado");
+  $("alNomeLogado").textContent=a.nome;$("alLoginLogado").textContent=a.login;
+  $("quemLogado").textContent="👤 "+a.nome;
   $("aluno").value=a.nome;$("funcao").value=a.funcao||"";$("empresa").value=a.empresa||"";
-  ["aluno","funcao","empresa"].forEach(function(id){$(id).readOnly=true});}
- else{["aluno","funcao","empresa"].forEach(function(id){$(id).readOnly=false})}}
+  ["aluno","funcao","empresa"].forEach(function(id){$(id).readOnly=true});
+  if(modo==="teste")irAba("teste");
+  else if(modo!=="datashow"){var ab=abaGuardada();
+   if(ab==="config"&&adminOk())mostrarAdmin();
+   else irAba(ab==="config"?"aulas":(ab||"aulas"));}}
+ else{$("quemLogado").textContent="";
+  ["aluno","funcao","empresa"].forEach(function(id){$(id).readOnly=false});
+  if(!adminOk())document.documentElement.classList.add("ead-bloqueado")}}
+/* Sessao guardada no aparelho: NAO expira sozinha. So sai no botao Sair.
+   Fechou e abriu de novo: entra direto, na mesma aba em que estava. */
 var ses=lsGet("ead-aluno-sessao",null);
-if(ses&&ses.exp&&Date.now()<ses.exp)aplicarAluno(ses);
-window.alunoSair=function(){try{localStorage.removeItem("ead-aluno-sessao")}catch(e){}aplicarAluno(null)};
+if(ses&&ses.login){
+ if(ses.projeto&&ses.projeto!==PROJ_ATUAL&&modo!=="admin"){
+  location.replace(location.pathname+"?modo="+encodeURIComponent(modo==="teste"?"avaliacao":modo)+"&projeto="+encodeURIComponent(ses.projeto));
+ }else aplicarAluno(ses);}
+window.sairSistema=function(){
+ if(!confirm("Sair do sistema? Na próxima vez será preciso entrar com login e senha de novo."))return;
+ try{localStorage.removeItem("ead-aluno-sessao");
+     localStorage.removeItem("ead-admin-sessao");
+     localStorage.removeItem("ead-admin-ate")}catch(e){}
+ document.body.classList.remove("ead-admin");
+ aplicarAluno(null);
+ location.replace(location.pathname+"?projeto="+encodeURIComponent(PROJ_ATUAL))};
+window.alunoSair=window.sairSistema;
 function buscarAluno(login){
- return fetch(SB+"/rest/v1/ead_alunos?login=eq."+encodeURIComponent(login)+"&select=login,nome,funcao,empresa,senha_hash,ativo",{headers:hdrs()})
- .then(function(r){if(!r.ok)throw new Error("http "+r.status);return r.json()})
- .then(function(rows){return rows&&rows[0]||null})
+ function pedir(colunas){
+  return fetch(SB+"/rest/v1/ead_alunos?login=eq."+encodeURIComponent(login)+"&select="+colunas,{headers:hdrs()})
+  .then(function(r){if(!r.ok)throw new Error("http "+r.status);return r.json()})
+  .then(function(rows){return rows&&rows[0]||null})}
+ return pedir("login,nome,funcao,empresa,senha_hash,ativo,projeto")
+ .catch(function(){return pedir("login,nome,funcao,empresa,senha_hash,ativo")})
  .catch(function(){var c=lsGet("ead-alunos-cache",[]);for(var i=0;i<c.length;i++)if(c[i].login===login)return c[i];return null})}
 window.alunoEntrar=function(){
  var login=($("alLogin").value||"").trim().toLowerCase(),senha=$("alSenha").value||"";
@@ -647,18 +731,16 @@ window.alunoEntrar=function(){
   if(!a){$("alMsg").textContent="Login não encontrado. Confira com o administrador se você já foi cadastrado.";return}
   if(a.ativo===false){$("alMsg").textContent="Seu acesso foi desativado pelo administrador.";return}
   if(String(a.senha_hash)!==hash){$("alMsg").textContent="Senha errada. Tente de novo.";return}
-  var s={login:a.login,nome:a.nome,funcao:a.funcao||"",empresa:a.empresa||"",exp:Date.now()+12*3600*1000};
-  lsSet("ead-aluno-sessao",s);aplicarAluno(s);$("alMsg").textContent="";
-  document.querySelector("#quiz").scrollIntoView({behavior:"smooth"});
+  var s={login:a.login,nome:a.nome,funcao:a.funcao||"",empresa:a.empresa||"",projeto:a.projeto||null};
+  lsSet("ead-aluno-sessao",s);$("alMsg").textContent="";
+  if(s.projeto&&s.projeto!==PROJ_ATUAL){
+   location.replace(location.pathname+"?modo="+encodeURIComponent(modo==="teste"?"avaliacao":"curso")+"&projeto="+encodeURIComponent(s.projeto));return}
+  aplicarAluno(s);
  }).catch(function(){$("alMsg").textContent="Não consegui verificar. Confira a internet e tente de novo."})};
-/* Existe gente cadastrada? Se sim, o teste exige login. Se não (v1), segue pelo nome. */
-fetch(SB+"/rest/v1/ead_alunos?ativo=eq.true&select=login",{headers:hdrs()})
- .then(function(r){if(!r.ok)throw new Error("http");return r.json()})
- .then(function(rows){window.__eadExigeLogin=!!(rows&&rows.length);
-  if(!window.__eadExigeLogin)$("loginHint").innerHTML="Ninguém cadastrado ainda: o administrador cadastra as pessoas na ⚙️ Configuração. Enquanto isso, o teste pode ser feito pelo nome, como antes.";})
- .catch(function(){window.__eadExigeLogin=false});
+/* v5: login e senha sempre primeiro. Quem ainda nao foi cadastrado pede
+   ao administrador; o administrador entra pelo link no pe da tela. */
 /* Administrador */
-function adminOk(){return Date.now()<(lsGet("ead-admin-ate",0)||0)}
+function adminOk(){var a=lsGet("ead-admin-sessao",null);return !!(a&&a.admin)}
 window.abrirConfig=function(){
  if(adminOk()){mostrarAdmin();return}
  var senha=prompt("Senha do administrador (a mesma da Central):");
@@ -667,20 +749,28 @@ window.abrirConfig=function(){
   return fetch(SB+"/rest/v1/config?chave=eq.admin_hash&select=valor",{headers:hdrs()})
    .then(function(r){if(!r.ok)throw new Error("http");return r.json()})
    .then(function(rows){return rows&&rows[0]&&String(rows[0].valor)===hash})})
- .then(function(ok){if(ok){lsSet("ead-admin-ate",Date.now()+2*3600*1000);mostrarAdmin()}
+ .then(function(ok){if(ok){lsSet("ead-admin-sessao",{admin:true});mostrarAdmin()}
   else alert("Senha do administrador errada.")})
  .catch(function(){alert("Sem internet para conferir a senha do administrador.")})};
-window.fecharConfig=function(){$("adminPanel").style.display="none"};
+window.fecharConfig=function(){
+ if(window.__eadAluno){irAba(abaGuardada()==="config"?"aulas":(abaGuardada()||"aulas"))}
+ else{document.body.classList.remove("ead-admin");
+  document.documentElement.classList.add("ead-bloqueado")}};
 function mostrarAdmin(){
+ document.documentElement.classList.remove("ead-bloqueado");
+ document.body.classList.add("ead-admin");
+ if(!$("quemLogado").textContent)$("quemLogado").textContent="⚙️ Administrador";
+ irAba("config");
  $("adminPanel").style.display="block";
  $("linkTesteBox").textContent=linkModo("teste");
  $("linkCursoBox").textContent=linkModo("curso")+"  ·  Datashow: "+linkModo("datashow");
- $("adminPanel").scrollIntoView({behavior:"smooth"});
  admCarregarPessoas();admCarregarNotas();admCarregarVideos();if(window.__eadAdmProjeto)window.__eadAdmProjeto()}
 var pessoas=[];
 function admCarregarPessoas(){
- fetch(SB+"/rest/v1/ead_alunos?select=login,nome,funcao,empresa,senha_hash,ativo,criado_em&order=nome.asc",{headers:hdrs()})
- .then(function(r){if(!r.ok)throw new Error("http "+r.status);return r.json()})
+ fetch(SB+"/rest/v1/ead_alunos?select=login,nome,funcao,empresa,senha_hash,ativo,criado_em,projeto&order=nome.asc",{headers:hdrs()})
+ .then(function(r){if(r.ok)return r.json();
+  return fetch(SB+"/rest/v1/ead_alunos?select=login,nome,funcao,empresa,senha_hash,ativo,criado_em&order=nome.asc",{headers:hdrs()})
+  .then(function(r2){if(!r2.ok)throw new Error("http "+r2.status);return r2.json()})})
  .then(function(rows){pessoas=rows||[];lsSet("ead-alunos-cache",pessoas);admRenderPessoas()})
  .catch(function(){pessoas=lsGet("ead-alunos-cache",[]);
   $("admPessoas").innerHTML='<p class="hint">⚠️ Não consegui ler do servidor (tabela nova ainda não criada ou sem internet). Rode o arquivo schema-ead-v4.sql 1 vez no Supabase. Mostrando o que está neste aparelho:</p>';
@@ -689,7 +779,7 @@ function admRenderPessoas(manterAviso){
  var aviso=manterAviso?$("admPessoas").innerHTML:"";
  if(!pessoas.length){$("admPessoas").innerHTML=aviso+'<p class="hint">Nenhuma pessoa cadastrada ainda. Adicione acima: nome, login e senha de cada funcionário.</p>';return}
  var h=aviso+'<table class="notas"><tr><th>Nome</th><th>Login</th><th>Função</th><th>Acesso</th><th>Ações</th></tr>';
- pessoas.forEach(function(a){h+="<tr><td><b>"+esc(a.nome)+"</b>"+(a.empresa?"<br><span class='hint'>"+esc(a.empresa)+"</span>":"")+"</td><td>"+esc(a.login)+"</td><td>"+esc(a.funcao||"—")+"</td><td>"+(a.ativo===false?'<span class="pill no">desativado</span>':'<span class="pill ok">ativo</span>')+"</td>"+
+ pessoas.forEach(function(a){h+="<tr><td><b>"+esc(a.nome)+"</b>"+(a.empresa?"<br><span class='hint'>"+esc(a.empresa)+"</span>":"")+(a.projeto?"<br><span class='hint'>projeto: "+esc(a.projeto)+"</span>":"")+"</td><td>"+esc(a.login)+"</td><td>"+esc(a.funcao||"—")+"</td><td>"+(a.ativo===false?'<span class="pill no">desativado</span>':'<span class="pill ok">ativo</span>')+"</td>"+
   '<td><button class="btn small sec" onclick="admNovaSenha(\''+esc(a.login)+'\')">Nova senha</button> '+
   (a.ativo===false?'<button class="btn small ok" onclick="admAtivo(\''+esc(a.login)+'\',true)">Reativar</button>'
                    :'<button class="btn small danger" onclick="admAtivo(\''+esc(a.login)+'\',false)">Desativar</button>')+"</td></tr>"});
@@ -700,14 +790,17 @@ window.admAdicionar=function(){
  if(pessoas.some(function(a){return a.login===login})){$("admMsg").textContent="⚠️ Já existe uma pessoa com o login “"+login+"”. Use outro login (não duplica cadastro).";return}
  if(pessoas.some(function(a){return a.nome.trim().toLowerCase()===nome.toLowerCase()})){$("admMsg").textContent="⚠️ Já existe “"+nome+"” cadastrado. Confira a lista abaixo para não duplicar.";return}
  sha(login+"|"+senha).then(function(hash){
-  var rec={login:login,nome:nome,funcao:$("admFuncao").value.trim(),empresa:$("admEmpresa").value.trim(),senha_hash:hash,ativo:true};
-  return fetch(SB+"/rest/v1/ead_alunos",{method:"POST",headers:hdrs({Prefer:"return=minimal"}),body:JSON.stringify(rec)})
-   .then(function(r){if(!r.ok)throw new Error("http "+r.status);return rec})})
+  var rec={login:login,nome:nome,funcao:$("admFuncao").value.trim(),empresa:$("admEmpresa").value.trim(),senha_hash:hash,ativo:true,projeto:(window.__eadProjetoId||null)};
+  function salvar(r2){return fetch(SB+"/rest/v1/ead_alunos",{method:"POST",headers:hdrs({Prefer:"return=minimal"}),body:JSON.stringify(r2)})}
+  return salvar(rec).then(function(r){
+   if(r.ok)return rec;
+   var sem={};for(var k in rec)if(k!=="projeto")sem[k]=rec[k];
+   return salvar(sem).then(function(r2){if(!r2.ok)throw new Error("http "+r2.status);return sem})})})
  .then(function(rec){pessoas.push(rec);lsSet("ead-alunos-cache",pessoas);window.__eadExigeLogin=true;
   $("admNome").value=$("admLogin").value=$("admSenha").value="";
-  $("admMsg").textContent="✅ "+rec.nome+" cadastrado(a) com login “"+rec.login+"”. Envie o link do teste para a pessoa.";
+  $("admMsg").textContent="✅ "+rec.nome+" cadastrado(a) com login “"+rec.login+"”"+(rec.projeto?" no projeto “"+(window.__eadProjetoNome||rec.projeto)+"”":"")+". Envie o link da avaliação para a pessoa.";
   admRenderPessoas()})
- .catch(function(){$("admMsg").textContent="⚠️ Não consegui salvar no servidor. Rode o schema-ead-v4.sql 1 vez no Supabase e confira a internet; depois adicione de novo."})};
+ .catch(function(){$("admMsg").textContent="⚠️ Não consegui salvar no servidor. Rode o schema-ead-v5.sql 1 vez no Supabase e confira a internet; depois adicione de novo."})};
 window.admAtivo=function(login,ativo){
  if(!ativo&&!confirm("Desativar o acesso de "+login+"? As notas dele(a) continuam guardadas."))return;
  fetch(SB+"/rest/v1/ead_alunos?login=eq."+encodeURIComponent(login),{method:"PATCH",headers:hdrs({Prefer:"return=minimal"}),body:JSON.stringify({ativo:ativo})})
@@ -837,7 +930,7 @@ function notaDe(n){return (n.nota!=null?n.nota:Math.round(n.acertos/n.total*100)
 window.admRenderNotas=function(){
  var busca=($("admBuscaNota").value||"").trim().toLowerCase();
  var lista=notas.filter(function(n){return !busca||(n.aluno+" "+(n.login||"")).toLowerCase().indexOf(busca)>=0});
- if(!lista.length){$("admNotas").innerHTML='<p class="hint">Nenhuma nota ainda. Quando o funcionário enviar o teste pelo link, a nota dele aparece aqui.</p>';return}
+ if(!lista.length){$("admNotas").innerHTML='<p class="hint">Nenhuma nota ainda. Quando o funcionário enviar a avaliação pelo link, a nota dele aparece aqui.</p>';return}
  var h='<table class="notas"><tr><th>Funcionário</th><th>Nota</th><th>Acertos</th><th>Resultado</th><th>Data</th></tr>';
  lista.forEach(function(n){var d=n.criado_em?new Date(n.criado_em).toLocaleString("pt-BR"):"—";
   h+="<tr><td><b>"+esc(n.aluno)+"</b>"+(n.login?"<br><span class='hint'>login: "+esc(n.login)+"</span>":"")+"</td><td><b>"+notaDe(n).toFixed(1).replace(".",",")+"</b></td><td>"+n.acertos+"/"+n.total+"</td><td>"+(n.aprovado?'<span class="pill ok">aprovado</span>':'<span class="pill no">não aprovado</span>')+"</td><td>"+esc(d)+"</td></tr>"});
@@ -849,13 +942,17 @@ window.admBaixarNotas=function(){
  var csv="\ufeff"+linhas.map(function(l){return l.map(function(c){return '"'+String(c).replace(/"/g,'""')+'"'}).join(";")}).join("\r\n");
  var a=document.createElement("a");a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));
  a.download="notas-"+(window.__eadProjetoId||"treinamento")+".csv";a.click();setTimeout(function(){URL.revokeObjectURL(a.href)},2000)};
-if(modo==="admin")abrirConfig();
+if(modo==="admin"){if(adminOk())mostrarAdmin();else abrirConfig()}
+else if(adminOk()&&!window.__eadAluno&&modo!=="datashow"){
+ document.body.classList.add("ead-admin");
+ $("quemLogado").textContent="⚙️ Administrador";
+ if(abaGuardada()==="config")mostrarAdmin();else irAba(abaGuardada()||"aulas")}
 })();
 </script>
 
 <script>
 /* ===== v4 — Projetos de treinamento =====
-   Cada projeto (ex.: Técnico de Segurança) tem vídeos selecionados e teste
+   Cada projeto (ex.: Técnico de Segurança) tem vídeos selecionados e avaliação
    próprios. Sem o SQL v4, segue só o projeto Líbero, como na v3. */
 (function(){
 "use strict";
@@ -879,7 +976,8 @@ function aplicarProjeto(){
  if(!atual)atual={id:PROJ,nome:PROJ,descricao:"",ativo:true};
  window.__eadProjetoNome=atual.nome;
  document.title="Treinamento EAD — "+atual.nome;
- $("cursoTitulo").textContent="🦺 Curso: "+atual.nome;
+ $("cursoTitulo").textContent=atual.nome;
+ var lp=$("loginProjeto");if(lp)lp.textContent=atual.nome;
  if(atual.descricao)$("cursoDesc").textContent=atual.descricao;
  $("dsTitulo").textContent="📽️ Apresentação — "+atual.nome;
  var ehLibero=PROJ===LIBERO;
@@ -893,8 +991,8 @@ function aplicarProjeto(){
  var html=opcoes.map(function(x){return '<option value="'+esc(x.id)+'"'+(x.id===PROJ?" selected":"")+">"+esc(x.nome)+(x.ativo===false?" (escondido)":"")+"</option>"}).join("");
  $("projetoSel").innerHTML=html;
  $("admProjetoSel").innerHTML=html;
- $("projetoMsg").textContent=ehLibero?"Projeto com as Aulas 1 e 2 e o teste de 20 perguntas do Líbero."
-  :"Projeto próprio: vídeos e teste selecionados pelo administrador para “"+atual.nome+"”.";
+ $("projetoMsg").textContent=ehLibero?"Projeto com as Aulas 1 e 2 e a avaliação de 20 perguntas do Líbero."
+  :"Projeto próprio: vídeos e avaliação selecionados pelo administrador para “"+atual.nome+"”.";
 }
 function carregarProjetos(){
  return fetch(SB+"/rest/v1/ead_projetos?select=id,nome,descricao,ativo,criado_em&order=criado_em.asc",{headers:hdrs()})
@@ -916,7 +1014,7 @@ window.admCriarProjeto=function(){
  fetch(SB+"/rest/v1/ead_projetos",{method:"POST",headers:hdrs({Prefer:"return=minimal"}),
   body:JSON.stringify({id:id,nome:nome,descricao:desc,ativo:true})})
  .then(function(r){if(!r.ok)throw new Error("http "+r.status);
-  $("projMsg").textContent="✅ Projeto “"+nome+"” criado. Abrindo ele para selecionar vídeos e montar o teste…";
+  $("projMsg").textContent="✅ Projeto “"+nome+"” criado. Abrindo ele para selecionar vídeos e montar a avaliação…";
   setTimeout(function(){trocarProjeto(id,"admin")},600)})
  .catch(function(){$("projMsg").textContent="⚠️ Não consegui criar no servidor. Rode o schema-ead-v4.sql 1 vez no Supabase e tente de novo."})};
 
@@ -924,13 +1022,13 @@ window.admProjetoAtivo=function(){
  var atual=null;projetos.forEach(function(x){if(x.id===PROJ)atual=x});
  if(!atual)return;
  var novo=atual.ativo===false;
- if(!novo&&!confirm("Esconder o projeto “"+atual.nome+"” da lista? Vídeos, teste e notas continuam guardados."))return;
+ if(!novo&&!confirm("Esconder o projeto “"+atual.nome+"” da lista? Vídeos, avaliação e notas continuam guardados."))return;
  fetch(SB+"/rest/v1/ead_projetos?id=eq."+encodeURIComponent(PROJ),{method:"PATCH",headers:hdrs({Prefer:"return=minimal"}),body:JSON.stringify({ativo:novo})})
  .then(function(r){if(!r.ok)throw new Error("http");atual.ativo=novo;aplicarProjeto();
   $("projMsg").textContent=novo?"Projeto visível na lista de novo.":"Projeto escondido da lista (nada foi apagado)."})
  .catch(function(){alert("Não consegui alterar no servidor. Rode o schema-ead-v4.sql e confira a internet.")})};
 
-/* ----- Perguntas do teste deste projeto ----- */
+/* ----- Perguntas da avaliação deste projeto ----- */
 function carregarPerguntas(){
  return fetch(SB+"/rest/v1/ead_perguntas?projeto=eq."+encodeURIComponent(PROJ)+"&select=id,pergunta,alternativas,correta,explicacao,ordem,ativo&order=ordem.asc,criado_em.asc",{headers:hdrs()})
  .then(function(r){if(!r.ok)throw new Error("http");return r.json()})
@@ -944,12 +1042,12 @@ function carregarPerguntas(){
  .catch(function(){perguntasProjeto=[];admRenderPerguntas(true);return perguntasProjeto})}
 function admRenderPerguntas(semServidor){
  var box=$("admPerguntas");if(!box)return;
- if(semServidor){box.innerHTML='<p class="hint">⚠️ Perguntas próprias precisam do schema-ead-v4.sql rodado 1 vez no Supabase.'+(PROJ===LIBERO?" Enquanto isso vale o teste fixo de 20 perguntas do Líbero.":"")+"</p>";return}
- if(!perguntasProjeto.length){box.innerHTML='<p class="hint">Nenhuma pergunta própria neste projeto ainda.'+(PROJ===LIBERO?" Vale o teste fixo de 20 perguntas do Líbero; se cadastrar perguntas aqui, elas passam a valer.":" Adicione acima ou copie as 20 do Líbero.")+"</p>";return}
+ if(semServidor){box.innerHTML='<p class="hint">⚠️ Perguntas próprias precisam do schema-ead-v4.sql rodado 1 vez no Supabase.'+(PROJ===LIBERO?" Enquanto isso vale a avaliação fixa de 20 perguntas do Líbero.":"")+"</p>";return}
+ if(!perguntasProjeto.length){box.innerHTML='<p class="hint">Nenhuma pergunta própria neste projeto ainda.'+(PROJ===LIBERO?" Vale a avaliação fixa de 20 perguntas do Líbero; se cadastrar perguntas aqui, elas passam a valer.":" Adicione acima ou copie as 20 do Líbero.")+"</p>";return}
  var h='<table class="notas"><tr><th>#</th><th>Pergunta</th><th>Certa</th><th>Estado</th><th>Ações</th></tr>';
  perguntasProjeto.forEach(function(q,i){
   h+="<tr><td>"+(i+1)+"</td><td>"+esc(q.pergunta)+"</td><td><b>"+"ABCD"[q.correta]+"</b></td>"+
-   "<td>"+(q.ativo===false?'<span class="pill no">escondida</span>':'<span class="pill ok">no teste</span>')+"</td>"+
+   "<td>"+(q.ativo===false?'<span class="pill no">escondida</span>':'<span class="pill ok">na avaliação</span>')+"</td>"+
    '<td><button class="btn small sec" onclick="admPerguntaAtiva(\''+esc(q.id)+'\','+(q.ativo===false?"true":"false")+')">'+(q.ativo===false?"Mostrar":"Esconder")+'</button> '+
    '<button class="btn small danger" onclick="admPerguntaExcluir(\''+esc(q.id)+'\')">Excluir</button></td></tr>'});
  box.innerHTML=h+"</table>"}
@@ -965,7 +1063,7 @@ window.admAdicionarPergunta=function(){
  fetch(SB+"/rest/v1/ead_perguntas",{method:"POST",headers:hdrs({Prefer:"return=minimal"}),body:JSON.stringify(rec)})
  .then(function(r){if(!r.ok)throw new Error("http");
   $("qPergunta").value=$("qExp").value="";[0,1,2,3].forEach(function(i){$("qAlt"+i).value=""});
-  $("qMsg").textContent="✅ Pergunta adicionada ao teste deste projeto.";
+  $("qMsg").textContent="✅ Pergunta adicionada à avaliação deste projeto.";
   return carregarPerguntas()})
  .catch(function(){$("qMsg").textContent="⚠️ Não consegui salvar. Rode o schema-ead-v4.sql 1 vez no Supabase e tente de novo."})};
 window.admCopiarTesteLibero=function(){
@@ -973,11 +1071,11 @@ window.admCopiarTesteLibero=function(){
  var existentes={};perguntasProjeto.forEach(function(q){existentes[q.pergunta.trim().toLowerCase()]=1});
  var novas=base.filter(function(q){return !existentes[q[0].trim().toLowerCase()]});
  if(!novas.length){$("qMsg").textContent="As 20 perguntas do Líbero já estão neste projeto.";return}
- if(!confirm("Copiar "+novas.length+" pergunta(s) do teste do Líbero para este projeto? Depois você pode esconder/excluir e adicionar as suas."))return;
+ if(!confirm("Copiar "+novas.length+" pergunta(s) da avaliação do Líbero para este projeto? Depois você pode esconder/excluir e adicionar as suas."))return;
  var recs=novas.map(function(q,i){return{id:novaPerguntaId()+i,projeto:PROJ,pergunta:q[0],alternativas:q[1],correta:q[2],explicacao:q[3]||"",ordem:perguntasProjeto.length+i+1,ativo:true}});
  fetch(SB+"/rest/v1/ead_perguntas",{method:"POST",headers:hdrs({Prefer:"return=minimal"}),body:JSON.stringify(recs)})
  .then(function(r){if(!r.ok)throw new Error("http");
-  $("qMsg").textContent="✅ Teste copiado: "+recs.length+" pergunta(s) agora são deste projeto.";
+  $("qMsg").textContent="✅ Avaliação copiada: "+recs.length+" pergunta(s) agora são deste projeto.";
   return carregarPerguntas()})
  .catch(function(){$("qMsg").textContent="⚠️ Não consegui copiar. Rode o schema-ead-v4.sql 1 vez no Supabase e tente de novo."})};
 window.admPerguntaAtiva=function(id,ativo){
@@ -985,7 +1083,7 @@ window.admPerguntaAtiva=function(id,ativo){
  .then(function(r){if(!r.ok)throw new Error("http");return carregarPerguntas()})
  .catch(function(){alert("Não consegui alterar no servidor.")})};
 window.admPerguntaExcluir=function(id){
- if(!confirm("Excluir esta pergunta do teste deste projeto?"))return;
+ if(!confirm("Excluir esta pergunta da avaliação deste projeto?"))return;
  fetch(SB+"/rest/v1/ead_perguntas?id=eq."+encodeURIComponent(id),{method:"DELETE",headers:hdrs({Prefer:"return=minimal"})})
  .then(function(r){if(!r.ok)throw new Error("http");return carregarPerguntas()})
  .catch(function(){alert("Não consegui excluir no servidor.")})};
