@@ -365,7 +365,7 @@ body.modo-datashow main{max-width:1280px}body.modo-datashow header h1{font-size:
 .linkbox{word-break:break-all;background:var(--bg);border:1px dashed var(--gold);border-radius:10px;padding:10px;font-size:14px;margin:6px 0}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}@media(max-width:640px){.grid2{grid-template-columns:1fr}}
 </style>
-<header><h1>🎓 Treinamento EAD <span class="badge">v2</span></h1><p>Cursos em vídeo narrado, teste e certificado</p></header>
+<header><h1>🎓 Treinamento EAD <span class="badge">v4</span></h1><p>Cursos em vídeo narrado, teste e certificado</p></header>
 <div class="topbar">
 <button class="btn small sec" onclick="abrirConfig()">⚙️ Configuração</button>
 <button class="btn small sec" onclick="irDatashow()">📽️ Apresentar no Datashow</button>
@@ -378,12 +378,23 @@ body.modo-datashow main{max-width:1280px}body.modo-datashow header h1{font-size:
 <p>
 <button class="btn" onclick="dsAula(1)">▶️ Aula 1 — Treinamento do Líbero</button>
 <button class="btn" onclick="dsAula(2)">▶️ Aula 2 — Checklist no Obrasoft</button>
+<span id="dsExtras"></span>
 <button class="btn ok" onclick="dsTelaCheia()">⛶ Tela cheia (Datashow)</button>
 <a class="btn sec" href="?modo=curso">Sair do modo Datashow</a></p>
-<p class="hint">Espelhe este aparelho no Datashow/TV ou abra este link direto no computador ligado ao projetor. Ao terminar a Aula 1, a Aula 2 entra sozinha. No fim da apresentação, envie o link do teste para cada funcionário fazer no próprio celular.</p></section>
+<p class="hint">Espelhe este aparelho no Datashow/TV ou abra este link direto no computador ligado ao projetor. Ao terminar uma aula, a próxima entra sozinha (incluindo os vídeos adicionados pelo administrador, que ficam guardados no servidor). No fim da apresentação, envie o link do teste para cada funcionário fazer no próprio celular.</p></section>
 
 <section class="card" id="adminPanel"><h2>⚙️ Configuração — administrador / técnico de segurança</h2>
 <p class="hint">Aqui o administrador cadastra as pessoas que vão fazer o teste (cada uma com seu <b>login e senha</b>), envia o link do teste e acompanha a <b>nota de cada um</b>.</p>
+<h3>📁 Projetos de treinamento</h3>
+<p class="hint">Crie um projeto novo com o nome que quiser (ex.: <b>Técnico de Segurança</b>), selecione os vídeos dele abaixo e monte o teste próprio dele. Cada projeto tem link de curso, link de teste e notas separados.</p>
+<label>Projeto que estou gerenciando</label><select id="admProjetoSel" onchange="trocarProjeto(this.value,'admin')"><option value="libero-seguranca-nts0392">Líbero de Segurança — NTS 0392</option></select>
+<div class="grid2">
+<div><label>Nome do projeto novo</label><input id="projNome" placeholder="Ex.: Técnico de Segurança"></div>
+<div><label>Descrição (opcional)</label><input id="projDesc" placeholder="Sobre o que é este treinamento"></div>
+</div>
+<button class="btn ok" onclick="admCriarProjeto()">➕ Criar projeto novo</button>
+<button class="btn sec" id="btnProjAtivo" onclick="admProjetoAtivo()">Esconder / mostrar projeto</button>
+<p class="hint" id="projMsg"></p>
 <h3>➕ Adicionar pessoa ao teste</h3>
 <div class="grid2">
 <div><label>Nome completo</label><input id="admNome" placeholder="Nome do funcionário"></div>
@@ -403,6 +414,35 @@ body.modo-datashow main{max-width:1280px}body.modo-datashow header h1{font-size:
 <div class="linkbox" id="linkCursoBox"></div>
 <button class="btn sec" onclick="copiarLink('curso')">Copiar link do curso</button>
 <button class="btn sec" onclick="copiarLink('datashow')">Copiar link do Datashow</button>
+<h3>🎬 Vídeos do curso (guardados no servidor)</h3>
+<p class="hint">O administrador pode adicionar mais vídeos quando quiser. O arquivo sobe para o <b>servidor (Supabase)</b> e o vídeo passa a reproduzir aqui no sistema — no celular, em qualquer aparelho e no Datashow — sem precisar publicar de novo.</p>
+<div class="grid2">
+<div><label>Título do vídeo</label><input id="vidTitulo" placeholder="Ex.: Aula 3 — Sinais manuais"></div>
+<div><label>Descrição (opcional)</label><input id="vidDesc" placeholder="Sobre o que é este vídeo"></div>
+</div>
+<label>Arquivo de vídeo (MP4 recomendado)</label>
+<input id="vidArquivo" type="file" accept="video/*">
+<button class="btn ok" id="btnAddVideo" onclick="admAdicionarVideo()">⬆️ Adicionar vídeo ao curso</button>
+<p class="hint" id="vidMsg"></p>
+<div id="admVideos"><p class="hint">Carregando vídeos do servidor…</p></div>
+<h4>✅ Selecionar vídeos já no servidor para este projeto</h4>
+<p class="hint">Marque os vídeos que fazem parte <b>deste projeto</b>. O mesmo vídeo pode estar em mais de um projeto; desmarcar tira só deste projeto, sem apagar do servidor.</p>
+<div id="admVideosSelecionar"><p class="hint">Carregando…</p></div>
+<h3>📝 Teste deste projeto (perguntas próprias)</h3>
+<p class="hint">Monte as perguntas do teste <b>deste projeto</b>. Aprovação com 70% dos acertos. Se quiser, comece copiando as 20 perguntas do Líbero e ajuste depois.</p>
+<button class="btn sec" onclick="admCopiarTesteLibero()">📋 Copiar as 20 perguntas do Líbero para este projeto</button>
+<div class="grid2">
+<div><label>Pergunta</label><input id="qPergunta" placeholder="Escreva a pergunta"></div>
+<div><label>Explicação da resposta (opcional)</label><input id="qExp" placeholder="Por que a resposta certa é essa"></div>
+<div><label>Alternativa A</label><input id="qAlt0" placeholder="Alternativa A"></div>
+<div><label>Alternativa B</label><input id="qAlt1" placeholder="Alternativa B"></div>
+<div><label>Alternativa C</label><input id="qAlt2" placeholder="Alternativa C"></div>
+<div><label>Alternativa D</label><input id="qAlt3" placeholder="Alternativa D"></div>
+<div><label>Resposta certa</label><select id="qCerta"><option value="0">A</option><option value="1">B</option><option value="2">C</option><option value="3">D</option></select></div>
+</div>
+<button class="btn ok" onclick="admAdicionarPergunta()">➕ Adicionar pergunta ao teste</button>
+<p class="hint" id="qMsg"></p>
+<div id="admPerguntas"><p class="hint">Carregando perguntas…</p></div>
 <h3>👥 Pessoas cadastradas</h3>
 <div id="admPessoas"><p class="hint">Carregando…</p></div>
 <h3>🏅 Notas de cada um</h3>
@@ -411,6 +451,11 @@ body.modo-datashow main{max-width:1280px}body.modo-datashow header h1{font-size:
 <button class="btn sec" onclick="admBaixarNotas()">⬇️ Baixar notas (planilha CSV)</button>
 <div id="admNotas"><p class="hint">Carregando…</p></div>
 <button class="btn danger" onclick="fecharConfig()">Fechar configuração</button></section>
+
+<section class="card so-curso" id="secProjetos"><h2>📁 Projeto de treinamento</h2>
+<p class="hint">Escolha o projeto: cada projeto tem os <b>seus vídeos</b> e o <b>seu teste</b> próprios (ex.: Líbero de Segurança, Técnico de Segurança). O administrador cria projetos novos na ⚙️ Configuração.</p>
+<label>Projeto</label><select id="projetoSel" onchange="trocarProjeto(this.value)"><option value="libero-seguranca-nts0392">Líbero de Segurança — NTS 0392</option></select>
+<p class="hint" id="projetoMsg"></p></section>
 
 <section class="card" id="loginAluno"><h2>🔐 Entrar para fazer o teste</h2>
 <div class="deslogado">
@@ -430,20 +475,22 @@ body.modo-datashow main{max-width:1280px}body.modo-datashow header h1{font-size:
 <label>Empresa / equipe</label><input id="empresa" placeholder="Ex.: REP">
 <p class="hint">O progresso fica salvo neste aparelho e o resultado da prova é enviado para o servidor quando houver internet. Sem internet, fica na fila e sobe depois.</p></section>
 
-<section class="card so-curso"><h2>🦺 Curso: Líbero de Segurança — NTS 0392</h2>
-<p class="hint">Treinamento completo a partir do material da REP: comando seguro das frentes de escavação mecanizada, ZEO, bandeira, regras de ouro, sinais manuais, içamento excepcional e checklist no Obrasoft.</p>
+<section class="card so-curso" id="secCurso"><h2 id="cursoTitulo">🦺 Curso: Líbero de Segurança — NTS 0392</h2>
+<p class="hint" id="cursoDesc">Treinamento completo a partir do material da REP: comando seguro das frentes de escavação mecanizada, ZEO, bandeira, regras de ouro, sinais manuais, içamento excepcional e checklist no Obrasoft.</p>
 <div class="bar"><i id="prog"></i></div><p class="hint" id="progTxt"></p></section>
 
-<section class="card so-curso"><h2>▶️ Aula 1 — Treinamento do Líbero de Segurança (13min46s)</h2>
+<section class="card so-curso" id="secAula1"><h2>▶️ Aula 1 — Treinamento do Líbero de Segurança (13min46s)</h2>
 <video id="v1" controls preload="metadata" src="videos/aula1-libero.mp4"></video>
 <button class="btn ok" onclick="marcar('aula1')">✅ Marcar aula 1 como assistida</button></section>
 
-<section class="card so-curso"><h2>▶️ Aula 2 — Como preencher o checklist no Obrasoft (5min04s)</h2>
+<section class="card so-curso" id="secAula2"><h2>▶️ Aula 2 — Como preencher o checklist no Obrasoft (5min04s)</h2>
 <video id="v2" controls preload="metadata" src="videos/aula2-checklist.mp4"></video>
 <button class="btn ok" onclick="marcar('aula2')">✅ Marcar aula 2 como assistida</button></section>
 
-<section class="card"><h2>📝 Teste do curso — 20 perguntas</h2>
-<p class="hint">Responda todas. Aprovação com <b>14 acertos ou mais (70%)</b>. Depois de enviar, aparece a explicação de cada pergunta. Se não passar, pode refazer.</p>
+<div id="aulasExtras"></div>
+
+<section class="card"><h2 id="quizTitulo">📝 Teste do curso — 20 perguntas</h2>
+<p class="hint" id="quizHint">Responda todas. Aprovação com <b>14 acertos ou mais (70%)</b>. Depois de enviar, aparece a explicação de cada pergunta. Se não passar, pode refazer.</p>
 <div id="quiz"></div>
 <button class="btn" id="btnEnviar" onclick="enviar()">Enviar respostas</button>
 <button class="btn sec" onclick="refazer()">Refazer teste</button>
@@ -461,27 +508,44 @@ body.modo-datashow main{max-width:1280px}body.modo-datashow header h1{font-size:
 <script>
 var SB_URL="https://pxgseazqbdsiqinrosio.supabase.co";
 var SB_KEY="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InB4Z3NlYXpxYmRzaXFpbnJvc2lvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY5MTMwNzksImV4cCI6MjExMjQ4OTA3OX0.D00byY4-gl_cq_DErYjOj2E335kQTkjDSz4e8VXgTPo";
-var CURSO="libero-seguranca-nts0392";
+var CURSO=(new URLSearchParams(location.search).get("projeto")||"libero-seguranca-nts0392").toLowerCase();
+window.CURSO=CURSO;window.__eadProjetoId=CURSO;
+window.__eadProjetoNome=(CURSO==="libero-seguranca-nts0392"?"Líbero de Segurança — NTS 0392":CURSO);
 var PERGUNTAS=[["Qual é o objetivo principal do treinamento do Líbero de Segurança (NTS 0392)?", ["Aumentar a velocidade da escavação", "Padronizar a atuação do Líbero e as decisões de liberação e paralisação nas frentes de escavação", "Substituir a APR e a permissão de trabalho", "Ensinar o operador a trabalhar sem comunicação"], 1, "O objetivo é padronizar o comando seguro, a comunicação e as decisões de liberação/paralisação."], ["Sem o Líbero de Segurança presente na frente com escavação mecanizada, o que acontece?", ["A atividade pode começar devagar", "É condição impeditiva: a frente não começa", "Só o içamento fica proibido", "A atividade pode começar com o encarregado no lugar"], 1, "A ausência do Líbero impede o início da atividade."], ["Quem pode exercer as funções de operador e de Líbero?", ["Qualquer trabalhador com experiência", "Apenas o encarregado da frente", "Profissionais subcontratados capacitados", "Somente profissionais não subcontratados, capacitados, aptos e autorizados"], 3, "É vedado o exercício por profissionais subcontratados; exige capacitação, aptidão e autorização."], ["O que o crachá do operador e do Líbero deve conter e como deve estar?", ["Nome e telefone, opcional", "Nome apenas, guardado no bolso", "Nome, foto, função autorizada e validade, visível", "Só a foto da empresa"], 2, "Crachá visível com nome, foto, função autorizada e validade."], ["No início de cada turno e a cada mudança de condição, o Líbero deve:", ["Apenas observar a máquina", "Conduzir o rito de segurança e preencher o checklist de liberação no Obrasoft com registros fotográficos", "Assinar a folha no fim do dia", "Liberar verbalmente sem registro"], 1, "Rito de segurança + checklist no Obrasoft antes da liberação."], ["Onde o Líbero deve permanecer durante a operação?", ["Fora da vala, no campo de visão do operador e fora da trajetória do braço e da projeção da carga", "Atrás da máquina", "Em cima da máquina", "Dentro da vala, perto da concha"], 0, "Fora da vala, visível ao operador e fora da trajetória/projeção."], ["Se o Líbero precisar se ausentar, o que deve ocorrer?", ["O operador assume o balizamento", "Basta avisar pelo rádio e sair", "A operação continua com a equipe", "Outro Líbero capacitado deve assumir formalmente a função"], 3, "Não se ausentar sem substituto capacitado assumindo formalmente."], ["Antes do primeiro acionamento do turno e ao retomar, o operador deve:", ["Nada, o Líbero avisa", "Acelerar a máquina para testar", "Dar três toques curtos de buzina no primeiro acionamento e um toque ao retomar", "Buzinar continuamente"], 2, "Três toques curtos no primeiro acionamento; um toque na retomada."], ["O operador deve paralisar imediatamente quando:", ["A vala estiver quase pronta", "Perder o contato visual com o Líbero ou identificar pessoa na ZEO", "O rádio estiver com bateria cheia", "A equipe pedir para acelerar"], 1, "Perda de contato visual ou pessoa na ZEO = parada imediata."], ["Quais itens identificam obrigatoriamente o Líbero?", ["Colete e capacete vermelhos fluorescentes, apito, bastão luminoso à noite, rádio e cartão com nome e foto", "Somente o colete vermelho", "Capacete azul e apito", "Colete amarelo e capacete branco"], 0, "Identificação completa em vermelho fluorescente, com apito, rádio e cartão."], ["O que é a ZEO e como é dimensionada?", ["Área dentro da vala", "Faixa de pedestres da obra", "Zona de espera dos veículos, tamanho fixo de 5 m", "Área ao redor da máquina onde pessoas são proibidas; raio = alcance horizontal máximo do braço + folga de segurança, medido do centro de giro"], 3, "ZEO: alcance máximo do braço + folga, a partir do centro de giro da torre."], ["Bandeira de estado da vala hasteada significa:", ["Içamento autorizado", "Vala vazia, máquina liberada", "Há trabalhador dentro da vala: proibido acionar ou movimentar a máquina", "Fim do turno"], 2, "Hasteada = trabalhador na vala, máquina proibida. Recolhida = vala vazia."], ["Quem pode alterar o estado sinalizado pela bandeira?", ["O operador", "Qualquer trabalhador da equipe", "Somente o Líbero de Segurança", "O encarregado, por telefone"], 2, "Apenas o Líbero hasteia e recolhe a bandeira."], ["Qual conjunto resume as regras de ouro?", ["Não iniciar sem Líbero, todos fora da ZEO, ninguém na vala com máquina operando, em dúvida pare, sem contato visual não opere", "Confiar na experiência da equipe", "Trabalhar com um sinaleiro para cada máquina ao mesmo tempo", "Começar rápido e parar só em acidente"], 0, "Regras de ouro do treinamento, incluindo 'em dúvida, pare'."], ["O sinal de parada de emergência é:", ["Braços abertos para os lados", "Apontar para baixo com os dois braços", "Um braço erguido com a palma ao operador", "Os dois braços cruzados acima da cabeça"], 3, "Dois braços cruzados acima da cabeça = parada de emergência."], ["No içamento com retroescavadeira, abaixar as patolas é sinalizado e serve para:", ["Mãos abrindo; abrir a concha", "Ambos os braços apontando para baixo; estabilizar a máquina antes de movimentar a carga", "Um braço para cima; acelerar o giro", "Braços cruzados; parar o motor"], 1, "Patolas estabilizam a máquina, requisito antes de qualquer carga."], ["O içamento com retroescavadeira é considerado:", ["Rotina normal da escavação", "Excepcional: exige justificativa técnica, APR específica, plano de içamento e autorização formal", "Permitido sem plano se a carga for leve", "Proibido em qualquer situação"], 1, "Içamento excepcional, com plano, APR e autorização formal."], ["Durante o içamento, é proibido:", ["Pessoa sob a carga suspensa ou na sua projeção e trabalhador dentro da vala", "Isolar a área", "Comunicação por sinais", "Usar corda guia"], 0, "Ninguém sob a carga/projeção nem dentro da vala."], ["No checklist do Obrasoft, requisito impeditivo não atendido significa:", ["Marcar 'Não se Aplica' e seguir", "Apenas registrar observação", "Pode iniciar e regularizar depois", "A atividade não pode ser iniciada até a regularização; não inicie sem o checklist aprovado"], 3, "Impeditivo não atendido bloqueia o início."], ["Quais documentos devem estar na pasta física da frente de serviço?", ["Nenhum, tudo fica no celular", "Somente a APR", "APR, permissão de trabalho, projeto executivo de escavação/escoramento, plano de emergência, mapa de interferências e autorizações assinadas", "Apenas o projeto"], 2, "Sem a pasta completa, a frente não começa."]];
 var estado={assistidas:{},aprovado:false,acertos:0};
-try{estado=JSON.parse(localStorage.getItem("ead-libero-v1")||JSON.stringify(estado))}catch(e){}
-function salvar(){try{localStorage.setItem("ead-libero-v1",JSON.stringify(estado))}catch(e){}progresso()}
-function progresso(){var n=(estado.assistidas.aula1?1:0)+(estado.assistidas.aula2?1:0);var p=Math.round(n/2*100);document.getElementById("prog").style.width=p+"%";document.getElementById("progTxt").textContent=n+" de 2 aulas assistidas ("+p+"%)"+(estado.aprovado?" · Teste aprovado com "+estado.acertos+"/20":"")}
+var ESTADO_KEY=(CURSO==="libero-seguranca-nts0392"?"ead-libero-v1":"ead-projeto-"+CURSO);
+try{estado=JSON.parse(localStorage.getItem(ESTADO_KEY)||JSON.stringify(estado))}catch(e){}
+function salvar(){try{localStorage.setItem(ESTADO_KEY,JSON.stringify(estado))}catch(e){}progresso()}
+window.__eadTotalAulas=(CURSO==="libero-seguranca-nts0392"?2:0);
+function progresso(){var total=window.__eadTotalAulas;if(total==null)total=2;var n=0;for(var k in estado.assistidas)if(estado.assistidas[k])n++;if(n>total)n=total;var p=total?Math.round(n/total*100):0;document.getElementById("prog").style.width=p+"%";document.getElementById("progTxt").textContent=n+" de "+total+" aulas assistidas ("+p+"%)"+(estado.aprovado?" · Teste aprovado com "+estado.acertos+"/"+(estado.total||20):"")}
+window.__eadMarcar=marcar;window.__eadProgresso=progresso;
 function marcar(a){estado.assistidas[a]=true;salvar()}
 ["v1","v2"].forEach(function(id,i){document.getElementById(id).addEventListener("ended",function(){marcar(i?"aula2":"aula1")})});
 var quiz=document.getElementById("quiz");
-PERGUNTAS.forEach(function(q,i){var d=document.createElement("div");d.className="q";var h="<b>"+(i+1)+". "+q[0]+"</b>";q[1].forEach(function(a,j){h+='<label class="alt" id="alt-'+i+'-'+j+'"><input type="radio" name="q'+i+'" value="'+j+'">'+a+"</label>"});h+='<div class="exp" id="exp-'+i+'">💡 '+q[3]+"</div>";d.innerHTML=h;quiz.appendChild(d)});
+window.__eadPerguntasBase=PERGUNTAS;
+function escQ(t){return String(t==null?"":t).replace(/&/g,"&amp;").replace(/</g,"&lt;")}
+function renderQuiz(){
+ quiz.innerHTML="";
+ if(!PERGUNTAS.length){quiz.innerHTML='<p class="hint">Este projeto ainda não tem perguntas cadastradas. O administrador monta o teste na ⚙️ Configuração, em “Teste deste projeto”.</p>';}
+ PERGUNTAS.forEach(function(q,i){var d=document.createElement("div");d.className="q";var h="<b>"+(i+1)+". "+escQ(q[0])+"</b>";q[1].forEach(function(a,j){h+='<label class="alt" id="alt-'+i+'-'+j+'"><input type="radio" name="q'+i+'" value="'+j+'">'+escQ(a)+"</label>"});h+='<div class="exp" id="exp-'+i+'">💡 '+escQ(q[3]||"")+"</div>";d.innerHTML=h;quiz.appendChild(d)});
+ var min=Math.ceil(PERGUNTAS.length*0.7);
+ document.getElementById("quizTitulo").textContent="📝 Teste do curso — "+PERGUNTAS.length+" pergunta"+(PERGUNTAS.length===1?"":"s");
+ document.getElementById("quizHint").innerHTML="Responda todas. Aprovação com <b>"+min+" acertos ou mais (70%)</b>. Depois de enviar, aparece a explicação de cada pergunta. Se não passar, pode refazer.";
+}
+window.__eadSetPerguntas=function(lista){PERGUNTAS=lista||[];renderQuiz()};
+renderQuiz();
 function enviar(){
+ if(!PERGUNTAS.length){alert("Este projeto ainda não tem perguntas. O administrador precisa montar o teste na Configuração.");return}
  if(window.__eadExigeLogin&&!window.__eadAluno){alert("Entre com seu login e senha (cadastrados pelo administrador) antes de enviar o teste.");document.getElementById("loginAluno").scrollIntoView({behavior:"smooth"});return}
  var nome=(window.__eadAluno?window.__eadAluno.nome:document.getElementById("aluno").value.trim());if(!nome){alert("Preencha o nome completo do aluno.");return}
  var resp=[],acertos=0;
  for(var i=0;i<PERGUNTAS.length;i++){var s=document.querySelector('input[name="q'+i+'"]:checked');if(!s){alert("Responda a pergunta "+(i+1)+".");return}resp.push(+s.value);if(+s.value===PERGUNTAS[i][2])acertos++}
  PERGUNTAS.forEach(function(q,i){document.getElementById("alt-"+i+"-"+q[2]).classList.add("certa");if(resp[i]!==q[2])document.getElementById("alt-"+i+"-"+resp[i]).classList.add("errada");document.getElementById("exp-"+i).style.display="block"});
- var ok=acertos>=14;estado.aprovado=ok;estado.acertos=acertos;salvar();
+ var total=PERGUNTAS.length,minimo=Math.ceil(total*0.7);var ok=acertos>=minimo;estado.aprovado=ok;estado.acertos=acertos;estado.total=total;salvar();
  var r=document.getElementById("resultado");r.className=ok?"aprovado":"reprovado";
- var nota=Math.round(acertos/20*100)/10;
- r.textContent=ok?("🎉 Aprovado! Nota "+nota.toFixed(1).replace(".",",")+" — "+acertos+"/20 ("+Math.round(acertos/20*100)+"%). Assine abaixo e gere o certificado."):("Não aprovado. Nota "+nota.toFixed(1).replace(".",",")+" — "+acertos+"/20. Refaça o teste — precisa de 14 acertos (nota 7,0).");
- var rec={id:Date.now().toString(36)+Math.random().toString(36).slice(2,8),curso:CURSO,login:(window.__eadAluno?window.__eadAluno.login:null),nota:nota,aluno:nome,funcao:document.getElementById("funcao").value.trim(),empresa:document.getElementById("empresa").value.trim(),acertos:acertos,total:20,aprovado:ok,respostas:resp,criado_em:new Date().toISOString()};
+ var nota=Math.round(acertos/total*100)/10;
+ r.textContent=ok?("🎉 Aprovado! Nota "+nota.toFixed(1).replace(".",",")+" — "+acertos+"/"+total+" ("+Math.round(acertos/total*100)+"%). Assine abaixo e gere o certificado."):("Não aprovado. Nota "+nota.toFixed(1).replace(".",",")+" — "+acertos+"/"+total+". Refaça o teste — precisa de "+minimo+" acertos (nota 7,0).");
+ var rec={id:Date.now().toString(36)+Math.random().toString(36).slice(2,8),curso:CURSO,login:(window.__eadAluno?window.__eadAluno.login:null),nota:nota,aluno:nome,funcao:document.getElementById("funcao").value.trim(),empresa:document.getElementById("empresa").value.trim(),acertos:acertos,total:total,aprovado:ok,respostas:resp,criado_em:new Date().toISOString()};
  enviarServidor(rec);r.scrollIntoView({behavior:"smooth"})}
 function enviarServidor(rec){
  var fila=[];try{fila=JSON.parse(localStorage.getItem("ead-fila")||"[]")}catch(e){}
@@ -504,19 +568,19 @@ cv.addEventListener("pointermove",function(e){if(!desenhando)return;var p=pos(e)
 ["pointerup","pointercancel"].forEach(function(ev){cv.addEventListener(ev,function(){desenhando=false})});
 function limparSig(){ctx.clearRect(0,0,cv.width,cv.height);assinou=false}
 function gerarCert(){
- if(!estado.aprovado){alert("O certificado só sai depois da aprovação no teste (14/20).");return}
+ if(!estado.aprovado){alert("O certificado só sai depois da aprovação no teste (70% de acertos).");return}
  var nome=document.getElementById("aluno").value.trim();if(!nome){alert("Preencha o nome do aluno.");return}
  if(!assinou){alert("Assine no quadro azul antes de gerar.");return}
  var data=new Date().toLocaleDateString("pt-BR");
  var c=document.getElementById("cert");c.style.display="block";
- c.innerHTML="<h2>🏆 Certificado de Conclusão</h2><p>Certificamos que</p><p class='nome'>"+nome.replace(/</g,"&lt;")+"</p><p>concluiu o curso <b>Líbero de Segurança — NTS 0392</b> (vídeos narrados + teste),<br>com nota <b>"+(Math.round(estado.acertos/20*100)/10).toFixed(1).replace('.',',')+"</b> — aproveitamento de <b>"+estado.acertos+"/20 ("+Math.round(estado.acertos/20*100)+"%)</b>, em "+data+".</p><p><img src='"+cv.toDataURL("image/png")+"' alt='Assinatura'></p><p>___________________________<br>Assinatura do aluno</p><p class='hint'>Desenvolvido por Claudinho Maceió</p>";
+ c.innerHTML="<h2>🏆 Certificado de Conclusão</h2><p>Certificamos que</p><p class='nome'>"+nome.replace(/</g,"&lt;")+"</p><p>concluiu o curso <b>"+escQ(window.__eadProjetoNome||"Líbero de Segurança — NTS 0392")+"</b> (vídeos narrados + teste),<br>com nota <b>"+(Math.round(estado.acertos/(estado.total||20)*100)/10).toFixed(1).replace('.',',')+"</b> — aproveitamento de <b>"+estado.acertos+"/"+(estado.total||20)+" ("+Math.round(estado.acertos/(estado.total||20)*100)+"%)</b>, em "+data+".</p><p><img src='"+cv.toDataURL("image/png")+"' alt='Assinatura'></p><p>___________________________<br>Assinatura do aluno</p><p class='hint'>Desenvolvido por Claudinho Maceió</p>";
  document.getElementById("btnPrint").style.display="inline-block";c.scrollIntoView({behavior:"smooth"})}
 progresso();flushFila();
 if("serviceWorker" in navigator){window.addEventListener("load",function(){navigator.serviceWorker.register("sw.js").catch(function(){})})}
 </script>
 
 <script>
-/* ===== v2 — login por pessoa, configuração do administrador, link do teste,
+/* ===== v2/v3 — login por pessoa, configuração do administrador, link do teste,
    notas de cada um e modo Datashow. Não quebra a v1: sem ninguém cadastrado
    (ou sem a tabela nova), o teste continua pelo nome, como antes. ===== */
 (function(){
@@ -533,7 +597,7 @@ var modo=(new URLSearchParams(location.search).get("modo")||"curso").toLowerCase
 if(modo==="teste")document.body.classList.add("modo-teste");
 if(modo==="datashow")document.body.classList.add("modo-datashow");
 function baseLink(){return location.origin+location.pathname}
-function linkModo(m){return baseLink()+"?modo="+m}
+function linkModo(m){return baseLink()+"?modo="+m+"&projeto="+encodeURIComponent(window.__eadProjetoId||"libero-seguranca-nts0392")}
 window.copiarLink=function(m){
  var url=linkModo(m);
  function feito(){alert("Link copiado:\n"+url)}
@@ -541,17 +605,20 @@ window.copiarLink=function(m){
  else prompt("Copie o link:",url)};
 window.enviarLinkTeste=function(){
  var url=linkModo("teste");
- var txt="Olá! Faça o teste do treinamento Líbero de Segurança neste link, entrando com seu login e senha: "+url;
- if(navigator.share){navigator.share({title:"Teste — Treinamento Líbero de Segurança",text:txt,url:url}).catch(function(){})}
+ var txt="Olá! Faça o teste do treinamento "+(window.__eadProjetoNome||"")+" neste link, entrando com seu login e senha: "+url;
+ if(navigator.share){navigator.share({title:"Teste — "+(window.__eadProjetoNome||"Treinamento"),text:txt,url:url}).catch(function(){})}
  else window.open("https://wa.me/?text="+encodeURIComponent(txt),"_blank")};
 window.irDatashow=function(){location.href=linkModo("datashow")};
 /* Datashow */
 var dsAtual=1;
-window.dsAula=function(n){dsAtual=n;var v=$("dsVideo");v.src=n===2?"videos/aula2-checklist.mp4":"videos/aula1-libero.mp4";
- $("dsTitulo").textContent=n===2?"📽️ Aula 2 — Como preencher o checklist no Obrasoft":"📽️ Aula 1 — Treinamento do Líbero de Segurança";
+var BASE_AULAS=((window.__eadProjetoId||"libero-seguranca-nts0392")==="libero-seguranca-nts0392")?2:0;
+var dsPlaylist=BASE_AULAS?[{titulo:"📽️ Aula 1 — Treinamento do Líbero de Segurança",src:"videos/aula1-libero.mp4"},
+ {titulo:"📽️ Aula 2 — Como preencher o checklist no Obrasoft",src:"videos/aula2-checklist.mp4"}]:[];
+window.dsAula=function(n){dsAtual=n;var item=dsPlaylist[n-1]||dsPlaylist[0];if(!item){$("dsTitulo").textContent="📽️ Este projeto ainda não tem vídeos selecionados.";return}var v=$("dsVideo");v.src=item.src;
+ $("dsTitulo").textContent=item.titulo;
  v.play().catch(function(){})};
 window.dsTelaCheia=function(){var v=$("dsVideo");if(v.requestFullscreen)v.requestFullscreen();v.play().catch(function(){})};
-var dsv=$("dsVideo");if(dsv)dsv.addEventListener("ended",function(){if(dsAtual===1)dsAula(2)});
+var dsv=$("dsVideo");if(dsv)dsv.addEventListener("ended",function(){if(dsAtual<dsPlaylist.length)dsAula(dsAtual+1)});
 /* Aluno logado */
 window.__eadAluno=null;window.__eadExigeLogin=false;
 function aplicarAluno(a){
@@ -609,14 +676,14 @@ function mostrarAdmin(){
  $("linkTesteBox").textContent=linkModo("teste");
  $("linkCursoBox").textContent=linkModo("curso")+"  ·  Datashow: "+linkModo("datashow");
  $("adminPanel").scrollIntoView({behavior:"smooth"});
- admCarregarPessoas();admCarregarNotas()}
+ admCarregarPessoas();admCarregarNotas();admCarregarVideos();if(window.__eadAdmProjeto)window.__eadAdmProjeto()}
 var pessoas=[];
 function admCarregarPessoas(){
  fetch(SB+"/rest/v1/ead_alunos?select=login,nome,funcao,empresa,senha_hash,ativo,criado_em&order=nome.asc",{headers:hdrs()})
  .then(function(r){if(!r.ok)throw new Error("http "+r.status);return r.json()})
  .then(function(rows){pessoas=rows||[];lsSet("ead-alunos-cache",pessoas);admRenderPessoas()})
  .catch(function(){pessoas=lsGet("ead-alunos-cache",[]);
-  $("admPessoas").innerHTML='<p class="hint">⚠️ Não consegui ler do servidor (tabela nova ainda não criada ou sem internet). Rode o arquivo schema-ead-v2.sql 1 vez no Supabase. Mostrando o que está neste aparelho:</p>';
+  $("admPessoas").innerHTML='<p class="hint">⚠️ Não consegui ler do servidor (tabela nova ainda não criada ou sem internet). Rode o arquivo schema-ead-v4.sql 1 vez no Supabase. Mostrando o que está neste aparelho:</p>';
   admRenderPessoas(true)})}
 function admRenderPessoas(manterAviso){
  var aviso=manterAviso?$("admPessoas").innerHTML:"";
@@ -640,7 +707,7 @@ window.admAdicionar=function(){
   $("admNome").value=$("admLogin").value=$("admSenha").value="";
   $("admMsg").textContent="✅ "+rec.nome+" cadastrado(a) com login “"+rec.login+"”. Envie o link do teste para a pessoa.";
   admRenderPessoas()})
- .catch(function(){$("admMsg").textContent="⚠️ Não consegui salvar no servidor. Rode o schema-ead-v2.sql 1 vez no Supabase e confira a internet; depois adicione de novo."})};
+ .catch(function(){$("admMsg").textContent="⚠️ Não consegui salvar no servidor. Rode o schema-ead-v4.sql 1 vez no Supabase e confira a internet; depois adicione de novo."})};
 window.admAtivo=function(login,ativo){
  if(!ativo&&!confirm("Desativar o acesso de "+login+"? As notas dele(a) continuam guardadas."))return;
  fetch(SB+"/rest/v1/ead_alunos?login=eq."+encodeURIComponent(login),{method:"PATCH",headers:hdrs({Prefer:"return=minimal"}),body:JSON.stringify({ativo:ativo})})
@@ -653,6 +720,109 @@ window.admNovaSenha=function(login){
   return fetch(SB+"/rest/v1/ead_alunos?login=eq."+encodeURIComponent(login),{method:"PATCH",headers:hdrs({Prefer:"return=minimal"}),body:JSON.stringify({senha_hash:hash})})})
  .then(function(r){if(!r.ok)throw new Error("http");alert("Senha de "+login+" trocada. Avise a pessoa.")})
  .catch(function(){alert("Não consegui trocar no servidor. Confira a internet.")})};
+/* ===== v3 — vídeos adicionados pelo administrador, guardados no servidor
+   (bucket ead-videos do Supabase) e reproduzidos no sistema.
+   Sem a tabela/bucket (SQL v3 não rodado), o curso segue só com as
+   Aulas 1 e 2, como na v2 — nada quebra. ===== */
+var BUCKET="ead-videos";
+var videosServidor=[];
+function urlVideo(v){return v.url||(SB+"/storage/v1/object/public/"+BUCKET+"/"+v.arquivo)}
+function carregarVideosServidor(){
+ var proj=window.__eadProjetoId||"libero-seguranca-nts0392";
+ var todos=fetch(SB+"/rest/v1/ead_videos?select=id,curso,titulo,descricao,arquivo,url,ordem,ativo,criado_em&order=ordem.asc,criado_em.asc",{headers:hdrs()})
+  .then(function(r){if(!r.ok)throw new Error("http "+r.status);return r.json()});
+ var selecao=fetch(SB+"/rest/v1/ead_projeto_videos?projeto=eq."+encodeURIComponent(proj)+"&select=video_id",{headers:hdrs()})
+  .then(function(r){if(!r.ok)throw new Error("sem-join");return r.json()})
+  .then(function(rows){return (rows||[]).map(function(x){return x.video_id})})
+  .catch(function(){return null});
+ return Promise.all([todos,selecao])
+ .then(function(res){
+  var rows=res[0]||[],sel=res[1];
+  videosServidor=(sel===null)?rows.filter(function(v){return v.curso===proj})
+   :rows.filter(function(v){return sel.indexOf(v.id)>=0||v.curso===proj&&sel.length===0&&proj==="libero-seguranca-nts0392"});
+  lsSet("ead-videos-cache-"+proj,videosServidor);renderAulasExtras();return videosServidor})
+ .catch(function(){videosServidor=lsGet("ead-videos-cache-"+proj,[]);renderAulasExtras();return videosServidor})}
+window.__eadRecarregarVideos=function(){return carregarVideosServidor().then(function(){admRenderVideos()})};
+function renderAulasExtras(){
+ var ativos=videosServidor.filter(function(v){return v.ativo!==false});
+ window.__eadTotalAulas=BASE_AULAS+ativos.length;
+ var box=$("aulasExtras");if(box){
+  box.innerHTML=ativos.map(function(v,i){
+   return '<section class="card so-curso"><h2>▶️ '+esc(v.titulo)+'</h2>'+
+    (v.descricao?'<p class="hint">'+esc(v.descricao)+'</p>':'')+
+    '<video controls preload="metadata" src="'+esc(urlVideo(v))+'" data-ead-video="'+esc(v.id)+'"></video>'+
+    '<button class="btn ok" onclick="marcar(\'video-'+esc(v.id)+'\')">✅ Marcar como assistida</button></section>'}).join("");
+  box.querySelectorAll("video[data-ead-video]").forEach(function(el){
+   el.addEventListener("ended",function(){if(window.__eadMarcar)window.__eadMarcar("video-"+el.getAttribute("data-ead-video"))})});}
+ /* Datashow: playlist = Aulas 1 e 2 + vídeos do servidor */
+ dsPlaylist=dsPlaylist.slice(0,BASE_AULAS).concat(ativos.map(function(v){return{titulo:"📽️ "+v.titulo,src:urlVideo(v)}}));
+ var dsx=$("dsExtras");if(dsx)dsx.innerHTML=ativos.map(function(v,i){
+  return ' <button class="btn" onclick="dsAula('+(i+1+BASE_AULAS)+')">▶️ '+esc(v.titulo)+'</button>'}).join("");
+ if(window.__eadProgresso)window.__eadProgresso()}
+function admCarregarVideos(){
+ carregarVideosServidor().then(function(){admRenderVideos()})}
+function admRenderVideos(){
+ var box=$("admVideos");if(!box)return;
+ if(!videosServidor.length){box.innerHTML='<p class="hint">Nenhum vídeo selecionado para este projeto ainda. Adicione um vídeo acima ou selecione um já guardado no servidor, logo abaixo. (Se o envio falhar, rode o schema-ead-v4.sql 1 vez no Supabase.)</p>';return}
+ var h='<table class="notas"><tr><th>Vídeo (no servidor)</th><th>Estado</th><th>Ações</th></tr>';
+ videosServidor.forEach(function(v){
+  h+="<tr><td><b>"+esc(v.titulo)+"</b>"+(v.descricao?"<br><span class='hint'>"+esc(v.descricao)+"</span>":"")+"</td>"+
+   "<td>"+(v.ativo===false?'<span class="pill no">escondido</span>':'<span class="pill ok">no curso</span>')+"</td>"+
+   '<td><button class="btn small sec" onclick="admVideoAtivo(\''+esc(v.id)+'\','+(v.ativo===false?'true':'false')+')">'+(v.ativo===false?"Mostrar":"Esconder")+'</button> '+
+   '<button class="btn small danger" onclick="admVideoExcluir(\''+esc(v.id)+'\')">Excluir</button></td></tr>'});
+ box.innerHTML=h+"</table>"}
+window.admAdicionarVideo=function(){
+ var titulo=$("vidTitulo").value.trim(),desc=$("vidDesc").value.trim();
+ var arq=$("vidArquivo").files&&$("vidArquivo").files[0];
+ if(!titulo){$("vidMsg").textContent="Dê um título ao vídeo (ex.: Aula 3 — …).";return}
+ if(!arq){$("vidMsg").textContent="Escolha o arquivo de vídeo do aparelho.";return}
+ if(videosServidor.some(function(v){return v.titulo.trim().toLowerCase()===titulo.toLowerCase()})){
+  $("vidMsg").textContent="⚠️ Já existe um vídeo com esse título. Use outro título para não duplicar.";return}
+ var ext=(arq.name.split(".").pop()||"mp4").toLowerCase().replace(/[^a-z0-9]/g,"")||"mp4";
+ var id=Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+ var caminho=(window.CURSO||"libero-seguranca-nts0392")+"/"+id+"."+ext;
+ var btn=$("btnAddVideo");btn.disabled=true;
+ $("vidMsg").textContent="Enviando o vídeo para o servidor… 0% (não feche esta tela)";
+ var xhr=new XMLHttpRequest();
+ xhr.open("POST",SB+"/storage/v1/object/"+BUCKET+"/"+caminho);
+ xhr.setRequestHeader("apikey",KEY);xhr.setRequestHeader("Authorization","Bearer "+KEY);
+ xhr.setRequestHeader("Content-Type",arq.type||"video/mp4");xhr.setRequestHeader("x-upsert","false");
+ xhr.upload.onprogress=function(e){if(e.lengthComputable)$("vidMsg").textContent="Enviando o vídeo para o servidor… "+Math.round(e.loaded/e.total*100)+"% (não feche esta tela)"};
+ xhr.onerror=function(){btn.disabled=false;$("vidMsg").textContent="⚠️ Falha de rede no envio. Confira a internet e tente de novo."};
+ xhr.onload=function(){
+  if(xhr.status<200||xhr.status>=300){btn.disabled=false;
+   $("vidMsg").textContent="⚠️ O servidor recusou o vídeo (código "+xhr.status+"). Rode o schema-ead-v4.sql 1 vez no Supabase (cria o espaço de vídeos) e tente de novo.";return}
+  var url=SB+"/storage/v1/object/public/"+BUCKET+"/"+caminho;
+  var rec={id:id,curso:(window.CURSO||"libero-seguranca-nts0392"),titulo:titulo,descricao:desc,arquivo:caminho,url:url,ordem:videosServidor.length+BASE_AULAS+1,ativo:true};
+  fetch(SB+"/rest/v1/ead_videos",{method:"POST",headers:hdrs({Prefer:"return=minimal"}),body:JSON.stringify(rec)})
+  .then(function(r){if(!r.ok)throw new Error("http "+r.status);
+   return fetch(SB+"/rest/v1/ead_projeto_videos",{method:"POST",headers:hdrs({Prefer:"resolution=ignore-duplicates,return=minimal"}),body:JSON.stringify({projeto:rec.curso,video_id:rec.id})}).catch(function(){})})
+  .then(function(){
+   videosServidor.push(rec);lsSet("ead-videos-cache",videosServidor);
+   $("vidTitulo").value=$("vidDesc").value="";$("vidArquivo").value="";btn.disabled=false;
+   $("vidMsg").textContent="✅ Vídeo guardado no servidor e já reproduzindo no curso (celular, qualquer aparelho e Datashow).";
+   renderAulasExtras();admRenderVideos()})
+  .catch(function(){btn.disabled=false;
+   $("vidMsg").textContent="⚠️ O arquivo subiu, mas não consegui cadastrar o vídeo na lista. Rode o schema-ead-v4.sql 1 vez no Supabase e adicione de novo."})};
+ xhr.send(arq)};
+window.admVideoAtivo=function(id,ativo){
+ fetch(SB+"/rest/v1/ead_videos?id=eq."+encodeURIComponent(id),{method:"PATCH",headers:hdrs({Prefer:"return=minimal"}),body:JSON.stringify({ativo:ativo})})
+ .then(function(r){if(!r.ok)throw new Error("http");
+  videosServidor.forEach(function(v){if(v.id===id)v.ativo=ativo});
+  lsSet("ead-videos-cache",videosServidor);renderAulasExtras();admRenderVideos()})
+ .catch(function(){alert("Não consegui alterar no servidor. Confira a internet.")})};
+window.admVideoExcluir=function(id){
+ var v=null;videosServidor.forEach(function(x){if(x.id===id)v=x});
+ if(!v||!confirm("Excluir o vídeo “"+v.titulo+"” do servidor e do curso?"))return;
+ fetch(SB+"/rest/v1/ead_videos?id=eq."+encodeURIComponent(id),{method:"DELETE",headers:hdrs({Prefer:"return=minimal"})})
+ .then(function(r){if(!r.ok)throw new Error("http");
+  return fetch(SB+"/storage/v1/object/"+BUCKET+"/"+v.arquivo,{method:"DELETE",headers:hdrs()}).catch(function(){})})
+ .then(function(){videosServidor=videosServidor.filter(function(x){return x.id!==id});
+  lsSet("ead-videos-cache",videosServidor);renderAulasExtras();admRenderVideos();
+  $("vidMsg").textContent="Vídeo excluído do servidor e do curso."})
+ .catch(function(){alert("Não consegui excluir no servidor. Confira a internet.")})};
+/* Ao abrir (curso, celular ou Datashow), busca os vídeos do servidor */
+carregarVideosServidor();
 /* Notas */
 var notas=[];
 window.admCarregarNotas=function(){
@@ -678,8 +848,190 @@ window.admBaixarNotas=function(){
  notas.forEach(function(n){linhas.push([n.aluno,n.login||"",n.funcao||"",n.empresa||"",notaDe(n).toFixed(1).replace(".",","),n.acertos,n.total,n.aprovado?"Aprovado":"Nao aprovado",n.criado_em?new Date(n.criado_em).toLocaleString("pt-BR"):""])});
  var csv="\ufeff"+linhas.map(function(l){return l.map(function(c){return '"'+String(c).replace(/"/g,'""')+'"'}).join(";")}).join("\r\n");
  var a=document.createElement("a");a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));
- a.download="notas-treinamento-libero.csv";a.click();setTimeout(function(){URL.revokeObjectURL(a.href)},2000)};
+ a.download="notas-"+(window.__eadProjetoId||"treinamento")+".csv";a.click();setTimeout(function(){URL.revokeObjectURL(a.href)},2000)};
 if(modo==="admin")abrirConfig();
+})();
+</script>
+
+<script>
+/* ===== v4 — Projetos de treinamento =====
+   Cada projeto (ex.: Técnico de Segurança) tem vídeos selecionados e teste
+   próprios. Sem o SQL v4, segue só o projeto Líbero, como na v3. */
+(function(){
+"use strict";
+var SB=window.SB_URL||"https://pxgseazqbdsiqinrosio.supabase.co";
+var KEY=window.SB_KEY||"";
+var PROJ=window.__eadProjetoId||"libero-seguranca-nts0392";
+var LIBERO="libero-seguranca-nts0392";
+function $(id){return document.getElementById(id)}
+function esc(t){return String(t==null?"":t).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;")}
+function hdrs(extra){var h={apikey:KEY,Authorization:"Bearer "+KEY,"Content-Type":"application/json"};if(extra)for(var k in extra)h[k]=extra[k];return h}
+function slug(nome){return String(nome||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"").slice(0,60)}
+var projetos=[{id:LIBERO,nome:"Líbero de Segurança — NTS 0392",descricao:"Treinamento completo a partir do material da REP: comando seguro das frentes de escavação mecanizada, ZEO, bandeira, regras de ouro, sinais manuais, içamento excepcional e checklist no Obrasoft.",ativo:true}];
+var perguntasProjeto=[];
+
+window.trocarProjeto=function(id,modoForcado){
+ var modo=modoForcado||(new URLSearchParams(location.search).get("modo")||"curso");
+ location.href=location.pathname+"?modo="+encodeURIComponent(modo)+"&projeto="+encodeURIComponent(id)};
+
+function aplicarProjeto(){
+ var atual=null;projetos.forEach(function(x){if(x.id===PROJ)atual=x});
+ if(!atual)atual={id:PROJ,nome:PROJ,descricao:"",ativo:true};
+ window.__eadProjetoNome=atual.nome;
+ document.title="Treinamento EAD — "+atual.nome;
+ $("cursoTitulo").textContent="🦺 Curso: "+atual.nome;
+ if(atual.descricao)$("cursoDesc").textContent=atual.descricao;
+ $("dsTitulo").textContent="📽️ Apresentação — "+atual.nome;
+ var ehLibero=PROJ===LIBERO;
+ $("secAula1").style.display=ehLibero?"":"none";
+ $("secAula2").style.display=ehLibero?"":"none";
+ var dsBtns=document.querySelectorAll("#secDatashow .btn");
+ /* botões fixos Aula 1/2 do Datashow só no projeto Líbero */
+ var botoes=$("secDatashow").querySelectorAll("button");
+ botoes.forEach(function(b){if(/Aula [12] —/.test(b.textContent))b.style.display=ehLibero?"":"none"});
+ var opcoes=projetos.filter(function(x){return x.ativo!==false||x.id===PROJ});
+ var html=opcoes.map(function(x){return '<option value="'+esc(x.id)+'"'+(x.id===PROJ?" selected":"")+">"+esc(x.nome)+(x.ativo===false?" (escondido)":"")+"</option>"}).join("");
+ $("projetoSel").innerHTML=html;
+ $("admProjetoSel").innerHTML=html;
+ $("projetoMsg").textContent=ehLibero?"Projeto com as Aulas 1 e 2 e o teste de 20 perguntas do Líbero."
+  :"Projeto próprio: vídeos e teste selecionados pelo administrador para “"+atual.nome+"”.";
+}
+function carregarProjetos(){
+ return fetch(SB+"/rest/v1/ead_projetos?select=id,nome,descricao,ativo,criado_em&order=criado_em.asc",{headers:hdrs()})
+ .then(function(r){if(!r.ok)throw new Error("http");return r.json()})
+ .then(function(rows){
+  if(rows&&rows.length){projetos=rows;
+   if(!projetos.some(function(x){return x.id===LIBERO}))
+    projetos.unshift({id:LIBERO,nome:"Líbero de Segurança — NTS 0392",descricao:"",ativo:true});}
+  aplicarProjeto();return projetos})
+ .catch(function(){aplicarProjeto();return projetos})}
+
+window.admCriarProjeto=function(){
+ var nome=$("projNome").value.trim(),desc=$("projDesc").value.trim();
+ if(!nome){$("projMsg").textContent="Dê um nome ao projeto (ex.: Técnico de Segurança).";return}
+ var id=slug(nome);
+ if(!id){$("projMsg").textContent="Nome inválido para o projeto.";return}
+ if(projetos.some(function(x){return x.id===id||x.nome.trim().toLowerCase()===nome.toLowerCase()})){
+  $("projMsg").textContent="⚠️ Já existe um projeto com esse nome. Escolha ele na lista acima para gerenciar (não duplica projeto).";return}
+ fetch(SB+"/rest/v1/ead_projetos",{method:"POST",headers:hdrs({Prefer:"return=minimal"}),
+  body:JSON.stringify({id:id,nome:nome,descricao:desc,ativo:true})})
+ .then(function(r){if(!r.ok)throw new Error("http "+r.status);
+  $("projMsg").textContent="✅ Projeto “"+nome+"” criado. Abrindo ele para selecionar vídeos e montar o teste…";
+  setTimeout(function(){trocarProjeto(id,"admin")},600)})
+ .catch(function(){$("projMsg").textContent="⚠️ Não consegui criar no servidor. Rode o schema-ead-v4.sql 1 vez no Supabase e tente de novo."})};
+
+window.admProjetoAtivo=function(){
+ var atual=null;projetos.forEach(function(x){if(x.id===PROJ)atual=x});
+ if(!atual)return;
+ var novo=atual.ativo===false;
+ if(!novo&&!confirm("Esconder o projeto “"+atual.nome+"” da lista? Vídeos, teste e notas continuam guardados."))return;
+ fetch(SB+"/rest/v1/ead_projetos?id=eq."+encodeURIComponent(PROJ),{method:"PATCH",headers:hdrs({Prefer:"return=minimal"}),body:JSON.stringify({ativo:novo})})
+ .then(function(r){if(!r.ok)throw new Error("http");atual.ativo=novo;aplicarProjeto();
+  $("projMsg").textContent=novo?"Projeto visível na lista de novo.":"Projeto escondido da lista (nada foi apagado)."})
+ .catch(function(){alert("Não consegui alterar no servidor. Rode o schema-ead-v4.sql e confira a internet.")})};
+
+/* ----- Perguntas do teste deste projeto ----- */
+function carregarPerguntas(){
+ return fetch(SB+"/rest/v1/ead_perguntas?projeto=eq."+encodeURIComponent(PROJ)+"&select=id,pergunta,alternativas,correta,explicacao,ordem,ativo&order=ordem.asc,criado_em.asc",{headers:hdrs()})
+ .then(function(r){if(!r.ok)throw new Error("http");return r.json()})
+ .then(function(rows){
+  perguntasProjeto=rows||[];
+  var ativas=perguntasProjeto.filter(function(q){return q.ativo!==false});
+  if(ativas.length&&window.__eadSetPerguntas)
+   window.__eadSetPerguntas(ativas.map(function(q){return [q.pergunta,q.alternativas||[],q.correta,q.explicacao||""]}));
+  else if(PROJ!==LIBERO&&window.__eadSetPerguntas)window.__eadSetPerguntas([]);
+  admRenderPerguntas();return perguntasProjeto})
+ .catch(function(){perguntasProjeto=[];admRenderPerguntas(true);return perguntasProjeto})}
+function admRenderPerguntas(semServidor){
+ var box=$("admPerguntas");if(!box)return;
+ if(semServidor){box.innerHTML='<p class="hint">⚠️ Perguntas próprias precisam do schema-ead-v4.sql rodado 1 vez no Supabase.'+(PROJ===LIBERO?" Enquanto isso vale o teste fixo de 20 perguntas do Líbero.":"")+"</p>";return}
+ if(!perguntasProjeto.length){box.innerHTML='<p class="hint">Nenhuma pergunta própria neste projeto ainda.'+(PROJ===LIBERO?" Vale o teste fixo de 20 perguntas do Líbero; se cadastrar perguntas aqui, elas passam a valer.":" Adicione acima ou copie as 20 do Líbero.")+"</p>";return}
+ var h='<table class="notas"><tr><th>#</th><th>Pergunta</th><th>Certa</th><th>Estado</th><th>Ações</th></tr>';
+ perguntasProjeto.forEach(function(q,i){
+  h+="<tr><td>"+(i+1)+"</td><td>"+esc(q.pergunta)+"</td><td><b>"+"ABCD"[q.correta]+"</b></td>"+
+   "<td>"+(q.ativo===false?'<span class="pill no">escondida</span>':'<span class="pill ok">no teste</span>')+"</td>"+
+   '<td><button class="btn small sec" onclick="admPerguntaAtiva(\''+esc(q.id)+'\','+(q.ativo===false?"true":"false")+')">'+(q.ativo===false?"Mostrar":"Esconder")+'</button> '+
+   '<button class="btn small danger" onclick="admPerguntaExcluir(\''+esc(q.id)+'\')">Excluir</button></td></tr>'});
+ box.innerHTML=h+"</table>"}
+function novaPerguntaId(){return Date.now().toString(36)+Math.random().toString(36).slice(2,8)}
+window.admAdicionarPergunta=function(){
+ var pergunta=$("qPergunta").value.trim();
+ var alts=[0,1,2,3].map(function(i){return $("qAlt"+i).value.trim()});
+ if(!pergunta||alts.some(function(a){return !a})){$("qMsg").textContent="Preencha a pergunta e as 4 alternativas (A, B, C e D).";return}
+ if(perguntasProjeto.some(function(q){return q.pergunta.trim().toLowerCase()===pergunta.toLowerCase()})){
+  $("qMsg").textContent="⚠️ Essa pergunta já existe neste projeto (não duplica).";return}
+ var rec={id:novaPerguntaId(),projeto:PROJ,pergunta:pergunta,alternativas:alts,
+  correta:+$("qCerta").value,explicacao:$("qExp").value.trim(),ordem:perguntasProjeto.length+1,ativo:true};
+ fetch(SB+"/rest/v1/ead_perguntas",{method:"POST",headers:hdrs({Prefer:"return=minimal"}),body:JSON.stringify(rec)})
+ .then(function(r){if(!r.ok)throw new Error("http");
+  $("qPergunta").value=$("qExp").value="";[0,1,2,3].forEach(function(i){$("qAlt"+i).value=""});
+  $("qMsg").textContent="✅ Pergunta adicionada ao teste deste projeto.";
+  return carregarPerguntas()})
+ .catch(function(){$("qMsg").textContent="⚠️ Não consegui salvar. Rode o schema-ead-v4.sql 1 vez no Supabase e tente de novo."})};
+window.admCopiarTesteLibero=function(){
+ var base=window.__eadPerguntasBase||[];
+ var existentes={};perguntasProjeto.forEach(function(q){existentes[q.pergunta.trim().toLowerCase()]=1});
+ var novas=base.filter(function(q){return !existentes[q[0].trim().toLowerCase()]});
+ if(!novas.length){$("qMsg").textContent="As 20 perguntas do Líbero já estão neste projeto.";return}
+ if(!confirm("Copiar "+novas.length+" pergunta(s) do teste do Líbero para este projeto? Depois você pode esconder/excluir e adicionar as suas."))return;
+ var recs=novas.map(function(q,i){return{id:novaPerguntaId()+i,projeto:PROJ,pergunta:q[0],alternativas:q[1],correta:q[2],explicacao:q[3]||"",ordem:perguntasProjeto.length+i+1,ativo:true}});
+ fetch(SB+"/rest/v1/ead_perguntas",{method:"POST",headers:hdrs({Prefer:"return=minimal"}),body:JSON.stringify(recs)})
+ .then(function(r){if(!r.ok)throw new Error("http");
+  $("qMsg").textContent="✅ Teste copiado: "+recs.length+" pergunta(s) agora são deste projeto.";
+  return carregarPerguntas()})
+ .catch(function(){$("qMsg").textContent="⚠️ Não consegui copiar. Rode o schema-ead-v4.sql 1 vez no Supabase e tente de novo."})};
+window.admPerguntaAtiva=function(id,ativo){
+ fetch(SB+"/rest/v1/ead_perguntas?id=eq."+encodeURIComponent(id),{method:"PATCH",headers:hdrs({Prefer:"return=minimal"}),body:JSON.stringify({ativo:ativo})})
+ .then(function(r){if(!r.ok)throw new Error("http");return carregarPerguntas()})
+ .catch(function(){alert("Não consegui alterar no servidor.")})};
+window.admPerguntaExcluir=function(id){
+ if(!confirm("Excluir esta pergunta do teste deste projeto?"))return;
+ fetch(SB+"/rest/v1/ead_perguntas?id=eq."+encodeURIComponent(id),{method:"DELETE",headers:hdrs({Prefer:"return=minimal"})})
+ .then(function(r){if(!r.ok)throw new Error("http");return carregarPerguntas()})
+ .catch(function(){alert("Não consegui excluir no servidor.")})};
+
+/* ----- Selecionar vídeos do servidor para este projeto ----- */
+function carregarSelecaoVideos(){
+ var box=$("admVideosSelecionar");if(!box)return;
+ Promise.all([
+  fetch(SB+"/rest/v1/ead_videos?select=id,curso,titulo,ativo&order=criado_em.asc",{headers:hdrs()})
+   .then(function(r){if(!r.ok)throw new Error("http");return r.json()}),
+  fetch(SB+"/rest/v1/ead_projeto_videos?projeto=eq."+encodeURIComponent(PROJ)+"&select=video_id",{headers:hdrs()})
+   .then(function(r){if(!r.ok)throw new Error("sem-join");return r.json()})
+   .then(function(rows){return (rows||[]).map(function(x){return x.video_id})})
+   .catch(function(){return null})
+ ]).then(function(res){
+  var videos=res[0]||[],sel=res[1];
+  window.__eadTodosVideos=videos;
+  var marcados=(sel===null||(sel.length===0&&PROJ===LIBERO))
+   ?videos.filter(function(v){return v.curso===PROJ}).map(function(v){return v.id}):sel;
+  window.__eadVideosMarcados=marcados;
+  if(!videos.length){box.innerHTML='<p class="hint">Nenhum vídeo no servidor ainda. Adicione o primeiro na seção de vídeos acima — ele já entra neste projeto.</p>';return}
+  box.innerHTML=videos.map(function(v){
+   var on=marcados.indexOf(v.id)>=0;
+   return '<label class="alt"><input type="checkbox" '+(on?"checked":"")+' onchange="admSelecionarVideo(\''+esc(v.id)+'\',this.checked)">'+
+    esc(v.titulo)+(v.ativo===false?' <span class="pill no">escondido</span>':"")+
+    (v.curso&&v.curso!==PROJ?' <span class="hint">(criado no projeto '+esc(v.curso)+')</span>':"")+"</label>"}).join("");
+ }).catch(function(){box.innerHTML='<p class="hint">⚠️ Selecionar vídeos entre projetos precisa do schema-ead-v4.sql rodado 1 vez no Supabase.</p>'})}
+window.admSelecionarVideo=function(id,marcar){
+ var marcados=(window.__eadVideosMarcados||[]).slice();
+ if(marcar&&marcados.indexOf(id)<0)marcados.push(id);
+ if(!marcar)marcados=marcados.filter(function(x){return x!==id});
+ /* sincroniza a seleção inteira do projeto (materializa também os vídeos antigos do Líbero) */
+ fetch(SB+"/rest/v1/ead_projeto_videos?projeto=eq."+encodeURIComponent(PROJ),{method:"DELETE",headers:hdrs({Prefer:"return=minimal"})})
+ .then(function(r){if(!r.ok)throw new Error("http");
+  if(!marcados.length)return null;
+  return fetch(SB+"/rest/v1/ead_projeto_videos",{method:"POST",headers:hdrs({Prefer:"resolution=ignore-duplicates,return=minimal"}),
+   body:JSON.stringify(marcados.map(function(vid){return{projeto:PROJ,video_id:vid}}))})})
+ .then(function(r){if(r&&!r.ok)throw new Error("http");
+  window.__eadVideosMarcados=marcados;
+  if(window.__eadRecarregarVideos)return window.__eadRecarregarVideos()})
+ .then(function(){carregarSelecaoVideos()})
+ .catch(function(){alert("Não consegui salvar a seleção. Rode o schema-ead-v4.sql e confira a internet.");carregarSelecaoVideos()})};
+
+window.__eadAdmProjeto=function(){carregarProjetos();carregarPerguntas();carregarSelecaoVideos()};
+carregarProjetos();
+carregarPerguntas();
 })();
 </script>
 
