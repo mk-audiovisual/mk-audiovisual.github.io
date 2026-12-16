@@ -202,7 +202,7 @@ header{box-shadow:0 10px 30px rgba(15,23,42,.35) !important}
 @keyframes mkspin{to{transform:rotate(360deg)}}
 </style>
 <div id="mk-gate" role="dialog" aria-label="Acesso restrito">
-  <div title="Versão do sistema" style="position:fixed;top:12px;right:12px;z-index:1;padding:3px 10px;border-radius:9999px;background:#fbbf24;color:#0f172a;border:1px solid #fde68a;font-size:12px;font-weight:900;letter-spacing:.02em">v8</div>
+  <div title="Versão do sistema" style="position:fixed;top:12px;right:12px;z-index:1;padding:3px 10px;border-radius:9999px;background:#fbbf24;color:#0f172a;border:1px solid #fde68a;font-size:12px;font-weight:900;letter-spacing:.02em">v9</div>
   <div class="mk-box" id="mk-gate-check">
     <div class="mk-logo">🔒</div>
     <h1>Verificando acesso...</h1>
@@ -445,7 +445,7 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
                 <div>
                     <h1 class="text-lg sm:text-xl font-extrabold tracking-tight leading-tight flex items-center gap-2">
                         <span>Controle de Refeições</span>
-                        <span id="seloVersaoTopo" title="Versão do sistema" class="shrink-0 px-2 py-0.5 rounded-full bg-amber-400 text-slate-900 border border-amber-200 text-[11px] sm:text-xs font-black tracking-wide shadow-sm">v8</span>
+                        <span id="seloVersaoTopo" title="Versão do sistema" class="shrink-0 px-2 py-0.5 rounded-full bg-amber-400 text-slate-900 border border-amber-200 text-[11px] sm:text-xs font-black tracking-wide shadow-sm">v9</span>
                         <button type="button" id="v4SyncBadge" title="Atualizar agora" onclick="if(window.__refSbCycle)window.__refSbCycle()" class="shrink-0 px-2 py-0.5 rounded-full bg-slate-700 text-slate-100 border border-slate-500 text-[11px] sm:text-xs font-bold tracking-wide shadow-sm cursor-pointer">🔄 Atualizando…</button>
                     </h1>
                     <p class="text-xs text-slate-300">
@@ -616,6 +616,7 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
           <button type="button" onclick="copyOrderLink()" class="py-3 rounded-xl bg-white text-slate-900 text-sm font-extrabold cursor-pointer">🔗 Link do pedido</button>
           <button type="button" onclick="sendToWhatsApp()" class="py-3 rounded-xl bg-emerald-500 text-white text-sm font-extrabold cursor-pointer">📲 Enviar no WhatsApp</button>
           <button type="button" onclick="s30DownloadTotalPdf()" class="py-3 rounded-xl bg-rose-500 text-white text-sm font-extrabold cursor-pointer">📄 Relatório total em PDF</button>
+          <button type="button" onclick="v9ImportWhatsappHistory()" class="py-3 rounded-xl bg-emerald-600 text-white text-sm font-extrabold cursor-pointer">📥 Importar histórico WhatsApp</button>
           <button type="button" onclick="openClearConfirmModal()" class="py-3 rounded-xl bg-rose-100 text-rose-700 text-sm font-extrabold cursor-pointer">🗑️ Apagar pedidos</button>
           <button type="button" onclick="s29EditRestaurantPhone()" class="py-3 rounded-xl bg-white text-slate-900 text-sm font-extrabold cursor-pointer">☎️ WhatsApp do restaurante</button>
           <button type="button" onclick="s29LockAdmin()" class="col-span-2 py-3 rounded-xl bg-slate-700 text-white text-sm font-extrabold cursor-pointer">🔒 Travar de novo</button>
@@ -1021,7 +1022,7 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
                     <label class="block"><span class="text-[11px] font-bold text-slate-600">Até</span>
                     <input id="reportEndDate" type="date" onchange="renderPeriodReport()" class="bg-white text-slate-800 w-full mt-0.5 p-2 rounded-xl border border-slate-300 text-sm font-bold outline-none"></label>
                 </div>
-                <div id="reportTotalsCards" class="grid grid-cols-4 gap-2 mb-3"></div>
+                <p id="v9ImportStatus" class="text-xs font-bold text-emerald-700 mb-2"></p><div id="reportTotalsCards" class="grid grid-cols-4 gap-2 mb-3"></div>
                 <div id="reportChart" class="mb-3"></div>
                 <div id="reportByDate" class="mb-3 overflow-x-auto"></div>
                 <div id="reportByPerson" class="mb-3 overflow-x-auto"></div>
@@ -1090,7 +1091,7 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
     <!-- Sincronização com o banco de dados (Supabase): roda em paralelo
          com o Google Drive, que continua como reserva até testar. -->
     <div id="refSbBar" class="max-w-7xl mx-auto px-4 pb-4 text-center">
-      <span id="refSbStatus" class="text-[11px] text-slate-500"></span> <span class="text-[11px] font-bold text-slate-500">v8</span>
+      <span id="refSbStatus" class="text-[11px] text-slate-500"></span> <span class="text-[11px] font-bold text-slate-500">v9</span>
       <span class="inline-flex gap-3 ml-1">
         <button id="btnRefSbSyncNow" type="button" class="text-[11px] font-bold text-slate-500 hover:text-slate-600 underline cursor-pointer">Sincronizar agora</button>
       </span>
@@ -1462,6 +1463,7 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
             // Quantidades de marmitas que já foram ANTES do sistema começar a contar
             // (somam no relatório do mês atual e das quinzenas, numa linha separada).
             prevTotals: { cafe: 0, almoco: 0, janta: 0 },
+            whatsappImport: null,
             // WhatsApp do restaurante (Bar e Restaurante Cabeção): o pedido
             // vai direto para este número; editável no cartão do WhatsApp.
             restaurantPhone: '5512991828275',
@@ -1872,6 +1874,7 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
                         if (Array.isArray(parsed.houses)) appState.houses = parsed.houses;
                         if (parsed.peopleMeta && typeof parsed.peopleMeta === 'object') appState.peopleMeta = parsed.peopleMeta;
                         if (parsed.prevTotals && typeof parsed.prevTotals === 'object') appState.prevTotals = parsed.prevTotals;
+                        if (parsed.whatsappImport && typeof parsed.whatsappImport === 'object') appState.whatsappImport = parsed.whatsappImport;
                         if (typeof parsed.restaurantPhone === 'string') appState.restaurantPhone = parsed.restaurantPhone;
                         if (parsed.menuDates && typeof parsed.menuDates === 'object') appState.menuDates = parsed.menuDates;
                         if (parsed.menuUpdatedAt && typeof parsed.menuUpdatedAt === 'object') appState.menuUpdatedAt = parsed.menuUpdatedAt;
@@ -3726,7 +3729,10 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
               if(!all.some(function(h){ return h.id === o.id; })) all.push({ id: o.id, name: o.name, dish: o.dish, meal: meal, date: orderDayStr(o) || appState.date, team: teamOf(o.name), house: meal === "janta" ? (Object.prototype.hasOwnProperty.call(o, "house") ? (o.house || "") : houseOf(o.name)) : "", kind: o.kind || "marmita", noBeans: !!o.noBeans, createdAt: o.createdAt || "" });
             });
           });
-          return all.filter(function(o){ var d = parseBRDate(o.date); return d && d >= r.start && d <= r.end; });
+          return all.filter(function(o){ var d = parseBRDate(o.date); if(!d || d < r.start || d > r.end) return false;
+            var imp = appState.whatsappImport;
+            if(imp && o.meal !== 'cafe'){ var is = parseBRDate(imp.start), ie = parseBRDate(imp.end); if(is && ie && d >= is && d <= ie) return false; }
+            return true; });
         }
         // Quantidades anteriores (antes do sistema): só contam no mês atual
         // e nas quinzenas dele — o mês passado não muda. Devolve por refeição e o total.
@@ -3782,7 +3788,28 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
           var byDate = Object.keys(byDateMap).map(function(k){ return byDateMap[k]; }).sort(function(a,b){ return dateVal(a.date) - dateVal(b.date); });
           byDate.forEach(function(d){ var dt = parseBRDate(d.date); d.weekday = dt ? weekDays[dt.getDay()] : ''; });
           var byPerson = Object.keys(byPersonMap).map(function(k){ return byPersonMap[k]; }).sort(function(a,b){ return b.total - a.total || a.name.localeCompare(b.name); });
-          return { totals: totals, byDate: byDate, byPerson: byPerson };
+          var imp = appState.whatsappImport, vr = [], importedTotal = 0, importedFull = false;
+          if(imp && Array.isArray(imp.byDate)){
+            var rr = reportRange(), is = parseBRDate(imp.start), ie = parseBRDate(imp.end);
+            importedFull = !!(is && ie && rr.start <= is && rr.end >= ie);
+            imp.byDate.forEach(function(x){ var d = parseBRDate(x.date); if(d && d >= rr.start && d <= rr.end){
+              importedTotal += x.total; totals.almoco += (x.almoco||x.total); totals.janta += (x.janta||0); totals.total += x.total;
+              var ex = byDate.filter(function(y){ return y.date === x.date; })[0];
+              if(ex){ ex.almoco += (x.almoco||x.total); ex.janta += (x.janta||0); ex.total += x.total; }
+              else byDate.push({ date: x.date, cafe: 0, almoco: x.almoco||x.total, janta: x.janta||0, total: x.total, weekday: weekDays[d.getDay()] });
+            }});
+            byDate.sort(function(a,b){ return dateVal(a.date) - dateVal(b.date); });
+            if(importedFull){
+              (imp.byPerson || []).forEach(function(x){
+                var ex = byPerson.filter(function(y){ return normName(y.name) === normName(x.name); })[0];
+                if(ex){ ex.almoco += (x.almoco||x.total); ex.janta += (x.janta||0); ex.total += x.total; }
+                else byPerson.push({ name: x.name, cafe: 0, almoco: x.total, janta: 0, total: x.total });
+              });
+              byPerson.sort(function(a,b){ return b.total - a.total || a.name.localeCompare(b.name); });
+              vr = (imp.vr || []).slice();
+            }
+          }
+          return { totals: totals, byDate: byDate, byPerson: byPerson, vr: vr, importedTotal: importedTotal, importedFull: importedFull, whatsappImport: imp || null };
         }
         function chefReportSummaryText(label, agg, prev){
           var t = agg.totals;
@@ -3794,6 +3821,8 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
           agg.byDate.forEach(function(d){ lines.push('- ' + d.date + ' (' + d.weekday + '): café ' + d.cafe + ' · almoço ' + d.almoco + ' · janta ' + d.janta + ' · total ' + d.total); });
           lines.push('', 'Por pessoa (almoço + janta = total):');
           agg.byPerson.forEach(function(p){ lines.push('- ' + p.name + ': ' + p.almoco + ' + ' + p.janta + (p.cafe ? ' + café ' + p.cafe : '') + ' = ' + p.total); });
+          if(agg.vr && agg.vr.length){ lines.push('', 'Separado — quem tem VR:'); agg.vr.forEach(function(p){ lines.push('- ' + p.name + ': ' + p.total); }); lines.push('*TOTAL VR: ' + agg.vr.reduce(function(s,p){return s+p.total;},0) + '*'); }
+          if(agg.whatsappImport && agg.importedTotal) lines.push('', 'Histórico WhatsApp importado: ' + agg.importedTotal + ' marmitas (' + agg.whatsappImport.start + ' a ' + agg.whatsappImport.end + '), sem duplicar pedidos do sistema no mesmo período.');
           return lines.join('\n');
         }
         function renderChefReportSections(agg){
@@ -3827,6 +3856,11 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
               + '</tbody></table>' : '';
           }
         }
+        function v9RenderImportStatus(){
+          var s = document.getElementById('v9ImportStatus'); if(!s) return;
+          var imp = appState.whatsappImport;
+          s.textContent = imp ? ('✅ Histórico WhatsApp importado: ' + imp.total + ' marmitas (' + imp.start + ' a ' + imp.end + '). Importar de novo não duplica.') : 'Histórico WhatsApp ainda não importado neste sistema.';
+        }
         function buildChefReportPdf(label, agg, prev){
           function clean(t){ return String(t == null ? '' : t).replace(/[^\x20-\x7E\xA0-\xFF]/g, ''); }
           function esc(t){ return clean(t).replace(/\\/g,'\\\\').replace(/\(/g,'\\(').replace(/\)/g,'\\)'); }
@@ -3855,7 +3889,19 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
             if(cur.length > 46) newPage();
           });
           line('', 10, false, 10);
-          line('Gerado pelo Controle de Refeicoes. Desenvolvedor: Claudinho Maceio.', 8, false, 12, '0.5 0.5 0.55');
+          if(agg.vr && agg.vr.length){
+            line('', 10, false, 8); line('Separado — quem tem VR (vale-refeicao)', 13, true, 17, '0.12 0.16 0.35');
+            agg.vr.forEach(function(p){ line((p.name + '                                ').slice(0,32) + ' ' + p.total, 10, false, 13); if(cur.length > 46) newPage(); });
+            line('TOTAL VR: ' + agg.vr.reduce(function(s,p){return s+p.total;},0), 11, true, 16, '0.05 0.45 0.25');
+          }
+          if(agg.whatsappImport && agg.importedTotal){
+            line('Metodologia e conferencia', 13, true, 17, '0.12 0.16 0.35');
+            line('Historico importado do WhatsApp: ' + agg.importedTotal + ' marmitas, ' + agg.whatsappImport.start + ' a ' + agg.whatsappImport.end + '.', 9, false, 13);
+            line('Cafe e lanche fora da conta. Duplicados retirados. Pedidos do sistema no mesmo periodo', 9, false, 12);
+            line('nao foram somados de novo, para nao duplicar. Nenhum dado foi apagado.', 9, false, 12);
+            line('Guilherme sem VR; Josimar com VR. Josemar mantido separado sem confirmacao.', 9, false, 14);
+          }
+          line('Gerado pelo Controle de Refeicoes. Desenvolvido por Claudinho Maceio.', 8, false, 12, '0.5 0.5 0.55');
           newPage();
           var objects = [];
           function addObj(body){ objects.push(body); return objects.length; }
@@ -3931,6 +3977,7 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
         /* RELATORIO_CHEFIA_END */
 
         function renderPeriodReport(){
+          v9RenderImportStatus();
           var r = reportRange();
           var list = reportOrders();
           syncPrevTotalsInputs();
@@ -5107,7 +5154,8 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
   };
   window.s30DownloadTotalPdf = function(){
     askAdmin30(function(){
-      if(typeof setReportPeriod === "function") setReportPeriod("mes");
+      if(appState.whatsappImport){ reportPeriod = "personalizado"; var si=document.getElementById("reportStartDate"), ei=document.getElementById("reportEndDate"); if(si) si.value="2026-11-24"; if(ei) ei.value="2026-12-16"; }
+      else if(typeof setReportPeriod === "function") setReportPeriod("mes");
       if(typeof renderPeriodReport === "function") renderPeriodReport();
       if(typeof downloadChefReportPdf === "function") downloadChefReportPdf();
     });
@@ -5448,6 +5496,7 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
       });
       out["prev|prevTotals"]={type:"prev",key:"prevTotals",data:{valor:appState.prevTotals||{cafe:0,almoco:0,janta:0}}};
       if(appState.restaurantPhone) out["config|restaurantPhone"]={type:"config",key:"restaurantPhone",data:{phone:String(appState.restaurantPhone)}};
+      if(appState.whatsappImport) out["config|whatsappImport"]={type:"config",key:"whatsappImport",data:appState.whatsappImport};
       ensureDeleted();
       (appState.sbDeleted.names||[]).forEach(function(k){
         out["nameDel|"+k]={type:"nameDel",key:String(k),data:{name:String(k)}};
@@ -5784,6 +5833,10 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
       }
       if(type==="prev"){
         if(data.valor&&typeof data.valor==="object") appState.prevTotals=data.valor;
+        return true;
+      }
+      if(type==="config"&&key==="whatsappImport"){
+        if(data&&data.id) appState.whatsappImport=data;
         return true;
       }
       if(type==="config"&&key==="restaurantPhone"){
@@ -6391,7 +6444,7 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
       <div class="max-w-lg mx-auto bg-white rounded-2xl shadow p-5 space-y-4">
         <div class="text-center">
           <div class="text-3xl">🍱</div>
-          <h1 class="text-lg font-extrabold text-slate-800">Faça seu pedido <span title="Versão do sistema" class="align-middle px-2 py-0.5 rounded-full bg-amber-400 text-slate-900 border border-amber-200 text-[11px] font-black">v8</span></h1>
+          <h1 class="text-lg font-extrabold text-slate-800">Faça seu pedido <span title="Versão do sistema" class="align-middle px-2 py-0.5 rounded-full bg-amber-400 text-slate-900 border border-amber-200 text-[11px] font-black">v9</span></h1>
           <p id="orderPageTitle" class="text-sm text-slate-500">Escolha seu nome e o que você quer comer.</p>
         </div>
         <img id="orderMenuPhoto" class="w-full rounded-xl hidden" alt="Cardápio do dia">
@@ -6742,6 +6795,33 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
   if(document.readyState === "complete"){ log("abriu"); }
   else { window.addEventListener("load", function(){ log("abriu"); }); }
 })();
+</script>
+
+<script>
+/* v9: importação retroativa do WhatsApp (idempotente, sincronizável).
+   Guarda o histórico conferido como um único registro de configuração;
+   o relatório soma esse histórico e ignora pedidos do sistema dentro do
+   mesmo período só na conta do relatório (nada é apagado), evitando duplicar. */
+window.V9_WHATSAPP_IMPORT = {"id": "whatsapp-cabecao-2026-11-24_2026-12-16-v1", "source": "WhatsApp Bar e Restaurante Cabeção", "start": "24/11/2026", "end": "16/12/2026", "total": 618, "unnamed": 7, "byDate": [{"date": "24/11/2026", "almoco": 19, "janta": 0, "total": 19}, {"date": "25/11/2026", "almoco": 20, "janta": 10, "total": 30}, {"date": "26/11/2026", "almoco": 21, "janta": 12, "total": 33}, {"date": "27/11/2026", "almoco": 23, "janta": 7, "total": 30}, {"date": "30/11/2026", "almoco": 24, "janta": 12, "total": 36}, {"date": "01/12/2026", "almoco": 31, "janta": 12, "total": 43}, {"date": "02/12/2026", "almoco": 37, "janta": 15, "total": 52}, {"date": "03/12/2026", "almoco": 34, "janta": 13, "total": 47}, {"date": "04/12/2026", "almoco": 32, "janta": 7, "total": 39}, {"date": "07/12/2026", "almoco": 29, "janta": 15, "total": 44}, {"date": "08/12/2026", "almoco": 29, "janta": 14, "total": 43}, {"date": "09/12/2026", "almoco": 32, "janta": 14, "total": 46}, {"date": "10/12/2026", "almoco": 29, "janta": 5, "total": 34}, {"date": "11/12/2026", "almoco": 26, "janta": 2, "total": 28}, {"date": "12/12/2026", "almoco": 7, "janta": 3, "total": 10}, {"date": "14/12/2026", "almoco": 26, "janta": 3, "total": 29}, {"date": "15/12/2026", "almoco": 21, "janta": 4, "total": 25}, {"date": "16/12/2026", "almoco": 30, "janta": 0, "total": 30}], "byPerson": [{"name": "João Batista", "total": 31}, {"name": "Rodrigo", "total": 27}, {"name": "Francisco Silva", "total": 26}, {"name": "Mikael", "total": 26}, {"name": "Carlos Alberto", "total": 24}, {"name": "Claudinho", "total": 24}, {"name": "Pitbull", "total": 24}, {"name": "Zé", "total": 23}, {"name": "Alisson", "total": 22}, {"name": "Jorge Santos", "total": 20}, {"name": "João Paixão", "total": 18}, {"name": "Josemar", "total": 16}, {"name": "Robestinario", "total": 16}, {"name": "Felipe Bezerra", "total": 15}, {"name": "Claudinei", "total": 14}, {"name": "Marcelo Pedreiro", "total": 14}, {"name": "Daniel de Lima", "total": 13}, {"name": "Yago", "total": 13}, {"name": "José João", "total": 12}, {"name": "Daniela", "total": 11}, {"name": "Guilherme Ferreira dos Santos", "total": 11}, {"name": "Luan Costa", "total": 11}, {"name": "Weverton", "total": 11}, {"name": "Carlos Eduardo", "total": 10}, {"name": "Luterquing", "total": 10}, {"name": "Marcelo", "total": 10}, {"name": "Carlos", "total": 9}, {"name": "Ryan", "total": 9}, {"name": "Luiz Paulino", "total": 8}, {"name": "Luan", "total": 7}, {"name": "Stephanie", "total": 7}, {"name": "Carlos Roberto", "total": 6}, {"name": "Guilherme", "total": 6}, {"name": "Guilherme Batista", "total": 6}, {"name": "Vanderlei", "total": 5}, {"name": "Dany", "total": 4}, {"name": "Francisco", "total": 4}, {"name": "Gabriel", "total": 4}, {"name": "Jorge", "total": 4}, {"name": "Luiz algosto", "total": 4}, {"name": "Welison", "total": 4}, {"name": "Wellison", "total": 4}, {"name": "Wilder", "total": 4}, {"name": "Alex", "total": 3}, {"name": "André Luiz", "total": 3}, {"name": "Cleidson", "total": 3}, {"name": "Everton", "total": 3}, {"name": "Ivan Alves", "total": 3}, {"name": "Josimar", "total": 3}, {"name": "Maicon Silva", "total": 3}, {"name": "Marcos", "total": 3}, {"name": "Paulo César", "total": 3}, {"name": "André", "total": 2}, {"name": "Funcionário novo", "total": 2}, {"name": "Igor", "total": 2}, {"name": "Luther King", "total": 2}, {"name": "Maicon", "total": 2}, {"name": "Rafael", "total": 2}, {"name": "Romildo", "total": 2}, {"name": "Walison", "total": 2}, {"name": "Cleison", "total": 1}, {"name": "Dani", "total": 1}, {"name": "Daniel", "total": 1}, {"name": "Guga", "total": 1}, {"name": "Iago", "total": 1}, {"name": "Jonathan", "total": 1}, {"name": "Júlio", "total": 1}, {"name": "King", "total": 1}, {"name": "Luiz", "total": 1}, {"name": "Luiz Augusto", "total": 1}, {"name": "Lutherquing", "total": 1}, {"name": "Maicon Silvio", "total": 1}, {"name": "Marcas", "total": 1}, {"name": "Paulo", "total": 1}, {"name": "Paulo Renato", "total": 1}, {"name": "Rafael Leandro", "total": 1}, {"name": "Renato", "total": 1}, {"name": "Rogerio", "total": 1}, {"name": "Romertinario", "total": 1}, {"name": "Thiago", "total": 1}, {"name": "Ze", "total": 1}], "vr": [{"name": "Rodrigo", "total": 27}, {"name": "Francisco Silva", "total": 26}, {"name": "Alisson", "total": 22}, {"name": "João Paixão", "total": 18}, {"name": "Robestinario", "total": 16}, {"name": "Felipe Bezerra", "total": 15}, {"name": "Daniela", "total": 11}, {"name": "Josimar", "total": 3}], "notes": ["Café e lanche fora da conta de marmitas.", "Duplicados do WhatsApp retirados; 7 marmitas sem nome incluídas no total geral.", "Guilherme sem VR; Josimar com VR. Josemar mantido separado por não haver confirmação de ser a mesma pessoa."]};
+window.v9ImportWhatsappHistory = function(){
+  var data = JSON.parse(JSON.stringify(window.V9_WHATSAPP_IMPORT));
+  var ja = appState.whatsappImport && appState.whatsappImport.id === data.id;
+  appState.whatsappImport = data;
+  if(!appState.peopleMeta) appState.peopleMeta = {};
+  function setVr(nome, vr){
+    var key = normName(nome);
+    if(!appState.peopleMeta[key]) appState.peopleMeta[key] = {};
+    appState.peopleMeta[key].vr = !!vr;
+    if(!appState.peopleMeta[key].house && !appState.peopleMeta[key].phone && !appState.peopleMeta[key].noBeans && !appState.peopleMeta[key].distinctFrom && !appState.peopleMeta[key].vr) delete appState.peopleMeta[key];
+  }
+  setVr('Josimar', true);
+  ['Guilherme','Guilherme Ferreira dos Santos','Guilherme Batista'].forEach(function(n){ setVr(n, false); });
+  if(typeof window.__refV21Dirty === 'function'){ window.__refV21Dirty('config'); window.__refV21Dirty('people'); }
+  saveState();
+  if(typeof renderPeriodReport === 'function') renderPeriodReport();
+  if(typeof showToast === 'function') showToast(ja ? 'Histórico já estava importado — nada duplicado.' : 'Histórico WhatsApp importado: 618 marmitas.', '✅');
+};
+window.__v9Test = { data: window.V9_WHATSAPP_IMPORT, importHistory: window.v9ImportWhatsappHistory };
 </script>
 </body>
 </html>
