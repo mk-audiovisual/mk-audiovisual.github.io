@@ -4295,7 +4295,7 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
         clientSigBound = true;
         var cv = $("clientSigCanvas"); if (!cv) return;
         var ctx = cv.getContext("2d"), drawing = false, last = null;
-        ctx.lineWidth = 3; ctx.lineCap = "round"; ctx.strokeStyle = "#14213d";
+        ctx.lineWidth = 2.2; ctx.lineCap = "round"; ctx.lineJoin = "round"; ctx.strokeStyle = "#173a9e"; /* caneta azul fininha */
         function pos(e) {
           var r = cv.getBoundingClientRect();
           return { x: (e.clientX - r.left) * (cv.width / r.width), y: (e.clientY - r.top) * (cv.height / r.height) };
@@ -4304,6 +4304,7 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
         cv.addEventListener("pointermove", function (e) {
           if (!drawing) return;
           var p = pos(e);
+          ctx.lineWidth = 2.2 * (0.75 + 0.5 * Math.min(1, Math.max(0, e.pressure || 0.5))); /* pressao leve */
           ctx.beginPath(); ctx.moveTo(last.x, last.y); ctx.lineTo(p.x, p.y); ctx.stroke();
           last = p; clientSigDrawn = true;
         });
@@ -4407,7 +4408,7 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
       /* Assinatura desenhada */
       (function () {
         var cv = $("sigCanvas"), ctx = cv.getContext("2d"), drawing = false, last = null;
-        ctx.lineWidth = 3; ctx.lineCap = "round"; ctx.strokeStyle = "#14213d";
+        ctx.lineWidth = 2.2; ctx.lineCap = "round"; ctx.lineJoin = "round"; ctx.strokeStyle = "#173a9e"; /* caneta azul fininha */
         function pos(e) {
           var r = cv.getBoundingClientRect();
           return { x: (e.clientX - r.left) * (cv.width / r.width), y: (e.clientY - r.top) * (cv.height / r.height) };
@@ -4416,6 +4417,7 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
         cv.addEventListener("pointermove", function (e) {
           if (!drawing) return;
           var p = pos(e);
+          ctx.lineWidth = 2.2 * (0.75 + 0.5 * Math.min(1, Math.max(0, e.pressure || 0.5))); /* pressao leve */
           ctx.beginPath(); ctx.moveTo(last.x, last.y); ctx.lineTo(p.x, p.y); ctx.stroke();
           last = p; sigDrawn = true;
         });
