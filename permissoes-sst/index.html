@@ -380,7 +380,7 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
 })();
 </script>
 <header>
-<h1>Permissões SST <span class="version-badge">v5</span></h1>
+<h1>Permissões SST <span class="version-badge">v6</span></h1>
 <p>1 Escavação · 2 DDS · 3 Içamento — confira as folhas, assine e baixe o PDF completo.</p>
 </header>
 <main>
@@ -1101,7 +1101,7 @@ function abrirAssinatura(titulo,cb){
   if(!desenhando)return;
   ev.preventDefault();
   var p=pos(ev);
-  c.strokeStyle=AZUL;c.lineWidth=5;c.lineCap="round";c.lineJoin="round";
+  c.strokeStyle=AZUL;c.lineWidth=2.2*(0.75+0.5*Math.min(1,Math.max(0,ev.pressure||0.5)));c.lineCap="round";c.lineJoin="round"; /* caneta azul fininha, pressao leve */
   c.beginPath();c.moveTo(ultimo.x,ultimo.y);c.lineTo(p.x,p.y);c.stroke();
   ultimo=p;sigDesenhou=true;
  });
