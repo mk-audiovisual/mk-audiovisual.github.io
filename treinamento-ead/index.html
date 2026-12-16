@@ -1,0 +1,711 @@
+<!-- Sistema desenvolvido por Claudinho Maceió -->
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<!-- REPÓRTER DE ERROS — Central MK (tabela erros_mk no Supabase): avisa a Central quando algo quebra neste aplicativo. Não mostra nada na tela e nunca trava o aplicativo. -->
+<script>
+(function () {
+  try {
+    if (window.__mkReporterErros) return;
+    window.__mkReporterErros = true;
+    var SISTEMA = "treinamento-ead";
+    var SB_URL = "https://pxgseazqbdsiqinrosio.supabase.co";
+    var SB_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InB4Z3NlYXpxYmRzaXFpbnJvc2lvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY5MTMwNzksImV4cCI6MjExMjQ4OTA3OX0.D00byY4-gl_cq_DErYjOj2E335kQTkjDSz4e8VXgTPo";
+    var enviados = 0;
+    var ultimos = {};
+    function texto(v) {
+      try {
+        if (v === null || v === undefined) return "";
+        if (typeof v === "string") return v;
+        if (v && v.message) return String(v.message);
+        return String(v);
+      } catch (e) { return ""; }
+    }
+    function mkReportarErro(mensagem, detalhe) {
+      try {
+        mensagem = texto(mensagem).slice(0, 500);
+        if (!mensagem) mensagem = "Erro sem mensagem";
+        detalhe = texto(detalhe).slice(0, 2000);
+        if (detalhe.indexOf("mkReportarErro") !== -1 || mensagem.indexOf("erros_mk") !== -1) return;
+        var agora = Date.now();
+        var chave = "m:" + mensagem;
+        if (ultimos[chave] && agora - ultimos[chave] < 60000) return;
+        if (enviados >= 20) return;
+        ultimos[chave] = agora;
+        enviados++;
+        var corpo = {
+          sistema: SISTEMA,
+          login: null,
+          mensagem: mensagem,
+          detalhe: detalhe || null,
+          pagina: (window.location && window.location.href) || null
+        };
+        var p = fetch(SB_URL + "/rest/v1/erros_mk", {
+          method: "POST",
+          keepalive: true,
+          headers: { "apikey": SB_KEY, "Authorization": "Bearer " + SB_KEY, "Content-Type": "application/json", "Prefer": "return=minimal" },
+          body: JSON.stringify(corpo)
+        });
+        if (p && p.catch) p.catch(function () {});
+      } catch (e) {}
+    }
+    window.addEventListener("error", function (ev) {
+      try {
+        var erro = ev && ev.error;
+        var msg = (ev && ev.message) || texto(erro);
+        var det = (erro && erro.stack) || ((ev && ev.filename) ? (ev.filename + ":" + (ev.lineno || "") + ":" + (ev.colno || "")) : "");
+        mkReportarErro(msg, det);
+      } catch (e) {}
+    });
+    window.addEventListener("unhandledrejection", function (ev) {
+      try {
+        var r = ev && ev.reason;
+        mkReportarErro(texto(r) || "Promessa rejeitada sem mensagem", (r && r.stack) || texto(r));
+      } catch (e) {}
+    });
+  } catch (e) {}
+})();
+</script>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Treinamento EAD — Cursos em vídeo, teste e certificado</title>
+<meta name="theme-color" content="#111111">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+</head>
+<body>
+<!-- TRAVA DE LOGIN — Central de Uso MK (Supabase) -->
+<style>
+#mk-gate{position:fixed;inset:0;z-index:2147483647;background:#0b1220;color:#e8ecf4;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;display:flex;align-items:center;justify-content:center;padding:20px;box-sizing:border-box}
+#mk-gate *{box-sizing:border-box}
+#mk-gate .mk-box{width:100%;max-width:360px;background:#111a2e;border:1px solid #d4af37;border-radius:16px;padding:24px;text-align:center;box-shadow:0 10px 40px rgba(0,0,0,.6)}
+#mk-gate h1{font-size:20px;margin:0 0 6px;color:#f5d76e}
+#mk-gate p{font-size:14px;color:#aab4c8;margin:0 0 14px;line-height:1.5}
+#mk-gate input{width:100%;padding:12px;border-radius:10px;border:1px solid #33415e;background:#0a0f1e;color:#fff;font-size:16px;margin-bottom:10px}
+#mk-gate button{width:100%;padding:12px;border-radius:10px;border:none;background:#d4af37;color:#111;font-weight:bold;font-size:16px;cursor:pointer}
+#mk-gate button:disabled{opacity:.5;cursor:not-allowed}
+#mk-gate .mk-link{background:none;border:none;color:#7fb3ff;font-size:13px;cursor:pointer;margin-top:12px;padding:6px;width:auto}
+#mk-gate .mk-err{color:#ff8a8a;font-size:13px;min-height:18px;margin:4px 0 8px}
+#mk-gate .mk-ok{color:#7be495;font-size:13px;min-height:18px;margin:4px 0 8px}
+#mk-gate .mk-logo{font-size:40px;margin-bottom:8px}
+#mk-gate .mk-spin{width:34px;height:34px;border:3px solid #33415e;border-top-color:#d4af37;border-radius:50%;margin:14px auto;animation:mkspin 1s linear infinite}
+@keyframes mkspin{to{transform:rotate(360deg)}}
+</style>
+<div id="mk-gate" role="dialog" aria-label="Acesso restrito">
+  <div class="mk-box" id="mk-gate-check">
+    <div class="mk-logo">🔒</div>
+    <h1>Verificando acesso...</h1>
+    <div class="mk-spin"></div>
+    <p>Um momento, conferindo com a Central.</p>
+  </div>
+  <div class="mk-box" id="mk-gate-locked" style="display:none">
+    <div class="mk-logo">⛔</div>
+    <h1>Sistema travado</h1>
+    <p>Este sistema foi travado pelo administrador. Fale com o Claudinho para liberar o acesso.</p>
+  </div>
+  <div class="mk-box" id="mk-gate-login" style="display:none">
+    <div class="mk-logo">🔐</div>
+    <h1>Entrar no sistema</h1>
+    <p>Digite seu login e sua senha para continuar.</p>
+    <input id="mk-gate-user" type="text" placeholder="Login" autocomplete="username" autocapitalize="off">
+    <input id="mk-gate-pass" type="password" placeholder="Senha" autocomplete="current-password">
+    <div class="mk-err" id="mk-gate-err"></div>
+    <button id="mk-gate-btn" type="button">Entrar</button>
+    <button class="mk-link" id="mk-gate-forgot-link" type="button">Esqueci a senha</button>
+  </div>
+  <div class="mk-box" id="mk-gate-forgot" style="display:none">
+    <div class="mk-logo">🔑</div>
+    <h1>Esqueci a senha</h1>
+    <p>Digite seu login e uma nova senha. O administrador precisa aprovar na Central.</p>
+    <input id="mk-gate-fuser" type="text" placeholder="Login" autocomplete="username" autocapitalize="off">
+    <input id="mk-gate-fpass" type="password" placeholder="Nova senha" autocomplete="new-password">
+    <div class="mk-err" id="mk-gate-ferr"></div>
+    <div class="mk-ok" id="mk-gate-fok"></div>
+    <button id="mk-gate-fbtn" type="button">Pedir nova senha</button>
+    <button class="mk-link" id="mk-gate-back-link" type="button">Voltar para o login</button>
+  </div>
+</div>
+<script>
+(function(){
+"use strict";
+var APP = "treinamento-ead";
+var SB_URL = "https://pxgseazqbdsiqinrosio.supabase.co";
+var SB_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InB4Z3NlYXpxYmRzaXFpbnJvc2lvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY5MTMwNzksImV4cCI6MjExMjQ4OTA3OX0.D00byY4-gl_cq_DErYjOj2E335kQTkjDSz4e8VXgTPo";
+var SES_KEY = "mk-sessao-" + APP;
+var TRAVA_KEY = "mk-trava-" + APP;
+var LOGINS_KEY = "mk-logins-" + APP;
+var BLOQ_KEY = "mk-bloq-" + APP;
+var SES_HORAS = 12;
+var MAX_TENT = 5;
+var BLOQ_MIN = 15;
+function $(id){ return document.getElementById(id); }
+function lsGet(k){ try { var v = localStorage.getItem(k); return v ? JSON.parse(v) : null; } catch(e){ return null; } }
+function lsSet(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch(e){} }
+function lsDel(k){ try { localStorage.removeItem(k); } catch(e){} }
+function show(id){ ["mk-gate-check","mk-gate-locked","mk-gate-login","mk-gate-forgot"].forEach(function(x){ var el = $(x); if(el) el.style.display = (x === id) ? "" : "none"; }); }
+function liberar(){ var g = $("mk-gate"); if(g) g.style.display = "none"; }
+function headers(){ return { "apikey": SB_KEY, "Authorization": "Bearer " + SB_KEY, "Content-Type": "application/json" }; }
+function fetchTimeout(url, opts, ms){
+  var c = (typeof AbortController !== "undefined") ? new AbortController() : null;
+  var t = null;
+  if(c){ t = setTimeout(function(){ try { c.abort(); } catch(e){} }, ms || 5000); }
+  var o = opts || {};
+  if(c) o.signal = c.signal;
+  return fetch(url, o).then(function(r){ if(t) clearTimeout(t); return r; }, function(e){ if(t) clearTimeout(t); throw e; });
+}
+function sha256hex(str){
+  if(window.crypto && crypto.subtle && crypto.subtle.digest){
+    return crypto.subtle.digest("SHA-256", new TextEncoder().encode(str)).then(function(buf){
+      return Array.from(new Uint8Array(buf)).map(function(b){ return ("0" + b.toString(16)).slice(-2); }).join("");
+    });
+  }
+  return Promise.reject(new Error("SHA-256 indisponivel"));
+}
+function temSistema(sistemas, codigo){
+  if(!sistemas) return false;
+  return String(sistemas).split(",").map(function(s){ return s.trim(); }).indexOf(codigo) !== -1;
+}
+/* Administrador mestre: admin===true na Central OU login claudinho entra em
+   qualquer sistema, independente da lista sistemas (senha continua obrigatoria)
+   e ve todas as abas (a lista abas["<codigo>"] nao se aplica a ele). */
+function ehAdmin(registro, login){
+  if(!registro) return false;
+  if(registro.admin === true) return true;
+  var l = String(registro.login || login || "").trim().toLowerCase();
+  return l === "claudinho";
+}
+/* Pede a coluna admin; se ela ainda nao existir no banco (HTTP de erro),
+   repete automaticamente o mesmo pedido sem a coluna. Falha de rede
+   (sem internet) NAO cai aqui: propaga para o cache offline de sempre. */
+function fetchLogins(urlComAdmin, urlSemAdmin){
+  return fetchTimeout(urlComAdmin, { headers: headers() }, 5000)
+    .then(function(r){
+      if(r.ok) return r.json();
+      return fetchTimeout(urlSemAdmin, { headers: headers() }, 5000)
+        .then(function(r2){ if(!r2.ok) throw new Error("http " + r2.status); return r2.json(); });
+    });
+}
+function sessaoValida(){
+  var s = lsGet(SES_KEY);
+  return !!(s && s.nome && s.exp && Date.now() < s.exp);
+}
+function bloqueioAtivo(){
+  var b = lsGet(BLOQ_KEY);
+  if(b && b.ate && Date.now() < b.ate){ return Math.ceil((b.ate - Date.now()) / 60000); }
+  if(b && b.ate && Date.now() >= b.ate){ lsDel(BLOQ_KEY); }
+  return 0;
+}
+function registrarFalha(){
+  var b = lsGet(BLOQ_KEY) || { n: 0, ate: 0 };
+  b.n = (b.n || 0) + 1;
+  if(b.n >= MAX_TENT){ b.ate = Date.now() + BLOQ_MIN * 60000; b.n = 0; }
+  lsSet(BLOQ_KEY, b);
+  return bloqueioAtivo();
+}
+function validarLogin(registro, senhaHash, login){
+  if(!registro) return false;
+  if(registro.ativo !== true) return false;
+  if(!ehAdmin(registro, login) && !temSistema(registro.sistemas, APP)) return false;
+  return String(registro.senha_hash || "") === String(senhaHash || "");
+}
+function entrar(){
+  var mins = bloqueioAtivo();
+  var errEl = $("mk-gate-err");
+  if(mins > 0){ errEl.textContent = "Muitas tentativas erradas. Tente novamente em " + mins + " min."; return; }
+  var login = ($("mk-gate-user").value || "").trim().toLowerCase();
+  var senha = $("mk-gate-pass").value || "";
+  if(!login || !senha){ errEl.textContent = "Digite o login e a senha."; return; }
+  var btn = $("mk-gate-btn");
+  btn.disabled = true; btn.textContent = "Entrando...";
+  errEl.textContent = "";
+  sha256hex(login + "|" + senha).then(function(hash){
+    return fetchLogins(
+        SB_URL + "/rest/v1/logins?login=eq." + encodeURIComponent(login) + "&select=login,senha_hash,sistemas,ativo,nome,admin",
+        SB_URL + "/rest/v1/logins?login=eq." + encodeURIComponent(login) + "&select=login,senha_hash,sistemas,ativo,nome")
+      .then(function(rows){
+        var reg = (rows && rows[0]) || null;
+        if(validarLogin(reg, hash, login)){ return { ok: true, nome: reg.nome, admin: ehAdmin(reg, login) }; }
+        return { ok: false };
+      })
+      .catch(function(){
+        var cache = lsGet(LOGINS_KEY) || [];
+        var reg2 = null;
+        for(var i = 0; i < cache.length; i++){ if(cache[i].login === login){ reg2 = cache[i]; break; } }
+        if(reg2 && validarLogin(reg2, hash, login)){ return { ok: true, nome: reg2.nome, admin: ehAdmin(reg2, login), offline: true }; }
+        if(!reg2){ throw new Error("sem-conexao"); }
+        return { ok: false };
+      });
+  }).then(function(res){
+    btn.disabled = false; btn.textContent = "Entrar";
+    if(res && res.ok){
+      lsSet(SES_KEY, { login: login, nome: res.nome, admin: res.admin === true, exp: Date.now() + SES_HORAS * 3600 * 1000 });
+      liberar();
+    } else {
+      var m = registrarFalha();
+      if(m > 0){ errEl.textContent = "Login ou senha errados. Aparelho bloqueado por " + BLOQ_MIN + " minutos."; }
+      else { errEl.textContent = "Login ou senha errados."; }
+    }
+  }).catch(function(e){
+    btn.disabled = false; btn.textContent = "Entrar";
+    if(e && e.message === "sem-conexao"){ errEl.textContent = "Sem internet. Verifique a conexao e tente novamente."; }
+    else { errEl.textContent = "Nao consegui verificar. Tente novamente."; }
+  });
+}
+function pedirReset(){
+  var login = ($("mk-gate-fuser").value || "").trim().toLowerCase();
+  var nova = $("mk-gate-fpass").value || "";
+  var errEl = $("mk-gate-ferr"), okEl = $("mk-gate-fok");
+  errEl.textContent = ""; okEl.textContent = "";
+  if(!login || !nova){ errEl.textContent = "Digite o login e a nova senha."; return; }
+  if(nova.length < 4){ errEl.textContent = "A nova senha precisa ter ao menos 4 caracteres."; return; }
+  var btn = $("mk-gate-fbtn");
+  btn.disabled = true; btn.textContent = "Enviando...";
+  fetchTimeout(SB_URL + "/rest/v1/logins?login=eq." + encodeURIComponent(login) + "&select=login", { headers: headers() }, 5000)
+    .then(function(r){ if(!r.ok) throw new Error("http " + r.status); return r.json(); })
+    .then(function(rows){
+      if(!rows || !rows.length){ throw new Error("login-nao-encontrado"); }
+      return sha256hex(login + "|" + nova);
+    })
+    .then(function(hash){
+      return fetchTimeout(SB_URL + "/rest/v1/reset_solicitacoes", { method: "POST", headers: headers(), body: JSON.stringify({ login: login, nova_senha_hash: hash, status: "pendente" }) }, 5000);
+    })
+    .then(function(r){ if(!r.ok) throw new Error("http " + r.status); return r; })
+    .then(function(){
+      btn.disabled = false; btn.textContent = "Pedir nova senha";
+      okEl.textContent = "Pedido enviado. O administrador precisa aprovar na Central.";
+    })
+    .catch(function(e){
+      btn.disabled = false; btn.textContent = "Pedir nova senha";
+      if(e && e.message === "login-nao-encontrado"){ errEl.textContent = "Login nao encontrado."; }
+      else { errEl.textContent = "Sem internet ou erro ao enviar. Tente novamente."; }
+    });
+}
+function main(){
+  $("mk-gate-btn").addEventListener("click", entrar);
+  $("mk-gate-user").addEventListener("keydown", function(e){ if(e.key === "Enter"){ $("mk-gate-pass").focus(); } });
+  $("mk-gate-pass").addEventListener("keydown", function(e){ if(e.key === "Enter"){ entrar(); } });
+  $("mk-gate-forgot-link").addEventListener("click", function(){ show("mk-gate-forgot"); });
+  $("mk-gate-back-link").addEventListener("click", function(){ show("mk-gate-login"); });
+  $("mk-gate-fbtn").addEventListener("click", pedirReset);
+  show("mk-gate-check");
+  fetchTimeout(SB_URL + "/rest/v1/sistemas?codigo=eq." + encodeURIComponent(APP) + "&select=travado", { headers: headers() }, 5000)
+    .then(function(r){ if(!r.ok) throw new Error("http " + r.status); return r.json(); })
+    .then(function(rows){ return !!(rows && rows[0] && rows[0].travado === true); })
+    .catch(function(){ return null; })
+    .then(function(travado){
+      var cache = lsGet(TRAVA_KEY) || {};
+      if(travado === null){ travado = cache.travado === true; }
+      if(travado === true){
+        lsSet(TRAVA_KEY, { travado: true, temLogin: cache.temLogin === true, ts: Date.now() });
+        show("mk-gate-locked");
+        return;
+      }
+      if(sessaoValida()){ liberar(); return; }
+      return fetchLogins(
+          SB_URL + "/rest/v1/logins?ativo=eq.true&select=login,senha_hash,sistemas,ativo,nome,admin",
+          SB_URL + "/rest/v1/logins?ativo=eq.true&select=login,senha_hash,sistemas,ativo,nome")
+        .then(function(rows){
+          /* Cache offline guarda tambem o administrador (com o campo admin),
+             para ele entrar sem internet. A trava dormente continua igual:
+             so acorda se houver login comum DESTE sistema; o administrador
+             sozinho nao tranca um sistema que estava abrindo normal. */
+          var lista = (rows || []).filter(function(x){ return temSistema(x.sistemas, APP) || ehAdmin(x); });
+          var temLogin = (rows || []).some(function(x){ return temSistema(x.sistemas, APP); });
+          lsSet(TRAVA_KEY, { travado: false, temLogin: temLogin, ts: Date.now() });
+          if(temLogin){ lsSet(LOGINS_KEY, lista); show("mk-gate-login"); }
+          else { lsDel(LOGINS_KEY); liberar(); }
+        })
+        .catch(function(){
+          var c2 = lsGet(TRAVA_KEY) || {};
+          if(c2.temLogin === true){ show("mk-gate-login"); }
+          else { liberar(); }
+        });
+    })
+    .catch(function(){ liberar(); });
+}
+try { main(); } catch(e){ try { liberar(); } catch(e2){} }
+})();
+</script>
+<style>
+:root{--bg:#f4f1e8;--surface:#fff;--text:#1c1c1c;--muted:#5b5b5b;--border:#e3ddcf;--gold:#c9a227;--dark:#111;--ok:#15803d;--danger:#b91c1c;--azul:#173a9e;--red:#c8102e}
+@media(prefers-color-scheme:dark){:root{--bg:#121212;--surface:#1e1e1e;--text:#f3f0e6;--muted:#b8b2a2;--border:#38342a}}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;background:var(--bg);color:var(--text)}
+header{background:#111;color:#fff;padding:18px 16px;text-align:center}header h1{margin:0;font-size:24px}header p{color:#d8d2c0;margin:6px 0 0}
+.badge{background:var(--gold);color:#111;border-radius:999px;padding:2px 10px;font-size:13px;vertical-align:middle}
+main{max-width:860px;margin:0 auto;padding:16px}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:18px;margin-bottom:16px}
+.btn{display:inline-block;border:0;border-radius:12px;padding:13px 18px;font-size:16px;font-weight:700;cursor:pointer;background:var(--gold);color:#111;margin:4px 4px 4px 0}
+.btn.sec{background:transparent;border:2px solid var(--gold);color:var(--text)}.btn.ok{background:var(--ok);color:#fff}.btn:disabled{opacity:.45}
+video{width:100%;border-radius:12px;background:#000}
+.bar{height:14px;background:#ddd;border-radius:999px;overflow:hidden}.bar i{display:block;height:100%;background:var(--ok);width:0;transition:width .3s}
+input,select{width:100%;padding:12px;border-radius:10px;border:1px solid var(--border);font-size:16px;background:var(--surface);color:var(--text);margin:4px 0 12px}
+label{font-weight:600}.hint{color:var(--muted);font-size:14px;line-height:1.5}
+.q{border-top:1px solid var(--border);padding:14px 0}.q b{display:block;margin-bottom:8px;line-height:1.45}
+.alt{display:block;padding:10px 12px;border:1px solid var(--border);border-radius:10px;margin:6px 0;cursor:pointer;line-height:1.4}
+.alt input{width:auto;margin-right:8px}.alt.certa{border-color:var(--ok);background:rgba(21,128,61,.12)}.alt.errada{border-color:var(--danger);background:rgba(185,28,28,.12)}
+.exp{display:none;font-size:14px;color:var(--muted);margin-top:6px;line-height:1.5}
+#resultado{font-size:19px;font-weight:800;padding:14px;border-radius:12px;display:none}
+#resultado.aprovado{display:block;background:rgba(21,128,61,.15);color:var(--ok)}#resultado.reprovado{display:block;background:rgba(185,28,28,.13);color:var(--danger)}
+canvas#sig{width:100%;height:180px;border:2px dashed var(--azul);border-radius:12px;background:#fff;touch-action:none}
+#cert{display:none;background:#fff;color:#111;border:6px double var(--gold);border-radius:8px;padding:34px;text-align:center;line-height:1.7}
+#cert h2{margin:0;color:#111}#cert .nome{font-size:26px;font-weight:800}#cert img{max-width:340px;width:80%}
+footer{text-align:center;color:var(--muted);padding:20px;font-size:14px}
+@media print{body>*{display:none!important}#cert{display:block!important;position:absolute;inset:0}}
+.topbar{max-width:860px;margin:0 auto;padding:12px 16px 0;display:flex;flex-wrap:wrap;gap:4px}
+.btn.small{padding:9px 13px;font-size:14px}.btn.danger{background:var(--danger);color:#fff}.btn.whats{background:#25d366;color:#063}
+table.notas{width:100%;border-collapse:collapse;font-size:14px}table.notas th,table.notas td{border-bottom:1px solid var(--border);padding:8px 6px;text-align:left;vertical-align:top}
+.pill{display:inline-block;border-radius:999px;padding:1px 9px;font-size:12px;font-weight:700}.pill.ok{background:rgba(21,128,61,.18);color:var(--ok)}.pill.no{background:rgba(185,28,28,.15);color:var(--danger)}
+#adminPanel{display:none}#loginAluno .logado{display:none}
+body.modo-teste .so-curso{display:none!important}
+body.modo-datashow main>*{display:none!important}body.modo-datashow #secDatashow{display:block!important;max-width:none}
+body.modo-datashow main{max-width:1280px}body.modo-datashow header h1{font-size:34px}
+#secDatashow{display:none}body.modo-datashow #secDatashow{display:block}
+#dsVideo{width:100%;max-height:78vh;background:#000;border-radius:14px}
+.linkbox{word-break:break-all;background:var(--bg);border:1px dashed var(--gold);border-radius:10px;padding:10px;font-size:14px;margin:6px 0}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}@media(max-width:640px){.grid2{grid-template-columns:1fr}}
+</style>
+<header><h1>🎓 Treinamento EAD <span class="badge">v2</span></h1><p>Cursos em vídeo narrado, teste e certificado</p></header>
+<div class="topbar">
+<button class="btn small sec" onclick="abrirConfig()">⚙️ Configuração</button>
+<button class="btn small sec" onclick="irDatashow()">📽️ Apresentar no Datashow</button>
+<button class="btn small whats" onclick="enviarLinkTeste()">🔗 Enviar link do teste</button>
+<button class="btn small sec" onclick="copiarLink('curso')">🎓 Copiar link do curso</button>
+</div>
+<main>
+<section class="card" id="secDatashow"><h2 id="dsTitulo">📽️ Apresentação — Líbero de Segurança</h2>
+<video id="dsVideo" controls preload="metadata" src="videos/aula1-libero.mp4"></video>
+<p>
+<button class="btn" onclick="dsAula(1)">▶️ Aula 1 — Treinamento do Líbero</button>
+<button class="btn" onclick="dsAula(2)">▶️ Aula 2 — Checklist no Obrasoft</button>
+<button class="btn ok" onclick="dsTelaCheia()">⛶ Tela cheia (Datashow)</button>
+<a class="btn sec" href="?modo=curso">Sair do modo Datashow</a></p>
+<p class="hint">Espelhe este aparelho no Datashow/TV ou abra este link direto no computador ligado ao projetor. Ao terminar a Aula 1, a Aula 2 entra sozinha. No fim da apresentação, envie o link do teste para cada funcionário fazer no próprio celular.</p></section>
+
+<section class="card" id="adminPanel"><h2>⚙️ Configuração — administrador / técnico de segurança</h2>
+<p class="hint">Aqui o administrador cadastra as pessoas que vão fazer o teste (cada uma com seu <b>login e senha</b>), envia o link do teste e acompanha a <b>nota de cada um</b>.</p>
+<h3>➕ Adicionar pessoa ao teste</h3>
+<div class="grid2">
+<div><label>Nome completo</label><input id="admNome" placeholder="Nome do funcionário"></div>
+<div><label>Função</label><input id="admFuncao" placeholder="Ex.: Líbero de Segurança"></div>
+<div><label>Empresa / equipe</label><input id="admEmpresa" placeholder="Ex.: REP"></div>
+<div><label>Login</label><input id="admLogin" placeholder="Ex.: joao.silva" autocapitalize="off"></div>
+<div><label>Senha da pessoa</label><input id="admSenha" placeholder="Senha que ela vai usar"></div>
+</div>
+<button class="btn ok" onclick="admAdicionar()">Adicionar pessoa</button>
+<p class="hint" id="admMsg"></p>
+<h3>🔗 Links para enviar</h3>
+<p class="hint"><b>Link do teste</b> (funcionário abre no celular, entra com login e senha e faz o teste):</p>
+<div class="linkbox" id="linkTesteBox"></div>
+<button class="btn whats" onclick="enviarLinkTeste()">Enviar link do teste (WhatsApp)</button>
+<button class="btn sec" onclick="copiarLink('teste')">Copiar link do teste</button>
+<p class="hint"><b>Link do curso</b> (assistir às aulas em qualquer aparelho) e <b>link do Datashow</b> (apresentação em tela cheia):</p>
+<div class="linkbox" id="linkCursoBox"></div>
+<button class="btn sec" onclick="copiarLink('curso')">Copiar link do curso</button>
+<button class="btn sec" onclick="copiarLink('datashow')">Copiar link do Datashow</button>
+<h3>👥 Pessoas cadastradas</h3>
+<div id="admPessoas"><p class="hint">Carregando…</p></div>
+<h3>🏅 Notas de cada um</h3>
+<label>Buscar por nome ou login</label><input id="admBuscaNota" placeholder="Digite para filtrar" oninput="admRenderNotas()">
+<button class="btn sec" onclick="admCarregarNotas()">🔄 Atualizar notas</button>
+<button class="btn sec" onclick="admBaixarNotas()">⬇️ Baixar notas (planilha CSV)</button>
+<div id="admNotas"><p class="hint">Carregando…</p></div>
+<button class="btn danger" onclick="fecharConfig()">Fechar configuração</button></section>
+
+<section class="card" id="loginAluno"><h2>🔐 Entrar para fazer o teste</h2>
+<div class="deslogado">
+<p class="hint" id="loginHint">Use o <b>login e a senha</b> que o administrador cadastrou para você. A sua nota fica registrada no seu nome.</p>
+<div class="grid2">
+<div><label>Login</label><input id="alLogin" placeholder="Seu login" autocapitalize="off" autocomplete="username"></div>
+<div><label>Senha</label><input id="alSenha" type="password" placeholder="Sua senha" autocomplete="current-password"></div>
+</div>
+<button class="btn ok" onclick="alunoEntrar()">Entrar</button>
+<p class="hint" id="alMsg"></p></div>
+<div class="logado"><p>✅ Entrando como <b id="alNomeLogado"></b> (<span id="alLoginLogado"></span>)</p>
+<button class="btn sec" onclick="alunoSair()">Sair / trocar de pessoa</button></div></section>
+
+<section class="card so-curso"><h2>👤 Aluno</h2>
+<label>Nome completo</label><input id="aluno" placeholder="Nome de quem vai fazer o curso" autocomplete="name">
+<label>Função</label><input id="funcao" placeholder="Ex.: Líbero de Segurança">
+<label>Empresa / equipe</label><input id="empresa" placeholder="Ex.: REP">
+<p class="hint">O progresso fica salvo neste aparelho e o resultado da prova é enviado para o servidor quando houver internet. Sem internet, fica na fila e sobe depois.</p></section>
+
+<section class="card so-curso"><h2>🦺 Curso: Líbero de Segurança — NTS 0392</h2>
+<p class="hint">Treinamento completo a partir do material da REP: comando seguro das frentes de escavação mecanizada, ZEO, bandeira, regras de ouro, sinais manuais, içamento excepcional e checklist no Obrasoft.</p>
+<div class="bar"><i id="prog"></i></div><p class="hint" id="progTxt"></p></section>
+
+<section class="card so-curso"><h2>▶️ Aula 1 — Treinamento do Líbero de Segurança (13min46s)</h2>
+<video id="v1" controls preload="metadata" src="videos/aula1-libero.mp4"></video>
+<button class="btn ok" onclick="marcar('aula1')">✅ Marcar aula 1 como assistida</button></section>
+
+<section class="card so-curso"><h2>▶️ Aula 2 — Como preencher o checklist no Obrasoft (5min04s)</h2>
+<video id="v2" controls preload="metadata" src="videos/aula2-checklist.mp4"></video>
+<button class="btn ok" onclick="marcar('aula2')">✅ Marcar aula 2 como assistida</button></section>
+
+<section class="card"><h2>📝 Teste do curso — 20 perguntas</h2>
+<p class="hint">Responda todas. Aprovação com <b>14 acertos ou mais (70%)</b>. Depois de enviar, aparece a explicação de cada pergunta. Se não passar, pode refazer.</p>
+<div id="quiz"></div>
+<button class="btn" id="btnEnviar" onclick="enviar()">Enviar respostas</button>
+<button class="btn sec" onclick="refazer()">Refazer teste</button>
+<div id="resultado"></div></section>
+
+<section class="card" id="secCert"><h2>🏆 Certificado e assinatura</h2>
+<p class="hint">Depois de aprovado, assine com o dedo ou canetinha — fio fininho de caneta azul, igual caneta real — e gere o certificado.</p>
+<canvas id="sig" width="900" height="360"></canvas>
+<button class="btn sec" onclick="limparSig()">Limpar assinatura</button>
+<button class="btn" onclick="gerarCert()">Gerar certificado</button>
+<div id="cert"></div>
+<button class="btn ok" id="btnPrint" style="display:none" onclick="window.print()">🖨️ Imprimir / salvar PDF</button></section>
+</main>
+<footer>Desenvolvido por Claudinho Maceió</footer>
+<script>
+var SB_URL="https://pxgseazqbdsiqinrosio.supabase.co";
+var SB_KEY="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InB4Z3NlYXpxYmRzaXFpbnJvc2lvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY5MTMwNzksImV4cCI6MjExMjQ4OTA3OX0.D00byY4-gl_cq_DErYjOj2E335kQTkjDSz4e8VXgTPo";
+var CURSO="libero-seguranca-nts0392";
+var PERGUNTAS=[["Qual é o objetivo principal do treinamento do Líbero de Segurança (NTS 0392)?", ["Aumentar a velocidade da escavação", "Padronizar a atuação do Líbero e as decisões de liberação e paralisação nas frentes de escavação", "Substituir a APR e a permissão de trabalho", "Ensinar o operador a trabalhar sem comunicação"], 1, "O objetivo é padronizar o comando seguro, a comunicação e as decisões de liberação/paralisação."], ["Sem o Líbero de Segurança presente na frente com escavação mecanizada, o que acontece?", ["A atividade pode começar devagar", "É condição impeditiva: a frente não começa", "Só o içamento fica proibido", "A atividade pode começar com o encarregado no lugar"], 1, "A ausência do Líbero impede o início da atividade."], ["Quem pode exercer as funções de operador e de Líbero?", ["Qualquer trabalhador com experiência", "Apenas o encarregado da frente", "Profissionais subcontratados capacitados", "Somente profissionais não subcontratados, capacitados, aptos e autorizados"], 3, "É vedado o exercício por profissionais subcontratados; exige capacitação, aptidão e autorização."], ["O que o crachá do operador e do Líbero deve conter e como deve estar?", ["Nome e telefone, opcional", "Nome apenas, guardado no bolso", "Nome, foto, função autorizada e validade, visível", "Só a foto da empresa"], 2, "Crachá visível com nome, foto, função autorizada e validade."], ["No início de cada turno e a cada mudança de condição, o Líbero deve:", ["Apenas observar a máquina", "Conduzir o rito de segurança e preencher o checklist de liberação no Obrasoft com registros fotográficos", "Assinar a folha no fim do dia", "Liberar verbalmente sem registro"], 1, "Rito de segurança + checklist no Obrasoft antes da liberação."], ["Onde o Líbero deve permanecer durante a operação?", ["Fora da vala, no campo de visão do operador e fora da trajetória do braço e da projeção da carga", "Atrás da máquina", "Em cima da máquina", "Dentro da vala, perto da concha"], 0, "Fora da vala, visível ao operador e fora da trajetória/projeção."], ["Se o Líbero precisar se ausentar, o que deve ocorrer?", ["O operador assume o balizamento", "Basta avisar pelo rádio e sair", "A operação continua com a equipe", "Outro Líbero capacitado deve assumir formalmente a função"], 3, "Não se ausentar sem substituto capacitado assumindo formalmente."], ["Antes do primeiro acionamento do turno e ao retomar, o operador deve:", ["Nada, o Líbero avisa", "Acelerar a máquina para testar", "Dar três toques curtos de buzina no primeiro acionamento e um toque ao retomar", "Buzinar continuamente"], 2, "Três toques curtos no primeiro acionamento; um toque na retomada."], ["O operador deve paralisar imediatamente quando:", ["A vala estiver quase pronta", "Perder o contato visual com o Líbero ou identificar pessoa na ZEO", "O rádio estiver com bateria cheia", "A equipe pedir para acelerar"], 1, "Perda de contato visual ou pessoa na ZEO = parada imediata."], ["Quais itens identificam obrigatoriamente o Líbero?", ["Colete e capacete vermelhos fluorescentes, apito, bastão luminoso à noite, rádio e cartão com nome e foto", "Somente o colete vermelho", "Capacete azul e apito", "Colete amarelo e capacete branco"], 0, "Identificação completa em vermelho fluorescente, com apito, rádio e cartão."], ["O que é a ZEO e como é dimensionada?", ["Área dentro da vala", "Faixa de pedestres da obra", "Zona de espera dos veículos, tamanho fixo de 5 m", "Área ao redor da máquina onde pessoas são proibidas; raio = alcance horizontal máximo do braço + folga de segurança, medido do centro de giro"], 3, "ZEO: alcance máximo do braço + folga, a partir do centro de giro da torre."], ["Bandeira de estado da vala hasteada significa:", ["Içamento autorizado", "Vala vazia, máquina liberada", "Há trabalhador dentro da vala: proibido acionar ou movimentar a máquina", "Fim do turno"], 2, "Hasteada = trabalhador na vala, máquina proibida. Recolhida = vala vazia."], ["Quem pode alterar o estado sinalizado pela bandeira?", ["O operador", "Qualquer trabalhador da equipe", "Somente o Líbero de Segurança", "O encarregado, por telefone"], 2, "Apenas o Líbero hasteia e recolhe a bandeira."], ["Qual conjunto resume as regras de ouro?", ["Não iniciar sem Líbero, todos fora da ZEO, ninguém na vala com máquina operando, em dúvida pare, sem contato visual não opere", "Confiar na experiência da equipe", "Trabalhar com um sinaleiro para cada máquina ao mesmo tempo", "Começar rápido e parar só em acidente"], 0, "Regras de ouro do treinamento, incluindo 'em dúvida, pare'."], ["O sinal de parada de emergência é:", ["Braços abertos para os lados", "Apontar para baixo com os dois braços", "Um braço erguido com a palma ao operador", "Os dois braços cruzados acima da cabeça"], 3, "Dois braços cruzados acima da cabeça = parada de emergência."], ["No içamento com retroescavadeira, abaixar as patolas é sinalizado e serve para:", ["Mãos abrindo; abrir a concha", "Ambos os braços apontando para baixo; estabilizar a máquina antes de movimentar a carga", "Um braço para cima; acelerar o giro", "Braços cruzados; parar o motor"], 1, "Patolas estabilizam a máquina, requisito antes de qualquer carga."], ["O içamento com retroescavadeira é considerado:", ["Rotina normal da escavação", "Excepcional: exige justificativa técnica, APR específica, plano de içamento e autorização formal", "Permitido sem plano se a carga for leve", "Proibido em qualquer situação"], 1, "Içamento excepcional, com plano, APR e autorização formal."], ["Durante o içamento, é proibido:", ["Pessoa sob a carga suspensa ou na sua projeção e trabalhador dentro da vala", "Isolar a área", "Comunicação por sinais", "Usar corda guia"], 0, "Ninguém sob a carga/projeção nem dentro da vala."], ["No checklist do Obrasoft, requisito impeditivo não atendido significa:", ["Marcar 'Não se Aplica' e seguir", "Apenas registrar observação", "Pode iniciar e regularizar depois", "A atividade não pode ser iniciada até a regularização; não inicie sem o checklist aprovado"], 3, "Impeditivo não atendido bloqueia o início."], ["Quais documentos devem estar na pasta física da frente de serviço?", ["Nenhum, tudo fica no celular", "Somente a APR", "APR, permissão de trabalho, projeto executivo de escavação/escoramento, plano de emergência, mapa de interferências e autorizações assinadas", "Apenas o projeto"], 2, "Sem a pasta completa, a frente não começa."]];
+var estado={assistidas:{},aprovado:false,acertos:0};
+try{estado=JSON.parse(localStorage.getItem("ead-libero-v1")||JSON.stringify(estado))}catch(e){}
+function salvar(){try{localStorage.setItem("ead-libero-v1",JSON.stringify(estado))}catch(e){}progresso()}
+function progresso(){var n=(estado.assistidas.aula1?1:0)+(estado.assistidas.aula2?1:0);var p=Math.round(n/2*100);document.getElementById("prog").style.width=p+"%";document.getElementById("progTxt").textContent=n+" de 2 aulas assistidas ("+p+"%)"+(estado.aprovado?" · Teste aprovado com "+estado.acertos+"/20":"")}
+function marcar(a){estado.assistidas[a]=true;salvar()}
+["v1","v2"].forEach(function(id,i){document.getElementById(id).addEventListener("ended",function(){marcar(i?"aula2":"aula1")})});
+var quiz=document.getElementById("quiz");
+PERGUNTAS.forEach(function(q,i){var d=document.createElement("div");d.className="q";var h="<b>"+(i+1)+". "+q[0]+"</b>";q[1].forEach(function(a,j){h+='<label class="alt" id="alt-'+i+'-'+j+'"><input type="radio" name="q'+i+'" value="'+j+'">'+a+"</label>"});h+='<div class="exp" id="exp-'+i+'">💡 '+q[3]+"</div>";d.innerHTML=h;quiz.appendChild(d)});
+function enviar(){
+ if(window.__eadExigeLogin&&!window.__eadAluno){alert("Entre com seu login e senha (cadastrados pelo administrador) antes de enviar o teste.");document.getElementById("loginAluno").scrollIntoView({behavior:"smooth"});return}
+ var nome=(window.__eadAluno?window.__eadAluno.nome:document.getElementById("aluno").value.trim());if(!nome){alert("Preencha o nome completo do aluno.");return}
+ var resp=[],acertos=0;
+ for(var i=0;i<PERGUNTAS.length;i++){var s=document.querySelector('input[name="q'+i+'"]:checked');if(!s){alert("Responda a pergunta "+(i+1)+".");return}resp.push(+s.value);if(+s.value===PERGUNTAS[i][2])acertos++}
+ PERGUNTAS.forEach(function(q,i){document.getElementById("alt-"+i+"-"+q[2]).classList.add("certa");if(resp[i]!==q[2])document.getElementById("alt-"+i+"-"+resp[i]).classList.add("errada");document.getElementById("exp-"+i).style.display="block"});
+ var ok=acertos>=14;estado.aprovado=ok;estado.acertos=acertos;salvar();
+ var r=document.getElementById("resultado");r.className=ok?"aprovado":"reprovado";
+ var nota=Math.round(acertos/20*100)/10;
+ r.textContent=ok?("🎉 Aprovado! Nota "+nota.toFixed(1).replace(".",",")+" — "+acertos+"/20 ("+Math.round(acertos/20*100)+"%). Assine abaixo e gere o certificado."):("Não aprovado. Nota "+nota.toFixed(1).replace(".",",")+" — "+acertos+"/20. Refaça o teste — precisa de 14 acertos (nota 7,0).");
+ var rec={id:Date.now().toString(36)+Math.random().toString(36).slice(2,8),curso:CURSO,login:(window.__eadAluno?window.__eadAluno.login:null),nota:nota,aluno:nome,funcao:document.getElementById("funcao").value.trim(),empresa:document.getElementById("empresa").value.trim(),acertos:acertos,total:20,aprovado:ok,respostas:resp,criado_em:new Date().toISOString()};
+ enviarServidor(rec);r.scrollIntoView({behavior:"smooth"})}
+function enviarServidor(rec){
+ var fila=[];try{fila=JSON.parse(localStorage.getItem("ead-fila")||"[]")}catch(e){}
+ fila.push(rec);try{localStorage.setItem("ead-fila",JSON.stringify(fila))}catch(e){}flushFila()}
+function flushFila(){
+ var fila=[];try{fila=JSON.parse(localStorage.getItem("ead-fila")||"[]")}catch(e){}
+ if(!fila.length||navigator.onLine===false)return;
+ var rec=fila[0];
+ fetch(SB_URL+"/rest/v1/ead_resultados",{method:"POST",headers:{apikey:SB_KEY,Authorization:"Bearer "+SB_KEY,"Content-Type":"application/json",Prefer:"resolution=ignore-duplicates,return=minimal"},body:JSON.stringify(rec)})
+ .then(function(r){if(r.ok||r.status===409){fila.shift();localStorage.setItem("ead-fila",JSON.stringify(fila));flushFila()}
+ else if(r.status===400&&(rec.login!==undefined||rec.nota!==undefined)){var c={};for(var k in rec){if(k!=="login"&&k!=="nota")c[k]=rec[k]}fila[0]=c;localStorage.setItem("ead-fila",JSON.stringify(fila));flushFila()}}).catch(function(){})}
+window.addEventListener("online",flushFila);
+function refazer(){document.querySelectorAll("#quiz input").forEach(function(x){x.checked=false});document.querySelectorAll(".alt").forEach(function(x){x.classList.remove("certa","errada")});document.querySelectorAll(".exp").forEach(function(x){x.style.display="none"});var r=document.getElementById("resultado");r.className="";r.style.display="none";quiz.scrollIntoView({behavior:"smooth"})}
+/* Assinatura — caneta azul fininha padrão MK (#173a9e, 2.2px variando com a pressão) */
+var cv=document.getElementById("sig"),ctx=cv.getContext("2d"),desenhando=false,ultimo=null,assinou=false;
+ctx.strokeStyle="#173a9e";ctx.lineCap="round";ctx.lineJoin="round";
+function pos(e){var r=cv.getBoundingClientRect();return{x:(e.clientX-r.left)*cv.width/r.width,y:(e.clientY-r.top)*cv.height/r.height,p:e.pressure||0}}
+cv.addEventListener("pointerdown",function(e){desenhando=true;ultimo=pos(e);cv.setPointerCapture(e.pointerId)});
+cv.addEventListener("pointermove",function(e){if(!desenhando)return;var p=pos(e);var press=p.p>0?p.p:0.5;ctx.lineWidth=2.2*(0.75+press*0.5);ctx.beginPath();ctx.moveTo(ultimo.x,ultimo.y);ctx.lineTo(p.x,p.y);ctx.stroke();ultimo=p;assinou=true});
+["pointerup","pointercancel"].forEach(function(ev){cv.addEventListener(ev,function(){desenhando=false})});
+function limparSig(){ctx.clearRect(0,0,cv.width,cv.height);assinou=false}
+function gerarCert(){
+ if(!estado.aprovado){alert("O certificado só sai depois da aprovação no teste (14/20).");return}
+ var nome=document.getElementById("aluno").value.trim();if(!nome){alert("Preencha o nome do aluno.");return}
+ if(!assinou){alert("Assine no quadro azul antes de gerar.");return}
+ var data=new Date().toLocaleDateString("pt-BR");
+ var c=document.getElementById("cert");c.style.display="block";
+ c.innerHTML="<h2>🏆 Certificado de Conclusão</h2><p>Certificamos que</p><p class='nome'>"+nome.replace(/</g,"&lt;")+"</p><p>concluiu o curso <b>Líbero de Segurança — NTS 0392</b> (vídeos narrados + teste),<br>com nota <b>"+(Math.round(estado.acertos/20*100)/10).toFixed(1).replace('.',',')+"</b> — aproveitamento de <b>"+estado.acertos+"/20 ("+Math.round(estado.acertos/20*100)+"%)</b>, em "+data+".</p><p><img src='"+cv.toDataURL("image/png")+"' alt='Assinatura'></p><p>___________________________<br>Assinatura do aluno</p><p class='hint'>Desenvolvido por Claudinho Maceió</p>";
+ document.getElementById("btnPrint").style.display="inline-block";c.scrollIntoView({behavior:"smooth"})}
+progresso();flushFila();
+if("serviceWorker" in navigator){window.addEventListener("load",function(){navigator.serviceWorker.register("sw.js").catch(function(){})})}
+</script>
+
+<script>
+/* ===== v2 — login por pessoa, configuração do administrador, link do teste,
+   notas de cada um e modo Datashow. Não quebra a v1: sem ninguém cadastrado
+   (ou sem a tabela nova), o teste continua pelo nome, como antes. ===== */
+(function(){
+"use strict";
+var SB=window.SB_URL||"https://pxgseazqbdsiqinrosio.supabase.co";
+var KEY=window.SB_KEY||"";
+function $(id){return document.getElementById(id)}
+function esc(t){return String(t==null?"":t).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;")}
+function hdrs(extra){var h={apikey:KEY,Authorization:"Bearer "+KEY,"Content-Type":"application/json"};if(extra)for(var k in extra)h[k]=extra[k];return h}
+function sha(str){return crypto.subtle.digest("SHA-256",new TextEncoder().encode(str)).then(function(b){return Array.from(new Uint8Array(b)).map(function(x){return("0"+x.toString(16)).slice(-2)}).join("")})}
+function lsGet(k,d){try{var v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}}
+function lsSet(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+var modo=(new URLSearchParams(location.search).get("modo")||"curso").toLowerCase();
+if(modo==="teste")document.body.classList.add("modo-teste");
+if(modo==="datashow")document.body.classList.add("modo-datashow");
+function baseLink(){return location.origin+location.pathname}
+function linkModo(m){return baseLink()+"?modo="+m}
+window.copiarLink=function(m){
+ var url=linkModo(m);
+ function feito(){alert("Link copiado:\n"+url)}
+ if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(url).then(feito,function(){prompt("Copie o link:",url)})}
+ else prompt("Copie o link:",url)};
+window.enviarLinkTeste=function(){
+ var url=linkModo("teste");
+ var txt="Olá! Faça o teste do treinamento Líbero de Segurança neste link, entrando com seu login e senha: "+url;
+ if(navigator.share){navigator.share({title:"Teste — Treinamento Líbero de Segurança",text:txt,url:url}).catch(function(){})}
+ else window.open("https://wa.me/?text="+encodeURIComponent(txt),"_blank")};
+window.irDatashow=function(){location.href=linkModo("datashow")};
+/* Datashow */
+var dsAtual=1;
+window.dsAula=function(n){dsAtual=n;var v=$("dsVideo");v.src=n===2?"videos/aula2-checklist.mp4":"videos/aula1-libero.mp4";
+ $("dsTitulo").textContent=n===2?"📽️ Aula 2 — Como preencher o checklist no Obrasoft":"📽️ Aula 1 — Treinamento do Líbero de Segurança";
+ v.play().catch(function(){})};
+window.dsTelaCheia=function(){var v=$("dsVideo");if(v.requestFullscreen)v.requestFullscreen();v.play().catch(function(){})};
+var dsv=$("dsVideo");if(dsv)dsv.addEventListener("ended",function(){if(dsAtual===1)dsAula(2)});
+/* Aluno logado */
+window.__eadAluno=null;window.__eadExigeLogin=false;
+function aplicarAluno(a){
+ window.__eadAluno=a;
+ var box=$("loginAluno");
+ box.querySelector(".deslogado").style.display=a?"none":"";
+ box.querySelector(".logado").style.display=a?"block":"none";
+ if(a){$("alNomeLogado").textContent=a.nome;$("alLoginLogado").textContent=a.login;
+  $("aluno").value=a.nome;$("funcao").value=a.funcao||"";$("empresa").value=a.empresa||"";
+  ["aluno","funcao","empresa"].forEach(function(id){$(id).readOnly=true});}
+ else{["aluno","funcao","empresa"].forEach(function(id){$(id).readOnly=false})}}
+var ses=lsGet("ead-aluno-sessao",null);
+if(ses&&ses.exp&&Date.now()<ses.exp)aplicarAluno(ses);
+window.alunoSair=function(){try{localStorage.removeItem("ead-aluno-sessao")}catch(e){}aplicarAluno(null)};
+function buscarAluno(login){
+ return fetch(SB+"/rest/v1/ead_alunos?login=eq."+encodeURIComponent(login)+"&select=login,nome,funcao,empresa,senha_hash,ativo",{headers:hdrs()})
+ .then(function(r){if(!r.ok)throw new Error("http "+r.status);return r.json()})
+ .then(function(rows){return rows&&rows[0]||null})
+ .catch(function(){var c=lsGet("ead-alunos-cache",[]);for(var i=0;i<c.length;i++)if(c[i].login===login)return c[i];return null})}
+window.alunoEntrar=function(){
+ var login=($("alLogin").value||"").trim().toLowerCase(),senha=$("alSenha").value||"";
+ if(!login||!senha){$("alMsg").textContent="Digite seu login e sua senha.";return}
+ $("alMsg").textContent="Entrando…";
+ Promise.all([buscarAluno(login),sha(login+"|"+senha)]).then(function(res){
+  var a=res[0],hash=res[1];
+  if(!a){$("alMsg").textContent="Login não encontrado. Confira com o administrador se você já foi cadastrado.";return}
+  if(a.ativo===false){$("alMsg").textContent="Seu acesso foi desativado pelo administrador.";return}
+  if(String(a.senha_hash)!==hash){$("alMsg").textContent="Senha errada. Tente de novo.";return}
+  var s={login:a.login,nome:a.nome,funcao:a.funcao||"",empresa:a.empresa||"",exp:Date.now()+12*3600*1000};
+  lsSet("ead-aluno-sessao",s);aplicarAluno(s);$("alMsg").textContent="";
+  document.querySelector("#quiz").scrollIntoView({behavior:"smooth"});
+ }).catch(function(){$("alMsg").textContent="Não consegui verificar. Confira a internet e tente de novo."})};
+/* Existe gente cadastrada? Se sim, o teste exige login. Se não (v1), segue pelo nome. */
+fetch(SB+"/rest/v1/ead_alunos?ativo=eq.true&select=login",{headers:hdrs()})
+ .then(function(r){if(!r.ok)throw new Error("http");return r.json()})
+ .then(function(rows){window.__eadExigeLogin=!!(rows&&rows.length);
+  if(!window.__eadExigeLogin)$("loginHint").innerHTML="Ninguém cadastrado ainda: o administrador cadastra as pessoas na ⚙️ Configuração. Enquanto isso, o teste pode ser feito pelo nome, como antes.";})
+ .catch(function(){window.__eadExigeLogin=false});
+/* Administrador */
+function adminOk(){return Date.now()<(lsGet("ead-admin-ate",0)||0)}
+window.abrirConfig=function(){
+ if(adminOk()){mostrarAdmin();return}
+ var senha=prompt("Senha do administrador (a mesma da Central):");
+ if(!senha)return;
+ sha("admin|"+senha).then(function(hash){
+  return fetch(SB+"/rest/v1/config?chave=eq.admin_hash&select=valor",{headers:hdrs()})
+   .then(function(r){if(!r.ok)throw new Error("http");return r.json()})
+   .then(function(rows){return rows&&rows[0]&&String(rows[0].valor)===hash})})
+ .then(function(ok){if(ok){lsSet("ead-admin-ate",Date.now()+2*3600*1000);mostrarAdmin()}
+  else alert("Senha do administrador errada.")})
+ .catch(function(){alert("Sem internet para conferir a senha do administrador.")})};
+window.fecharConfig=function(){$("adminPanel").style.display="none"};
+function mostrarAdmin(){
+ $("adminPanel").style.display="block";
+ $("linkTesteBox").textContent=linkModo("teste");
+ $("linkCursoBox").textContent=linkModo("curso")+"  ·  Datashow: "+linkModo("datashow");
+ $("adminPanel").scrollIntoView({behavior:"smooth"});
+ admCarregarPessoas();admCarregarNotas()}
+var pessoas=[];
+function admCarregarPessoas(){
+ fetch(SB+"/rest/v1/ead_alunos?select=login,nome,funcao,empresa,senha_hash,ativo,criado_em&order=nome.asc",{headers:hdrs()})
+ .then(function(r){if(!r.ok)throw new Error("http "+r.status);return r.json()})
+ .then(function(rows){pessoas=rows||[];lsSet("ead-alunos-cache",pessoas);admRenderPessoas()})
+ .catch(function(){pessoas=lsGet("ead-alunos-cache",[]);
+  $("admPessoas").innerHTML='<p class="hint">⚠️ Não consegui ler do servidor (tabela nova ainda não criada ou sem internet). Rode o arquivo schema-ead-v2.sql 1 vez no Supabase. Mostrando o que está neste aparelho:</p>';
+  admRenderPessoas(true)})}
+function admRenderPessoas(manterAviso){
+ var aviso=manterAviso?$("admPessoas").innerHTML:"";
+ if(!pessoas.length){$("admPessoas").innerHTML=aviso+'<p class="hint">Nenhuma pessoa cadastrada ainda. Adicione acima: nome, login e senha de cada funcionário.</p>';return}
+ var h=aviso+'<table class="notas"><tr><th>Nome</th><th>Login</th><th>Função</th><th>Acesso</th><th>Ações</th></tr>';
+ pessoas.forEach(function(a){h+="<tr><td><b>"+esc(a.nome)+"</b>"+(a.empresa?"<br><span class='hint'>"+esc(a.empresa)+"</span>":"")+"</td><td>"+esc(a.login)+"</td><td>"+esc(a.funcao||"—")+"</td><td>"+(a.ativo===false?'<span class="pill no">desativado</span>':'<span class="pill ok">ativo</span>')+"</td>"+
+  '<td><button class="btn small sec" onclick="admNovaSenha(\''+esc(a.login)+'\')">Nova senha</button> '+
+  (a.ativo===false?'<button class="btn small ok" onclick="admAtivo(\''+esc(a.login)+'\',true)">Reativar</button>'
+                   :'<button class="btn small danger" onclick="admAtivo(\''+esc(a.login)+'\',false)">Desativar</button>')+"</td></tr>"});
+ $("admPessoas").innerHTML=h+"</table>"}
+window.admAdicionar=function(){
+ var nome=$("admNome").value.trim(),login=$("admLogin").value.trim().toLowerCase(),senha=$("admSenha").value;
+ if(!nome||!login||!senha){$("admMsg").textContent="Preencha nome, login e senha da pessoa.";return}
+ if(pessoas.some(function(a){return a.login===login})){$("admMsg").textContent="⚠️ Já existe uma pessoa com o login “"+login+"”. Use outro login (não duplica cadastro).";return}
+ if(pessoas.some(function(a){return a.nome.trim().toLowerCase()===nome.toLowerCase()})){$("admMsg").textContent="⚠️ Já existe “"+nome+"” cadastrado. Confira a lista abaixo para não duplicar.";return}
+ sha(login+"|"+senha).then(function(hash){
+  var rec={login:login,nome:nome,funcao:$("admFuncao").value.trim(),empresa:$("admEmpresa").value.trim(),senha_hash:hash,ativo:true};
+  return fetch(SB+"/rest/v1/ead_alunos",{method:"POST",headers:hdrs({Prefer:"return=minimal"}),body:JSON.stringify(rec)})
+   .then(function(r){if(!r.ok)throw new Error("http "+r.status);return rec})})
+ .then(function(rec){pessoas.push(rec);lsSet("ead-alunos-cache",pessoas);window.__eadExigeLogin=true;
+  $("admNome").value=$("admLogin").value=$("admSenha").value="";
+  $("admMsg").textContent="✅ "+rec.nome+" cadastrado(a) com login “"+rec.login+"”. Envie o link do teste para a pessoa.";
+  admRenderPessoas()})
+ .catch(function(){$("admMsg").textContent="⚠️ Não consegui salvar no servidor. Rode o schema-ead-v2.sql 1 vez no Supabase e confira a internet; depois adicione de novo."})};
+window.admAtivo=function(login,ativo){
+ if(!ativo&&!confirm("Desativar o acesso de "+login+"? As notas dele(a) continuam guardadas."))return;
+ fetch(SB+"/rest/v1/ead_alunos?login=eq."+encodeURIComponent(login),{method:"PATCH",headers:hdrs({Prefer:"return=minimal"}),body:JSON.stringify({ativo:ativo})})
+ .then(function(r){if(!r.ok)throw new Error("http");
+  pessoas.forEach(function(a){if(a.login===login)a.ativo=ativo});lsSet("ead-alunos-cache",pessoas);admRenderPessoas()})
+ .catch(function(){alert("Não consegui alterar no servidor. Confira a internet.")})};
+window.admNovaSenha=function(login){
+ var nova=prompt("Nova senha para "+login+":");if(!nova)return;
+ sha(login+"|"+nova).then(function(hash){
+  return fetch(SB+"/rest/v1/ead_alunos?login=eq."+encodeURIComponent(login),{method:"PATCH",headers:hdrs({Prefer:"return=minimal"}),body:JSON.stringify({senha_hash:hash})})})
+ .then(function(r){if(!r.ok)throw new Error("http");alert("Senha de "+login+" trocada. Avise a pessoa.")})
+ .catch(function(){alert("Não consegui trocar no servidor. Confira a internet.")})};
+/* Notas */
+var notas=[];
+window.admCarregarNotas=function(){
+ var q="?curso=eq."+encodeURIComponent(window.CURSO||"libero-seguranca-nts0392")+"&order=criado_em.desc&limit=500";
+ fetch(SB+"/rest/v1/ead_resultados"+q+"&select=login,aluno,funcao,empresa,acertos,total,nota,aprovado,criado_em",{headers:hdrs()})
+ .then(function(r){if(r.ok)return r.json();
+  return fetch(SB+"/rest/v1/ead_resultados"+q+"&select=aluno,funcao,empresa,acertos,total,aprovado,criado_em",{headers:hdrs()})
+   .then(function(r2){if(!r2.ok)throw new Error("http");return r2.json()})})
+ .then(function(rows){notas=rows||[];admRenderNotas()})
+ .catch(function(){$("admNotas").innerHTML='<p class="hint">⚠️ Não consegui ler as notas do servidor (sem internet ou tabela ainda não criada).</p>'})};
+function notaDe(n){return (n.nota!=null?n.nota:Math.round(n.acertos/n.total*100)/10)}
+window.admRenderNotas=function(){
+ var busca=($("admBuscaNota").value||"").trim().toLowerCase();
+ var lista=notas.filter(function(n){return !busca||(n.aluno+" "+(n.login||"")).toLowerCase().indexOf(busca)>=0});
+ if(!lista.length){$("admNotas").innerHTML='<p class="hint">Nenhuma nota ainda. Quando o funcionário enviar o teste pelo link, a nota dele aparece aqui.</p>';return}
+ var h='<table class="notas"><tr><th>Funcionário</th><th>Nota</th><th>Acertos</th><th>Resultado</th><th>Data</th></tr>';
+ lista.forEach(function(n){var d=n.criado_em?new Date(n.criado_em).toLocaleString("pt-BR"):"—";
+  h+="<tr><td><b>"+esc(n.aluno)+"</b>"+(n.login?"<br><span class='hint'>login: "+esc(n.login)+"</span>":"")+"</td><td><b>"+notaDe(n).toFixed(1).replace(".",",")+"</b></td><td>"+n.acertos+"/"+n.total+"</td><td>"+(n.aprovado?'<span class="pill ok">aprovado</span>':'<span class="pill no">não aprovado</span>')+"</td><td>"+esc(d)+"</td></tr>"});
+ $("admNotas").innerHTML=h+"</table><p class='hint'>"+lista.length+" resultado(s). A nota mais recente de cada pessoa é a que está no topo da lista dela.</p>"};
+window.admBaixarNotas=function(){
+ if(!notas.length){alert("Nenhuma nota para baixar ainda.");return}
+ var linhas=[["Nome","Login","Funcao","Empresa","Nota","Acertos","Total","Resultado","Data"]];
+ notas.forEach(function(n){linhas.push([n.aluno,n.login||"",n.funcao||"",n.empresa||"",notaDe(n).toFixed(1).replace(".",","),n.acertos,n.total,n.aprovado?"Aprovado":"Nao aprovado",n.criado_em?new Date(n.criado_em).toLocaleString("pt-BR"):""])});
+ var csv="\ufeff"+linhas.map(function(l){return l.map(function(c){return '"'+String(c).replace(/"/g,'""')+'"'}).join(";")}).join("\r\n");
+ var a=document.createElement("a");a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));
+ a.download="notas-treinamento-libero.csv";a.click();setTimeout(function(){URL.revokeObjectURL(a.href)},2000)};
+if(modo==="admin")abrirConfig();
+})();
+</script>
+
+<script>
+/* Rastreador de uso — Central de Uso MK (Supabase) */
+(function(){
+  var SB_URL = "https://pxgseazqbdsiqinrosio.supabase.co";
+  var SB_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InB4Z3NlYXpxYmRzaXFpbnJvc2lvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY5MTMwNzksImV4cCI6MjExMjQ4OTA3OX0.D00byY4-gl_cq_DErYjOj2E335kQTkjDSz4e8VXgTPo";
+  var APP = "treinamento-ead";
+  var device = null;
+  try {
+    device = localStorage.getItem("mk-device-id");
+    if(!device){ device = "d" + Math.random().toString(36).slice(2) + Date.now().toString(36); localStorage.setItem("mk-device-id", device); }
+  } catch(e){ device = "anon"; }
+  function log(event){
+    if (navigator.onLine === false) return;
+    try {
+      var body = { app: APP, event: event, device: device };
+      var hdrs = { "apikey": SB_KEY, "Authorization": "Bearer " + SB_KEY, "Content-Type": "application/json", "Prefer": "return=minimal" };
+      fetch(SB_URL + "/rest/v1/uso_mk", { method: "POST", headers: hdrs, body: JSON.stringify(body) }).catch(function(){});
+    } catch(e){}
+  }
+  window.__mkLogUso = log;
+  if(document.readyState === "complete"){ log("abriu"); }
+  else { window.addEventListener("load", function(){ log("abriu"); }); }
+})();
+</script>
+</body>
+</html>
