@@ -38,7 +38,7 @@ table.med{width:100%;font-size:13px}table.med td,table.med th{border-color:#3341
 #btnAdmin{position:fixed;z-index:1300;right:12px;bottom:150px;width:56px;height:56px;border-radius:50%;font-size:24px;background:linear-gradient(145deg,#f59e0b,#f97316);box-shadow:0 0 24px #f59e0b88}
 .adminonly{display:none!important}body.admin .adminonly{display:block!important}body.admin .row.adminonly,body.admin .tabs .adminonly{display:flex!important}
 .btn-tutorial{background:rgba(113,63,18,.92);color:#fde68a;border:1px solid #f59e0b;border-radius:999px;padding:7px 10px;font-size:12px;white-space:nowrap;box-shadow:0 0 14px #f59e0b44}
-@media(max-width:640px){header{gap:5px;padding:6px 7px}header img{width:34px;height:34px}header b{font-size:14px}.cred{display:none}#syncBadge{display:none}.btn-tutorial{padding:7px 8px;font-size:11px}#btnPanel{padding:8px 9px}}
+@media(max-width:640px){header{gap:5px;padding:6px 7px}header img{width:34px;height:34px}header b{font-size:14px}.cred{display:none}#syncBadge{font-size:11px;padding:2px 6px}.btn-tutorial{padding:7px 8px;font-size:11px}#btnPanel{padding:8px 9px}}
 @media print{header,#tools,#panel,.leaflet-control-container{display:none!important}#map{inset:0;height:65vh;position:relative}#print{display:block!important}}
 #print{display:none;padding:16px;background:#fff}table{width:100%;border-collapse:collapse}td,th{border:1px solid #999;padding:6px;text-align:left}
 </style>
@@ -111,7 +111,7 @@ try{obs=new MutationObserver(function(){tentar()});
 #mkFacePanel[style*="display: none"],#mkFacePanel[style*="display:none"],#mkFaceToast[style*="display: none"],#mkFaceToast[style*="display:none"]{pointer-events:none!important}
 </style>
 
-<header><img src="icon-192.png" alt="MK"><div><b>Mapa de Redes MK</b><div class="cred">Desenvolvido por Claudinho Maceió</div></div><span class="v">v9</span><span id="syncBadge">☁️ …</span><div class="sp"></div><button type="button" class="btn-tutorial" id="mkTutorialBtn" aria-haspopup="dialog" title="Tutorial em vídeo">▶ Aprenda comigo</button><button id="btnPanel">☰ Lista</button></header>
+<header><img src="icon-192.png" alt="MK"><div><b>Mapa de Redes MK</b><div class="cred">Desenvolvido por Claudinho Maceió</div></div><span class="v">v10</span><span id="syncBadge">☁️ …</span><div class="sp"></div><button type="button" class="btn-tutorial" id="mkTutorialBtn" aria-haspopup="dialog" title="Tutorial em vídeo">▶ Aprenda comigo</button><button id="btnPanel">☰ Lista</button></header>
 <div id="map"></div>
 <div id="panel">
  <h3>Projeto</h3>
@@ -234,11 +234,13 @@ function itemMatches(it,q,filtro){
  q=normTxt(q).trim();if(!q)return true;
  return normTxt(it.nome+" "+it.tipo+" "+(it.rua||"")+" "+(it.obs||"")+" "+it.status).indexOf(q)>=0;
 }
-function mergeItems(local,remote,deleted){
+function mergeItems(local,remote,deleted,dirty){
  var byId={},del={};
  (deleted||[]).forEach(function(d){del[d.id]=Math.max(del[d.id]||0,d.updated||0)});
  (local||[]).forEach(function(it){byId[it.id]=it});
  (remote||[]).forEach(function(r){
+  /* Alteracao local pendente (dirty) vence o pull ate subir. */
+  if(dirty&&dirty[r.id]&&byId[r.id])return;
   if(r.apagado){del[r.id]=Math.max(del[r.id]||0,r.updated||0);return}
   var l=byId[r.id];
   if(!l||(r.updated||0)>=(l.updated||0))byId[r.id]=r;
@@ -273,17 +275,22 @@ function parseRS(v){if(typeof v==="number")return v;v=String(v||"").replace(/[^0
 //PURE-END
 var filtroStatus="todas",buscaTxt="",serverOk=null,pushTimer=null,syncing=false;
 function sbHeaders(extra){var o={apikey:SB_KEY,Authorization:"Bearer "+SB_KEY,"Content-Type":"application/json"};if(extra)for(var k in extra)o[k]=extra[k];return o}
+function pendentesSync(){return Object.keys(state.dirty||{}).length+(state.dirtyConfig?1:0)}
 function setSync(ok,msg){
  serverOk=ok;
- var b=$("syncBadge"),box=$("syncBox");
- if(b)b.textContent=ok?"☁️ Servidor":"⚠️ Só aparelho";
- if(box){box.className="syncbox "+(ok?"ok":"warn");box.innerHTML=msg}
+ var b=$("syncBadge"),box=$("syncBox"),pend=pendentesSync();
+ if(b)b.textContent=!navigator.onLine?"⚠️ Sem internet":pend?("☁️ "+pend+" pendente(s)"):ok?("☁️ Sincronizado "+new Date().toLocaleTimeString("pt-BR")):"⚠️ Só aparelho";
+ if(box){box.className="syncbox "+(ok&&!pend?"ok":"warn");box.innerHTML=msg}
 }
 function rowToItem(r){return normItem({id:r.id,kind:r.kind,tipo:r.tipo,nome:r.nome,cor:r.cor,pts:r.pts||[],obs:r.obs||"",rua:r.rua||"",status:r.status||"planejada",updated:r.atualizado_ms||0,apagado:!!r.apagado})}
 function itemToRow(it){return{id:it.id,projeto:"principal",kind:it.kind,tipo:it.tipo,nome:it.nome,cor:it.cor,pts:it.pts,obs:it.obs||"",rua:it.rua||"",status:it.status,apagado:false,atualizado_ms:it.updated||Date.now(),atualizado_em:new Date(it.updated||Date.now()).toISOString()}}
 function schedulePush(){clearTimeout(pushTimer);pushTimer=setTimeout(pushServer,1200)}
+var pushPromise=null;
 function pushServer(){
+ if(pushPromise)return pushPromise;
  var ids=Object.keys(state.dirty);if(!ids.length&&!state.dirtyConfig)return Promise.resolve();
+ var snap={},snapConfig=state.configUpdated||0;
+ ids.forEach(function(id){var it=state.items.find(function(i){return i.id===id});var dl=state.deleted.find(function(x){return x.id===id});snap[id]=it?(it.updated||0):dl?(dl.updated||0):0});
  var rows=[];
  ids.forEach(function(id){
   var it=state.items.find(function(i){return i.id===id});
@@ -292,30 +299,49 @@ function pushServer(){
  });
  if(state.dirtyConfig)rows.push(configRow());
  if(!rows.length){state.dirty={};save();return Promise.resolve()}
- return fetch(SB_URL+"/rest/v1/mapa_redes_itens",{method:"POST",headers:sbHeaders({Prefer:"resolution=merge-duplicates,return=minimal"}),body:JSON.stringify(rows)})
+ pushPromise=fetch(SB_URL+"/rest/v1/mapa_redes_itens",{method:"POST",headers:sbHeaders({Prefer:"resolution=merge-duplicates,return=minimal"}),body:JSON.stringify(rows)})
  .then(function(r){
   if(!r.ok)throw new Error("http "+r.status);
-  ids.forEach(function(id){delete state.dirty[id]});state.dirtyConfig=false;save();
-  setSync(true,"☁️ Gravado no servidor às "+new Date().toLocaleTimeString("pt-BR")+". Aparece nos outros aparelhos.");
+  /* So limpa o pendente que nao mudou durante o envio. */
+  ids.forEach(function(id){var it=state.items.find(function(i){return i.id===id});var dl=state.deleted.find(function(x){return x.id===id});var atual=it?(it.updated||0):dl?(dl.updated||0):0;if(atual===snap[id])delete state.dirty[id]});
+  if((state.configUpdated||0)===snapConfig)state.dirtyConfig=false;
+  save();
+  setSync(true,pendentesSync()?"☁️ Gravado no servidor às "+new Date().toLocaleTimeString("pt-BR")+" — ainda há alteração pendente subindo.":"☁️ Gravado no servidor às "+new Date().toLocaleTimeString("pt-BR")+". Aparece nos outros aparelhos.");
  }).catch(function(){
   setSync(false,"⚠️ Ainda não gravou no servidor (sem internet ou tabela não criada). Guardado neste aparelho — sobe sozinho quando der. Se nunca subir, rode o arquivo schema-mapa-redes.sql no Supabase.");
- });
+ }).then(function(){pushPromise=null});
+ return pushPromise;
 }
 function pullServer(){
  return fetch(SB_URL+"/rest/v1/mapa_redes_itens?projeto=eq.principal&select=*&limit=5000",{headers:sbHeaders()})
  .then(function(r){if(!r.ok)throw new Error("http "+r.status);return r.json()})
  .then(function(rows){
+  var antes=JSON.stringify([state.items,state.deleted,state.configUpdated||0]);
   rows.forEach(function(r){if(r.id==="__config__")applyConfigRow(r)});
   var remote=rows.filter(function(r){return r.id!=="__config__"}).map(rowToItem);
-  var m=mergeItems(state.items,remote,state.deleted);
+  var m=mergeItems(state.items,remote,state.deleted,state.dirty);
   state.items=m.items;state.deleted=m.deleted;
+  save();
   setSync(true,"☁️ Servidor ligado — "+state.items.length+" desenho(s), sincronizado às "+new Date().toLocaleTimeString("pt-BR")+".");
-  render();
+  if(JSON.stringify([state.items,state.deleted,state.configUpdated||0])!==antes)renderSyncMapa();
  }).catch(function(){
   setSync(false,"⚠️ Servidor ainda não respondeu (sem internet ou tabela não criada). Trabalhando neste aparelho; se nunca ligar, rode o arquivo schema-mapa-redes.sql no Supabase.");
  });
 }
-function syncNow(){if(syncing)return;syncing=true;pushServer().then(pullServer).then(function(){syncing=false},function(){syncing=false})}
+var syncQueued=false,renderMapaPendente=false;
+function renderSyncMapa(){
+ var ae=document.activeElement;
+ var editando=ae&&(ae.tagName==="INPUT"||ae.tagName==="TEXTAREA"||ae.tagName==="SELECT");
+ if(editando||(typeof draft!=="undefined"&&draft.length)){renderMapaPendente=true;return}
+ renderMapaPendente=false;render();
+}
+document.addEventListener("focusout",function(){if(renderMapaPendente)setTimeout(renderSyncMapa,250)});
+function syncNow(){
+ if(syncing){syncQueued=true;return}
+ if(!navigator.onLine){setSync(false,"⚠️ Sem internet — guardado neste aparelho"+(pendentesSync()?" ("+pendentesSync()+" pendente(s))":"")+". Sobe sozinho quando a conexão voltar.");return}
+ syncing=true;
+ pushServer().then(pullServer).then(function(){syncing=false;if(syncQueued){syncQueued=false;setTimeout(syncNow,300)}else if(renderMapaPendente)renderSyncMapa()},function(){syncing=false});
+}
 function reverseRua(it){
  var p=it.pts[0];if(!p||it.rua)return;
  fetch("https://nominatim.openstreetmap.org/reverse?format=json&zoom=17&lat="+p[0]+"&lon="+p[1])
@@ -348,7 +374,7 @@ function guardAdmin(fn){return function(){var a=arguments,t=this;askAdmin(functi
 function touchConfig(){state.configUpdated=Date.now();state.dirtyConfig=true;save();schedulePush()}
 function configRow(){return{id:"__config__",projeto:"principal",kind:"config",tipo:"Configuração",nome:state.name||"",cor:"#000000",pts:[],obs:JSON.stringify({precos:state.precos,extras:state.extras,name:state.name}),rua:"",status:"planejada",apagado:false,atualizado_ms:state.configUpdated||Date.now(),atualizado_em:new Date(state.configUpdated||Date.now()).toISOString()}}
 function applyConfigRow(r){
- if(!r||(r.atualizado_ms||0)<=(state.configUpdated||0))return;
+ if(!r||state.dirtyConfig||(r.atualizado_ms||0)<=(state.configUpdated||0))return;
  try{var d=JSON.parse(r.obs||"{}");if(d.precos)state.precos=Object.assign({},PRECOS_PADRAO,d.precos);if(d.extras)state.extras=d.extras;if(d.name!=null)state.name=d.name;state.configUpdated=r.atualizado_ms;state.dirtyConfig=false;save()}catch(e){}
 }
 var medFiltro="executada";
@@ -381,7 +407,7 @@ function renderExtras(){
  Array.prototype.forEach.call(document.querySelectorAll("[data-exdel]"),function(b){b.onclick=function(){state.extras=state.extras.filter(function(x){return x.id!==b.dataset.exdel});touchConfig();render()}});
 }
 function render(){
- group.clearLayers();$("projName").value=state.name||"";
+ group.clearLayers();if(document.activeElement!==$("projName"))$("projName").value=state.name||"";
  state.items.forEach(function(it){
   if(state.hidden[it.tipo])return;
   if(filtroStatus!=="todas"&&it.status!==filtroStatus)return;
@@ -573,8 +599,13 @@ $("btnAdmin").onclick=function(){
 };
 setInterval(function(){if(adminUntil&&!isAdmin()){adminUntil=0;document.body.classList.remove("admin");$("btnAdmin").textContent="🔐";render()}},30000);
 render();fitAll();syncNow();
-setInterval(function(){if(!document.hidden)syncNow()},30000);
+/* Tempo real: confere o servidor a cada 4 s com a tela visivel; desenho
+   de outro aparelho aparece sozinho, sem recarregar. */
+setInterval(function(){if(!document.hidden)syncNow()},4000);
 window.addEventListener("online",syncNow);
+window.addEventListener("offline",function(){setSync(false,"⚠️ Sem internet — guardado neste aparelho. Sobe sozinho quando a conexão voltar.")});
+window.addEventListener("focus",syncNow);
+window.addEventListener("pageshow",syncNow);
 document.addEventListener("visibilitychange",function(){if(!document.hidden)syncNow()});
 if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(function(){});
 </script>

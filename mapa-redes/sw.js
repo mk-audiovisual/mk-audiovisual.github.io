@@ -1,5 +1,5 @@
-/* Mapa de Redes MK — Service Worker v9 */
-var CACHE = "mapa-redes-v9";
+/* Mapa de Redes MK — Service Worker v10 (tempo real: Supabase nunca cacheado) */
+var CACHE = "mapa-redes-v10";
 var FILES = ["./", "index.html","mk-face-auth.js", "manifest.json", "icon-192.png", "icon-512.png", "icon-maskable-512.png", "icon-180.png", "tutorial-mapa-redes.mp4"];
 self.addEventListener("install", function (e) {
   e.waitUntil(caches.open(CACHE).then(function (c) {
@@ -13,6 +13,10 @@ self.addEventListener("activate", function (e) {
 });
 self.addEventListener("fetch", function (e) {
   if (e.request.method !== "GET") return;
+  /* Banco de dados NUNCA passa pelo cache: antes o GET do Supabase era
+     cache-first e o pull voltava velho. */
+  if (e.request.url.indexOf("supabase.co") !== -1) return;
+  if (new URL(e.request.url).origin !== self.location.origin) return;
   if (e.request.mode === "navigate") {
     e.respondWith(fetch(e.request).then(function (res) {
       var copy = res.clone();
