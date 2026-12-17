@@ -1,5 +1,5 @@
-/* Mapa de Redes MK — Service Worker v8 */
-var CACHE = "mapa-redes-v8";
+/* Mapa de Redes MK — Service Worker v9 */
+var CACHE = "mapa-redes-v9";
 var FILES = ["./", "index.html","mk-face-auth.js", "manifest.json", "icon-192.png", "icon-512.png", "icon-maskable-512.png", "icon-180.png", "tutorial-mapa-redes.mp4"];
 self.addEventListener("install", function (e) {
   e.waitUntil(caches.open(CACHE).then(function (c) {
