@@ -988,7 +988,7 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
           <span class="brand">MK <b>Audiovisual</b></span>
           <span class="badge warn" id="pendingBadge" hidden>Alterações aguardando compartilhamento</span>
           <span class="conn on" id="connBadge">● Online</span>
-          <span id="mkVersaoBadge">v23</span>
+          <span id="mkVersaoBadge">v24</span><span id="mkSyncStatusTop" title="Sincronização em tempo real com o banco de dados" style="font:700 11px system-ui,sans-serif;opacity:.85;margin-left:8px"></span>
           <button id="mkTutorialBtn" type="button" aria-haspopup="dialog">▶ Aprenda comigo</button>
         </div>
         <nav class="tabs" role="tablist" aria-label="Seções do sistema">
@@ -7319,7 +7319,7 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
     var OUTBOX_KEY = "mk-sb-outbox-v1";
     var PULL_LIMIT = 1000;
     var NET_TIMEOUT = 8000;
-    var syncState = { running: false, lastError: null };
+    var syncState = { running: false, lastError: null, queued: false, lastFullPull: 0 };
 
     /* ---------------- utilidades ---------------- */
     function el(id) { return document.getElementById(id); }
@@ -7609,30 +7609,34 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
 
     /* ---------------- indicador de estado ---------------- */
     function setStatus() {
-      var s = el("mkSyncStatus");
-      if (!s) return;
-      if (syncState.running) { s.textContent = "Sincronizando com o banco de dados…"; return; }
-      if (typeof navigator !== "undefined" && navigator.onLine === false) {
-        s.textContent = "Sem internet — os dados estão salvos neste aparelho e serão enviados quando a conexão voltar.";
-        return;
+      /* v24 tempo real: indicador nas Configuracoes E no topo, com hora
+         (hh:mm:ss) e quantas alteracoes locais ainda estao na fila. */
+      var pend = 0;
+      try { pend = loadOutbox().length; } catch (e) {}
+      var txt;
+      if (syncState.running) txt = "Sincronizando com o banco de dados…";
+      else if (typeof navigator !== "undefined" && navigator.onLine === false)
+        txt = "Sem internet — " + (pend ? pend + " alteração(ões) na fila deste aparelho, " : "os dados estão salvos neste aparelho e ") + "serão enviadas quando a conexão voltar.";
+      else {
+        var m = loadMeta();
+        if (m.lastOk && !pend) {
+          var d = new Date(m.lastOk);
+          var hh = ("0" + d.getHours()).slice(-2), mm = ("0" + d.getMinutes()).slice(-2), ss = ("0" + d.getSeconds()).slice(-2);
+          txt = "✅ Sincronizado às " + hh + ":" + mm + ":" + ss + " — novidade de outro aparelho aparece sozinha.";
+        } else if (pend) txt = "⏳ " + pend + " alteração(ões) aguardando envio para o banco de dados…";
+        else if (syncState.lastError) txt = "Não foi possível sincronizar agora — tentando de novo em poucos segundos. Os dados estão salvos neste aparelho.";
+        else txt = "Ainda não sincronizado — salvo no aparelho.";
       }
-      var m = loadMeta();
-      if (m.lastOk) {
-        var d = new Date(m.lastOk);
-        var hh = ("0" + d.getHours()).slice(-2), mm = ("0" + d.getMinutes()).slice(-2);
-        s.textContent = "Sincronizado com o banco de dados às " + hh + ":" + mm + ".";
-        return;
-      }
-      if (syncState.lastError) {
-        s.textContent = "Não foi possível sincronizar agora — tentando de novo em breve. Os dados estão salvos neste aparelho.";
-        return;
-      }
-      s.textContent = "Ainda não sincronizado — salvo no aparelho.";
+      ["mkSyncStatus", "mkSyncStatusTop"].forEach(function (id) {
+        var s = el(id); if (s && s.textContent !== txt) s.textContent = txt;
+      });
     }
 
     /* ---------------- detectar mudanças locais ---------------- */
     function onLocalChange() {
-      if (typeof navigator !== "undefined" && navigator.onLine === false) return;
+      /* v24: SEM internet tambem detecta e ENFILEIRA (antes retornava aqui
+         e a alteracao offline nunca entrava na fila: so subia se a pessoa
+         mexesse de novo ja online). O envio espera a conexao voltar. */
       var m = loadMeta(), o = loadOutbox(), has = false;
       TABLES.forEach(function (def) {
         var list = def.list();
@@ -7729,32 +7733,60 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
 
     /* ---------------- baixar e mesclar (vale a mais recente) ---------------- */
     function pullAll() {
+      /* v24 tempo real: pull incremental a cada 4s (so linhas com
+         updated_at recente, janela de sobreposicao de 2 min p/ relogio
+         diferente) + pull completo a cada 60s de seguranca. Merge nunca
+         sobrescreve alteracao local pendente na fila nem meta mais nova
+         gravada durante a busca. Falha de rede NAO vira "sincronizado". */
       if (typeof navigator !== "undefined" && navigator.onLine === false) return Promise.resolve(false);
+      var agora = Date.now();
+      var completo = !syncState.lastFullPull || (agora - syncState.lastFullPull > 60000);
+      var meta0 = loadMeta();
+      var desde = "";
+      if (!completo && meta0.pullWatermark) {
+        var t = Date.parse(meta0.pullWatermark);
+        if (!isNaN(t)) desde = new Date(t - 120000).toISOString();
+      }
+      if (completo) syncState.lastFullPull = agora;
       var chain = Promise.resolve(true);
-      var changed = false;
+      var changed = false, ok = true, maxU = meta0.pullWatermark || "";
       TABLES.forEach(function (def) {
         chain = chain.then(function () {
-          return req(SB_URL + "/rest/v1/" + def.table + "?select=*&limit=" + PULL_LIMIT, { method: "GET" }).then(function (r) {
-            if (!r.ok) return;
+          var url = SB_URL + "/rest/v1/" + def.table + "?select=*&limit=" + PULL_LIMIT +
+            (desde ? "&updated_at=gte." + encodeURIComponent(desde) : "");
+          return req(url, { method: "GET" }).then(function (r) {
+            if (!r.ok) { ok = false; return; }
             return r.json().then(function (rows) {
-              if (!Array.isArray(rows)) return;
-              var m = loadMeta();
-              if (!m.map[def.key]) m.map[def.key] = {};
+              if (!Array.isArray(rows)) { ok = false; return; }
+              var aplicadas = [];
               rows.forEach(function (rrow) {
                 var local = def.fromRow(rrow);
                 var k = keyOf(def, local);
                 if (!k) return;
                 var remoteU = rrow.updated_at || "";
-                var meta = m.map[def.key][k];
+                if (remoteU && remoteU > maxU) maxU = remoteU;
+                /* pendente local (fila) ou meta fresca mais nova: nao aplica */
+                var pend = loadOutbox().some(function (x) { return x.t === def.table && x.k === k; });
+                if (pend) return;
+                var mFresh = loadMeta();
+                var meta = (mFresh.map[def.key] || {})[k];
                 if (!meta || (remoteU && (!meta.u || remoteU > meta.u))) {
                   applyRemoteRow(def, local);
-                  m.map[def.key][k] = { h: rowHash(def.toRow(local, remoteU)), u: remoteU || (meta && meta.u) || "" };
+                  aplicadas.push({ k: k, h: rowHash(def.toRow(local, remoteU)), u: remoteU || (meta && meta.u) || "" });
                   changed = true;
                 }
               });
-              saveMeta(m);
-            }, function () {});
-          }, function () {});
+              if (aplicadas.length) {
+                var m2 = loadMeta(); /* relê: nao apaga meta gravada no meio */
+                if (!m2.map[def.key]) m2.map[def.key] = {};
+                aplicadas.forEach(function (a) {
+                  var aindaPend = loadOutbox().some(function (x) { return x.t === def.table && x.k === a.k; });
+                  if (!aindaPend) m2.map[def.key][a.k] = { h: a.h, u: a.u };
+                });
+                saveMeta(m2);
+              }
+            }, function () { ok = false; });
+          }, function () { ok = false; });
         });
       });
       return chain.then(function () {
@@ -7762,8 +7794,10 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
           try { _mkRawPersist(); renderAll(); } catch (e) {}
           try { if (typeof renderConfig === "function") renderConfig(); } catch (e) {}
         }
-        var m = loadMeta(); m.lastPull = nowIso(); saveMeta(m);
-        return true;
+        var m = loadMeta(); m.lastPull = nowIso();
+        if (ok && maxU) m.pullWatermark = maxU;
+        saveMeta(m);
+        return ok;
       });
     }
     function applyRemoteRow(def, local) {
@@ -7853,21 +7887,29 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
     var flushTimer = null;
     function scheduleFlush() {
       if (flushTimer) return;
-      flushTimer = setTimeout(function () { flushTimer = null; cycle(false); }, 2000);
+      flushTimer = setTimeout(function () { flushTimer = null; cycle(false); }, 800);
     }
     function cycle(manual) {
-      if (syncState.running) return;
+      /* v24: pedido durante um ciclo nao se perde (queued): roda de novo
+         logo em seguida, pra novidade nao esperar o proximo intervalo. */
+      if (syncState.running) { syncState.queued = true; return; }
       if (typeof navigator !== "undefined" && navigator.onLine === false) { setStatus(); return; }
       syncState.running = true; setStatus();
+      function finish() {
+        syncState.running = false; setStatus();
+        if (syncState.queued) { syncState.queued = false; cycle(false); }
+      }
       flushOutbox().then(function (flushed) {
-        if (!flushed) { syncState.running = false; syncState.lastError = nowIso(); setStatus(); return; }
-        return pullAll().then(function () {
-          syncState.running = false; syncState.lastError = null;
-          var m = loadMeta(); m.lastOk = nowIso(); saveMeta(m);
-          setStatus();
+        if (!flushed) { syncState.lastError = nowIso(); finish(); return; }
+        return pullAll().then(function (pulled) {
+          if (pulled) {
+            syncState.lastError = null;
+            var m = loadMeta(); m.lastOk = nowIso(); saveMeta(m);
+          } else syncState.lastError = nowIso();
+          finish();
         });
       }).catch(function () {
-        syncState.running = false; syncState.lastError = nowIso(); setStatus();
+        syncState.lastError = nowIso(); finish();
       });
       if (manual) { /* o botão só dispara o ciclo; o texto do indicador mostra o resultado */ }
     }
@@ -7878,14 +7920,18 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
     var btn = el("btnMkSyncNow");
     if (btn) { btn.addEventListener("click", function () { cycle(true); }); }
     if (typeof window !== "undefined") {
-      window.addEventListener("online", function () { cycle(false); });
+      window.addEventListener("online", function () { onLocalChange(); cycle(false); });
       window.addEventListener("offline", function () { setStatus(); });
       document.addEventListener("visibilitychange", function () { if (!document.hidden) cycle(false); });
+      window.addEventListener("focus", function () { cycle(false); });
+      window.addEventListener("pageshow", function () { cycle(false); });
     }
-    setInterval(function () { cycle(false); }, 60000);
+    /* v24 tempo real: confere o banco a cada 4s com a tela visivel
+       (antes era 60s: cadastro de outro aparelho demorava ate 1 min). */
+    setInterval(function () { if (!document.hidden) cycle(false); }, 4000);
     setStatus();
     onLocalChange(); /* primeira passada: enfileira o que já existe no aparelho */
-    setTimeout(function () { cycle(false); }, 2500);
+    setTimeout(function () { cycle(false); }, 600);
   } catch (e) { /* a sincronização nunca pode quebrar o aplicativo */ }
 })();
 
