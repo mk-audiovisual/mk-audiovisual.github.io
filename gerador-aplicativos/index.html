@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="pt-BR"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Gerador de Aplicativos MK v1</title>
+<title>Gerador de Aplicativos MK v2</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0b0b0f">
 <style>
@@ -23,14 +23,19 @@ small{color:#cfc7ae;line-height:1.5}.previa{text-align:center}
 #iconePrev{width:84px;height:84px;border-radius:20px;object-fit:cover;background:#222}
 footer{text-align:center;padding:16px;color:#cfc7ae}
 </style></head><body>
-<header><h1>Gerador de Aplicativos MK</h1><span class="selo">v1</span>
-<span>Transforma um link em aplicativo Android, Windows e atalho de iPhone</span></header>
+<header><h1>Gerador de Aplicativos MK</h1><span class="selo">v2</span>
+<span>Cola o link, aperta CRIAR e baixa o APK Android, o instalador Windows e o iPhone instalável</span></header>
 <main>
 <section class="card">
-<label>Nome do aplicativo</label>
+<label>1. Cole o link do sistema</label>
+<input id="url" type="url" placeholder="https://..." value="https://mk-audiovisual.github.io/controle-de-ponto/">
+<label>2. Nome do aplicativo</label>
 <input id="nome" type="text" value="MK Ponto">
-<label>Link do sistema (URL)</label>
-<input id="url" type="url" value="https://mk-audiovisual.github.io/controle-de-ponto/">
+<button id="criar" style="font-size:22px;padding:20px;background:linear-gradient(135deg,#f2c94c,#d4af37)">🚀 CRIAR APLICATIVO</button>
+<div id="progresso" style="display:none;margin-top:14px">
+<div style="background:#23232f;border-radius:10px;height:22px;overflow:hidden"><div id="barra" style="height:100%;width:0%;background:linear-gradient(90deg,#1da362,#3ddc84);transition:width .6s"></div></div>
+<p><small id="passo"></small></p></div>
+<p id="linksProntos"></p>
 <label>Ícone do aplicativo</label>
 <div class="linha"><img id="iconePrev" alt="Ícone"><input id="icone" type="file" accept="image/*"></div>
 <label>Cor principal</label>
@@ -39,7 +44,7 @@ footer{text-align:center;padding:16px;color:#cfc7ae}
 <div class="linha">
 <label class="check"><input type="checkbox" id="platAndroid" checked> Android (APK)</label>
 <label class="check"><input type="checkbox" id="platWindows" checked> Windows (.exe + instalador)</label>
-<label class="check"><input type="checkbox" id="platIphone" checked> iPhone (tela de início)</label>
+<label class="check"><input type="checkbox" id="platIphone" checked> iPhone (instalável)</label>
 </div>
 <label>Permissões do Android</label>
 <div class="linha">
@@ -56,9 +61,9 @@ Windows e os scripts de compilação. Para gerar o APK e o executável, rode
 <b>python3 gerar.py config.json</b> dentro da pasta do projeto (instruções no arquivo
 LEIA-ME). A compilação precisa de um computador com as ferramentas instaladas;
 o navegador sozinho não compila APK.</small></p>
-<p><small><b>iPhone:</b> a Apple não permite instalar aplicativo por arquivo como no
-Android. No iPhone, abra o link no Safari, toque em Compartilhar e depois em
-“Adicionar à Tela de Início”. O ícone aparece igual a um aplicativo e abre em tela cheia.</small></p>
+<p><small><b>iPhone:</b> ao apertar CRIAR, o botão “Instalar no iPhone” baixa um perfil
+instalável: abra o arquivo baixado, toque em Instalar e o ícone aparece na tela de início,
+abrindo em tela cheia. (Aplicativo de loja/TestFlight exige conta de desenvolvedor Apple.)</small></p>
 
 <div style="border-top:1px solid #d4af3744;margin-top:20px;padding-top:6px">
 <h2>Publicar no GitHub</h2>
@@ -176,6 +181,90 @@ $("ghPublicar").onclick=async()=>{const repo=$("ghRepo").value;
       ghSay("Pronto! Links de download abaixo.");return}}
   ghSay("A compilação está demorando. Veja em Actions no repositório "+repo+".");
  }catch(e){ghSay("Erro ao publicar: "+e.message)}};
+
+
+/* ===== v2: colar link -> CRIAR -> progresso -> links ===== */
+function progresso(pct, texto){ $("progresso").style.display="block";
+  $("barra").style.width=pct+"%"; $("passo").textContent=texto; }
+function nomeDoLink(u){ try{ const p=new URL(u).pathname.split("/").filter(Boolean).pop()||"";
+  return p.replace(/[-_]+/g," ").replace(/\b\w/g,c=>c.toUpperCase())||"Aplicativo MK"; }catch(e){return "Aplicativo MK"} }
+$("url").addEventListener("change",()=>{ if(!$("nome").dataset.tocado) $("nome").value=nomeDoLink($("url").value); previa(); });
+$("nome").addEventListener("input",()=>$("nome").dataset.tocado="1");
+function perfilIphone(cfg){
+  const iconeB64 = iconeData ? iconeData.split(",")[1] : "";
+  const uuid=()=> "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g,c=>{const r=Math.random()*16|0;return (c=="x"?r:(r&3|8)).toString(16)}).toUpperCase();
+  const escX=s=>s.replace(/&/g,"&amp;").replace(/</g,"&lt;");
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">\n<plist version="1.0"><dict>
+<key>PayloadContent</key><array><dict>
+<key>PayloadType</key><string>com.apple.webClip.managed</string>
+<key>PayloadVersion</key><integer>1</integer>
+<key>PayloadIdentifier</key><string>${cfg.pacote}.webclip</string>
+<key>PayloadUUID</key><string>${uuid()}</string>
+<key>PayloadDisplayName</key><string>${escX(cfg.nome)}</string>
+<key>Label</key><string>${escX(cfg.nome.slice(0,24))}</string>
+<key>URL</key><string>${escX(cfg.url)}</string>
+${iconeB64?`<key>Icon</key><data>${iconeB64}</data>`:""}
+<key>IsRemovable</key><true/><key>FullScreen</key><true/><key>Precomposed</key><true/>
+</dict></array>
+<key>PayloadDisplayName</key><string>${escX(cfg.nome)}</string>
+<key>PayloadIdentifier</key><string>${cfg.pacote}</string>
+<key>PayloadType</key><string>Configuration</string>
+<key>PayloadUUID</key><string>${uuid()}</string>
+<key>PayloadVersion</key><integer>1</integer>
+<key>PayloadOrganization</key><string>MK Audiovisual</string>
+</dict></plist>`;
+}
+$("criar").onclick = async () => {
+  const cfg = config();
+  if (!/^https?:\/\//.test(cfg.url)) { progresso(0,"Cole um link válido começando com https://"); return; }
+  const links = [];
+  if ($("platIphone").checked) {
+    const blob = new Blob([perfilIphone(cfg)], {type:"application/x-apple-aspen-config"});
+    links.push(`<a style="display:block;background:#0a84ff;color:#fff;font-weight:800;text-align:center;padding:16px;border-radius:12px;margin:8px 0;text-decoration:none" href="${URL.createObjectURL(blob)}" download="Instalar-${slug(cfg.nome)}-iphone.mobileconfig">🍎 Instalar no iPhone</a>`);
+  }
+  $("linksProntos").innerHTML = links.join("");
+  if (!$("platAndroid").checked && !$("platWindows").checked) { progresso(100,"Pronto! Toque no botão do iPhone acima."); return; }
+  if (!ghAuth || !$("ghRepo").value) {
+    progresso(15,"iPhone pronto acima. Para compilar Android e Windows, conecte o GitHub uma vez aqui embaixo (passos 1 e 2) e aperte CRIAR de novo.");
+    document.querySelector("h2").scrollIntoView({behavior:"smooth"}); return;
+  }
+  const repo = $("ghRepo").value, antes = new Date(Date.now()-60000).toISOString();
+  try {
+    progresso(20,"Enviando o aplicativo para compilar...");
+    await ghPut(repo,"config.json",b64(JSON.stringify(cfg,null,2)),"Gerador MK: "+cfg.nome);
+    for (const [path,text] of Object.entries(TEMPLATES)) {
+      const dest = path==="template-github/compilar-aplicativo.yml" ? ".github/workflows/compilar-aplicativo.yml" : path;
+      await ghPut(repo,dest,b64(text),"Gerador MK: "+dest);
+    }
+    if (iconeData) await ghPut(repo,"icone.png",iconeData.split(",")[1],"Gerador MK: ícone");
+    progresso(35,"Pedindo a compilação do APK e do instalador Windows...");
+    const info = await ghApi(`/repos/${repo}`);
+    await ghApi(`/repos/${repo}/actions/workflows/compilar-aplicativo.yml/dispatches`,
+      {method:"POST",body:JSON.stringify({ref:info.default_branch})});
+    for (let i=0;i<90;i++) {
+      await new Promise(r=>setTimeout(r,10000));
+      const runs = await ghApi(`/repos/${repo}/actions/runs?per_page=5`).catch(()=>null);
+      const run = runs && runs.workflow_runs.find(r=>r.created_at>=antes);
+      if (run) {
+        if (run.status==="completed" && run.conclusion!=="success")
+          { progresso(100,"A compilação falhou. Veja o erro em Actions no repositório "+repo+"."); return; }
+        if (run.status==="completed") break;
+        progresso(Math.min(90,40+i*2), run.status==="queued" ? "Na fila para compilar..." : "Compilando APK Android e instalador Windows...");
+      } else progresso(Math.min(60,35+i*2),"Compilando...");
+    }
+    progresso(95,"Buscando os links de download...");
+    const rels = await ghApi(`/repos/${repo}/releases?per_page=1`);
+    if (rels.length && rels[0].assets.length) {
+      $("linksProntos").innerHTML = rels[0].assets.map(a=>{
+        const rot = a.name.endsWith(".apk") ? "⬇ Baixar APK Android" :
+          a.name.startsWith("Instalar-") ? "⬇ Baixar instalador Windows" : "⬇ Baixar "+a.name;
+        const cor = a.name.endsWith(".apk") ? "#1da362" : "#0067c0";
+        return `<a style="display:block;background:${cor};color:#fff;font-weight:800;text-align:center;padding:16px;border-radius:12px;margin:8px 0;text-decoration:none" href="${a.browser_download_url}">${rot}</a>`;
+      }).join("") + $("linksProntos").innerHTML;
+      progresso(100,"Pronto! Toque nos botões para baixar direto.");
+    } else progresso(100,"Compilou, mas o link ainda não apareceu. Veja Releases no repositório "+repo+".");
+  } catch(e) { progresso(100,"Erro: "+e.message+". Confira a conexão do GitHub e tente de novo."); }
+};
 
 previa();
 if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
