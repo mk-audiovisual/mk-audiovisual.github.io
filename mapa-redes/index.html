@@ -37,12 +37,14 @@ header{background:linear-gradient(90deg,#020617,#0f172a 45%,#164e63);border-bott
 table.med{width:100%;font-size:13px}table.med td,table.med th{border-color:#334155;padding:6px 4px}
 #btnAdmin{position:fixed;z-index:1300;right:12px;bottom:150px;width:56px;height:56px;border-radius:50%;font-size:24px;background:linear-gradient(145deg,#f59e0b,#f97316);box-shadow:0 0 24px #f59e0b88}
 .adminonly{display:none!important}body.admin .adminonly{display:block!important}body.admin .row.adminonly,body.admin .tabs .adminonly{display:flex!important}
+.btn-tutorial{background:rgba(113,63,18,.92);color:#fde68a;border:1px solid #f59e0b;border-radius:999px;padding:7px 10px;font-size:12px;white-space:nowrap;box-shadow:0 0 14px #f59e0b44}
+@media(max-width:640px){header{gap:5px;padding:6px 7px}header img{width:34px;height:34px}header b{font-size:14px}.cred{display:none}#syncBadge{display:none}.btn-tutorial{padding:7px 8px;font-size:11px}#btnPanel{padding:8px 9px}}
 @media print{header,#tools,#panel,.leaflet-control-container{display:none!important}#map{inset:0;height:65vh;position:relative}#print{display:block!important}}
 #print{display:none;padding:16px;background:#fff}table{width:100%;border-collapse:collapse}td,th{border:1px solid #999;padding:6px;text-align:left}
 </style>
 </head>
 <body>
-<header><img src="icon-192.png" alt="MK"><div><b>Mapa de Redes MK</b><div class="cred">Desenvolvido por Claudinho Maceió</div></div><span class="v">v4</span><span id="syncBadge">☁️ …</span><div class="sp"></div><button id="btnPanel">☰ Lista</button></header>
+<header><img src="icon-192.png" alt="MK"><div><b>Mapa de Redes MK</b><div class="cred">Desenvolvido por Claudinho Maceió</div></div><span class="v">v5</span><span id="syncBadge">☁️ …</span><div class="sp"></div><button type="button" class="btn-tutorial" id="mkTutorialBtn" aria-haspopup="dialog" title="Tutorial em vídeo">▶ Aprenda comigo</button><button id="btnPanel">☰ Lista</button></header>
 <div id="map"></div>
 <div id="panel">
  <h3>Projeto</h3>
@@ -509,9 +511,48 @@ window.addEventListener("online",syncNow);
 document.addEventListener("visibilitychange",function(){if(!document.hidden)syncNow()});
 if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(function(){});
 </script>
-<script>/* Trava da Central (v4): lê sistemas.travado codigo mapa-redes */
+<script>/* Trava da Central (v5): lê sistemas.travado codigo mapa-redes */
 (function(){function mostra(){if(document.getElementById("travaCentral"))return;var d=document.createElement("div");d.id="travaCentral";d.style.cssText="position:fixed;inset:0;background:#111;color:#fff;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;padding:24px;font-family:sans-serif";d.innerHTML="<div style='font-size:54px'>⛔</div><b style='font-size:22px'>Sistema travado</b><span>O administrador travou o Mapa de Redes MK na Central.<br>Ninguém consegue abrir até ele destravar.</span>";document.body.appendChild(d);}
 try{if(localStorage.getItem("mapa-redes-travado")==="1")mostra();}catch(e){}
 fetch(SB_URL+"/rest/v1/sistemas?codigo=eq.mapa-redes&select=travado",{headers:{apikey:SB_KEY,Authorization:"Bearer "+SB_KEY}}).then(function(r){return r.json();}).then(function(a){var t=!!(a&&a[0]&&a[0].travado);try{localStorage.setItem("mapa-redes-travado",t?"1":"0");}catch(e){}if(t)mostra();else{var d=document.getElementById("travaCentral");if(d)d.remove();}}).catch(function(){});})();</script>
+<!-- Tutorial em vídeo v5: botão discreto no topo, narração formal -->
+<style>
+#mkTutorialModal{position:fixed;inset:0;z-index:20000;display:none;place-items:center;background:rgba(2,6,23,.88);padding:16px;backdrop-filter:blur(8px)}
+#mkTutorialModal.on{display:grid}
+.mk-tutorial-box{width:min(94vw,430px);max-height:94vh;overflow:auto;background:linear-gradient(180deg,#1e293b,#0f172a);border:1px solid rgba(245,158,11,.65);border-radius:22px;padding:16px;box-shadow:0 24px 70px rgba(0,0,0,.65);color:#f8fafc;font-family:Arial,Helvetica,sans-serif}
+.mk-tutorial-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
+.mk-tutorial-head h2{font-size:18px;margin:0;color:#fbbf24}
+#mkTutorialClose{background:linear-gradient(135deg,#f59e0b,#fbbf24);color:#111827;border:none;border-radius:999px;padding:8px 14px;font-weight:900;cursor:pointer}
+#mkTutorialVideo{width:100%;aspect-ratio:9/16;max-height:68vh;background:#000;border-radius:16px;display:block}
+.mk-tutorial-steps{margin:12px 0 2px 20px;color:#e2e8f0;font-size:13px;line-height:1.55}
+.mk-tutorial-steps li{margin:4px 0}
+</style>
+<div id="mkTutorialModal" role="dialog" aria-modal="true" aria-labelledby="mkTutorialTitulo">
+  <div class="mk-tutorial-box">
+    <div class="mk-tutorial-head"><h2 id="mkTutorialTitulo">Aprenda comigo — Tutorial em vídeo</h2><button id="mkTutorialClose" type="button">Fechar</button></div>
+    <video id="mkTutorialVideo" controls playsinline preload="metadata" src="tutorial-mapa-redes.mp4"></video>
+    <ol class="mk-tutorial-steps">
+      <li>Localize a obra pesquisando a rua, usando o GPS ou alternando para satélite.</li>
+      <li>Para desenhar e editar, toque na bolinha do administrador e informe a senha da Central.</li>
+      <li>Escolha Rede, tipo, situação e cor; toque nos pontos do traçado e finalize em Terminar.</li>
+      <li>Para PV, PI, EEE ou Ponto, escolha a ferramenta e toque no local exato.</li>
+      <li>Executada fica com linha cheia; planejada, tracejada.</li>
+      <li>Na Lista, pesquise, filtre, controle as camadas e selecione um desenho para editar.</li>
+      <li>Sobreponha a foto da planta e ajuste a transparência. Tudo sincroniza com o servidor; sem internet, sobe quando a conexão voltar.</li>
+      <li>Na Medição, confira metros e quantidades de PV e PI. Gere o PDF, exporte o CAD em DXF ou faça backup.</li>
+    </ol>
+  </div>
+</div>
+<script>
+(function(){
+  var btn=document.getElementById("mkTutorialBtn"),modal=document.getElementById("mkTutorialModal"),video=document.getElementById("mkTutorialVideo"),close=document.getElementById("mkTutorialClose");
+  if(!btn||!modal||!video||!close) return;
+  function abrir(){modal.classList.add("on");try{var p=video.play();if(p&&p.catch)p.catch(function(){});}catch(e){}}
+  function fechar(){modal.classList.remove("on");try{video.pause();}catch(e){}}
+  btn.addEventListener("click",abrir);close.addEventListener("click",fechar);
+  modal.addEventListener("click",function(e){if(e.target===modal)fechar();});
+  document.addEventListener("keydown",function(e){if(e.key==="Escape"&&modal.classList.contains("on"))fechar();});
+})();
+</script>
 </body>
 </html>
