@@ -269,7 +269,7 @@ try{obs=new MutationObserver(function(){tentar()});
 @keyframes mkspin{to{transform:rotate(360deg)}}
 </style>
 <div id="mk-gate" role="dialog" aria-label="Acesso restrito">
-  <div title="Versão do sistema" style="position:fixed;top:12px;right:12px;z-index:1;padding:3px 10px;border-radius:9999px;background:#fbbf24;color:#0f172a;border:1px solid #fde68a;font-size:12px;font-weight:900;letter-spacing:.02em">v14</div>
+  <div title="Versão do sistema" style="position:fixed;top:12px;right:12px;z-index:1;padding:3px 10px;border-radius:9999px;background:#fbbf24;color:#0f172a;border:1px solid #fde68a;font-size:12px;font-weight:900;letter-spacing:.02em">v15</div>
   <div class="mk-box" id="mk-gate-check">
     <div class="mk-logo">🔒</div>
     <h1>Verificando acesso...</h1>
@@ -512,7 +512,7 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
                 <div>
                     <h1 class="text-lg sm:text-xl font-extrabold tracking-tight leading-tight flex items-center gap-2">
                         <span>Controle de Refeições</span>
-                        <span id="seloVersaoTopo" title="Versão do sistema" class="shrink-0 px-2 py-0.5 rounded-full bg-amber-400 text-slate-900 border border-amber-200 text-[11px] sm:text-xs font-black tracking-wide shadow-sm">v14</span>
+                        <span id="seloVersaoTopo" title="Versão do sistema" class="shrink-0 px-2 py-0.5 rounded-full bg-amber-400 text-slate-900 border border-amber-200 text-[11px] sm:text-xs font-black tracking-wide shadow-sm">v15</span>
                         <button type="button" id="v4SyncBadge" title="Atualizar agora" onclick="if(window.__refSbCycle)window.__refSbCycle()" class="shrink-0 px-2 py-0.5 rounded-full bg-slate-700 text-slate-100 border border-slate-500 text-[11px] sm:text-xs font-bold tracking-wide shadow-sm cursor-pointer">🔄 Atualizando…</button>
                     </h1>
                     <p class="text-xs text-slate-300">
@@ -1160,7 +1160,7 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
     <!-- Sincronização com o banco de dados (Supabase): roda em paralelo
          com o Google Drive, que continua como reserva até testar. -->
     <div id="refSbBar" class="max-w-7xl mx-auto px-4 pb-4 text-center">
-      <span id="refSbStatus" class="text-[11px] text-slate-500"></span> <span class="text-[11px] font-bold text-slate-500">v14</span>
+      <span id="refSbStatus" class="text-[11px] text-slate-500"></span> <span class="text-[11px] font-bold text-slate-500">v15</span>
       <span class="inline-flex gap-3 ml-1">
         <button id="btnRefSbSyncNow" type="button" class="text-[11px] font-bold text-slate-500 hover:text-slate-600 underline cursor-pointer">Sincronizar agora</button>
       </span>
@@ -5516,7 +5516,7 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
       if(m.lastOk){ var d=new Date(m.lastOk);
         var hh=("0"+d.getHours()).slice(-2)+":"+("0"+d.getMinutes()).slice(-2)+":"+("0"+d.getSeconds()).slice(-2);
         if(s)s.textContent="Sincronizado com o banco de dados às "+hh.slice(0,5)+".";
-        setBadge("✅ Atualizado "+hh,"v4-ok"); return; }
+        setBadge("✅ Sincronizado "+hh,"v4-ok"); return; }
       if(s)s.textContent=lastError?"Não foi possível sincronizar agora — tentando de novo em breve.":"Ainda não sincronizado — salvo no aparelho.";
       setBadge(lastError?"⚠️ Tentando de novo…":"🔄 Atualizando…",lastError?"v4-err":"");
     }
@@ -5804,7 +5804,10 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
         });
         if(dup){
           var tDup=new Date(dup.createdAt||0).getTime(),tNew=new Date(data.createdAt||0).getTime();
-          if(tNew>=tDup){ registrarExclusao("orders",key); return false; }
+          /* v15 tempo real: pedido mais novo de outro aparelho ATUALIZA
+             o da mesma pessoa (antes ele era apagado como duplicado e
+             nao aparecia para quem ja tinha a tela aberta). */
+          if(tNew<tDup) return false;
           bucket.splice(bucket.indexOf(dup),1); registrarExclusao("orders",dup.id);
         }
         var idx=-1;
@@ -5915,12 +5918,21 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
       }
       return true;
     }
-    function pull(){
-      /* v26: busca TODAS as paginas (1000 por vez). Com historico
-         crescendo, o registro do cardapio podia ficar fora da primeira
-         pagina e o pull nao trazia o cardapio oficial de volta. */
+    function pull(fullPull){
+      /* v15 TEMPO REAL: primeiro pull completo; depois pull incremental
+         so do que mudou (valor.u maior que a marca, com 2 min de
+         sobreposicao), a cada 4s com a tela visivel. Pull completo de
+         novo ao voltar o foco/visibilidade e a cada 60s. Antes era
+         pull completo de 511+ registros a cada 12s: pedido de outro
+         aparelho demorava e podia ficar atras de ciclo longo/falho. */
+      var metaAntes=loadMeta();
+      var incremental=!fullPull&&firstPullDone&&metaAntes.pullU;
+      var since=incremental?new Date(new Date(metaAntes.pullU).getTime()-120000).toISOString():"";
       function fetchPage(offset,acc){
-        return req("ref_config?select=chave,valor&chave=like."+encodeURIComponent("v21|*")+"&limit=1000&offset="+offset,{method:"GET"})
+        var path="ref_config?select=chave,valor&chave=like."+encodeURIComponent("v21|*")+
+          (incremental?"&valor->>u=gt."+encodeURIComponent(since):"")+
+          "&limit=1000&offset="+offset;
+        return req(path,{method:"GET"})
           .then(function(r){ return r.ok?r.json():null; })
           .then(function(rows){
             if(!Array.isArray(rows)) return acc.length?acc:null;
@@ -6046,7 +6058,7 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
              edicao explicita empurra (canPush). */
           try{
             var hasTeamRow=rows.some(function(r){ return r.chave.indexOf("v21|team|")===0&&r.valor&&!r.valor.del; });
-            if(!hasTeamRow&&(appState.teams||[]).length) markDirty("team");
+            if(!incremental&&!hasTeamRow&&(appState.teams||[]).length) markDirty("team");
           }catch(e){}
           ensureDeleted();
           nameDels.forEach(function(nd){
@@ -6078,6 +6090,12 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
             return oa-ob;
           });
           if(typeof syncEmployeesFromTeams==="function") syncEmployeesFromTeams();
+          /* marca do pull incremental: maior carimbo visto */
+          try{
+            var maxU=meta.pullU||"";
+            rows.forEach(function(r){ var u=(r.valor&&r.valor.u)||""; if(u>maxU)maxU=u; });
+            if(maxU)meta.pullU=maxU;
+          }catch(e){}
           saveMeta(meta);
           firstPullDone=true;
           try{ if(restoreVaultMenus()) changed=true; }catch(e){}
@@ -6107,7 +6125,7 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
           return changed;
         }).catch(function(){ return false; });
     }
-    var cycleTimer=null,cyclePending=false;
+    var cycleTimer=null,cyclePending=false,cyclePendingFull=false;
     /* v4 ATUALIZACAO RAPIDA: mudanca local (pedido/editar/excluir/
        cardapio) agenda o ciclo em 250ms (antes 1200ms); se ja houver
        ciclo rodando, marca pendente e ele repete logo ao terminar,
@@ -6141,13 +6159,16 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
       });
       return chain;
     }
-    function cycle(){
-      if(running){ cyclePending=true; return Promise.resolve(false); }
+    var lastFullPull=0;
+    function cycle(fullPull){
+      if(running){ cyclePending=true; if(fullPull)cyclePendingFull=true; return Promise.resolve(false); }
       if(!booted) return Promise.resolve(false);
       if(typeof navigator!=="undefined"&&navigator.onLine===false){ setStatus(); return Promise.resolve(false); }
       running=true; setStatus();
+      var wantFull=!!fullPull||!firstPullDone||(Date.now()-lastFullPull>60000);
+      if(wantFull)lastFullPull=Date.now();
       var work=isPublicPage()?flush():flushMenusFirst().then(function(){
-        return pull();
+        return pull(wantFull);
       }).then(function(ok){
         if(!ok) return false;
         return flush();
@@ -6160,7 +6181,8 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
         /* v4: pedido/mudanca que chegou DURANTE o ciclo repete em
            250ms; falha de rede tenta de novo em 3s (sem esperar o
            intervalo), fila continua guardada no aparelho. */
-        if(cyclePending&&ok){ cyclePending=false; scheduleCycle(250); }
+        if(cyclePending&&ok){ cyclePending=false; var pf=cyclePendingFull; cyclePendingFull=false;
+          if(pf)setTimeout(function(){cycle(true);},250); else scheduleCycle(250); }
         else if(!ok){ cyclePending=false;
           if(typeof navigator!=="undefined"&&navigator.onLine!==false) scheduleCycle(3000); }
         return ok;
@@ -6177,19 +6199,21 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
       localRecords:localRecords,loadMeta:loadMeta,loadOutbox:loadOutbox,
       registrar:registrarExclusao,getFirstPull:function(){return firstPullDone;}};
     var btn=el("btnRefSbSyncNow");
-    if(btn) btn.addEventListener("click",function(){ cycle(); });
+    if(btn) btn.addEventListener("click",function(){ cycle(true); });
     var badge=el("v4SyncBadge");
-    if(badge) badge.addEventListener("click",function(){ cycle(); });
+    if(badge) badge.addEventListener("click",function(){ cycle(true); });
     /* v4: pull IMEDIATO ao abrir, voltar para a tela (foco/visivel/
        pageshow) e quando a internet volta; intervalo curto de 12s
        com a tela visivel (antes 60s). Tela escondida nao gasta rede:
        ao voltar, o pull imediato confere tudo. */
-    window.addEventListener("online",function(){ cycle(); });
+    window.addEventListener("online",function(){ cycle(true); });
     window.addEventListener("offline",function(){ setStatus(); });
-    window.addEventListener("focus",function(){ cycle(); });
-    window.addEventListener("pageshow",function(){ cycle(); });
-    document.addEventListener("visibilitychange",function(){ if(!document.hidden) cycle(); });
-    setInterval(function(){ if(!document.hidden) cycle(); },12000);
+    window.addEventListener("focus",function(){ cycle(true); });
+    window.addEventListener("pageshow",function(){ cycle(true); });
+    document.addEventListener("visibilitychange",function(){ if(!document.hidden) cycle(true); });
+    /* v15: 4s visivel (incremental, leve); escondido nao gasta rede e
+       ao voltar o pull completo imediato confere tudo. */
+    setInterval(function(){ if(!document.hidden) cycle(); },4000);
     setStatus();
     try{ seedVault(); }catch(e){}
     if(document.readyState!=="loading"&&!isPublicPage()){ booted=true; cycle(); }
@@ -6513,7 +6537,7 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
       <div class="max-w-lg mx-auto bg-white rounded-2xl shadow p-5 space-y-4">
         <div class="text-center">
           <div class="text-3xl">🍱</div>
-          <h1 class="text-lg font-extrabold text-slate-800">Faça seu pedido <span title="Versão do sistema" class="align-middle px-2 py-0.5 rounded-full bg-amber-400 text-slate-900 border border-amber-200 text-[11px] font-black">v14</span></h1>
+          <h1 class="text-lg font-extrabold text-slate-800">Faça seu pedido <span title="Versão do sistema" class="align-middle px-2 py-0.5 rounded-full bg-amber-400 text-slate-900 border border-amber-200 text-[11px] font-black">v15</span></h1>
           <p id="orderPageTitle" class="text-sm text-slate-500">Escolha seu nome e o que você quer comer.</p>
         </div>
         <img id="orderMenuPhoto" class="w-full rounded-xl hidden" alt="Cardápio do dia">
