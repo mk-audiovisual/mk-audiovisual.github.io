@@ -1,6 +1,6 @@
-// Service Worker v7 — Treinamento EAD (offline após a primeira visita; vídeos guardados ao assistir)
-var CACHE = "treinamento-ead-v7";
-var CORE = ["./", "index.html", "manifest.json", "icon-192.png", "icon-512.png", "icon-180.png", "icon-maskable-512.png", "tutorial-ead.mp4"];
+// Service Worker v8 — Treinamento EAD (offline após a primeira visita; vídeos guardados ao assistir)
+var CACHE = "treinamento-ead-v8";
+var CORE = ["./", "index.html","mk-face-auth.js", "manifest.json", "icon-192.png", "icon-512.png", "icon-180.png", "icon-maskable-512.png", "tutorial-ead.mp4"];
 self.addEventListener("install", function (e) {
   e.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(CORE); }).then(function () { return self.skipWaiting(); }));
 });
