@@ -403,7 +403,7 @@ video{aspect-ratio:16/9}
 body.modo-datashow .topbar{display:none}
 
 </style>
-<header><h1>🎓 Treinamento EAD <span class="badge">v6</span></h1><p>Cursos em vídeo narrado, avaliação e certificado</p></header>
+<header><h1>🎓 Treinamento EAD <span class="badge">v7</span></h1><p>Cursos em vídeo narrado, avaliação e certificado</p></header>
 <div class="topbar">
 <span class="quem" id="quemLogado"></span>
 <nav class="abas">
@@ -415,6 +415,7 @@ body.modo-datashow .topbar{display:none}
 <button class="btn small sec so-admin" onclick="irDatashow()">📽️ Datashow</button>
 <button class="btn small whats so-admin" onclick="enviarLinkTeste()">🔗 Link da avaliação</button>
 <button class="btn small danger" onclick="sairSistema()">🚪 Sair</button>
+<button class="btn small sec" type="button" id="mkTutorialBtn" aria-haspopup="dialog" title="Tutorial em vídeo">▶ Aprenda comigo</button>
 </div>
 <main>
 <section class="card" id="secDatashow"><h2 id="dsTitulo">📽️ Apresentação — Líbero de Segurança</h2>
@@ -1155,6 +1156,46 @@ carregarPerguntas();
   window.__mkLogUso = log;
   if(document.readyState === "complete"){ log("abriu"); }
   else { window.addEventListener("load", function(){ log("abriu"); }); }
+})();
+</script>
+
+<!-- Tutorial em vídeo v7: botão discreto no topo, narração formal -->
+<style>
+#mkTutorialModal{position:fixed;inset:0;z-index:20000;display:none;place-items:center;background:rgba(2,6,23,.9);padding:16px;backdrop-filter:blur(8px)}
+#mkTutorialModal.on{display:grid}
+.mk-tutorial-box{width:min(94vw,430px);max-height:94vh;overflow:auto;background:linear-gradient(180deg,#12233d,#050810);border:1px solid rgba(245,158,11,.7);border-radius:22px;padding:16px;box-shadow:0 24px 70px rgba(0,0,0,.65);color:#f8fafc;font-family:Arial,Helvetica,sans-serif}
+.mk-tutorial-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
+.mk-tutorial-head h2{font-size:18px;margin:0;color:#fbbf24}
+#mkTutorialClose{background:linear-gradient(135deg,#f59e0b,#fbbf24);color:#111827;border:none;border-radius:999px;padding:8px 14px;font-weight:900;cursor:pointer}
+#mkTutorialVideo{width:100%;aspect-ratio:9/16;max-height:68vh;background:#000;border-radius:16px;display:block}
+.mk-tutorial-steps{margin:12px 0 2px 20px;color:#e2e8f0;font-size:13px;line-height:1.55}
+.mk-tutorial-steps li{margin:4px 0}
+</style>
+<div id="mkTutorialModal" role="dialog" aria-modal="true" aria-labelledby="mkTutorialTitulo">
+  <div class="mk-tutorial-box">
+    <div class="mk-tutorial-head"><h2 id="mkTutorialTitulo">Aprenda comigo — Tutorial em vídeo</h2><button id="mkTutorialClose" type="button">Fechar</button></div>
+    <video id="mkTutorialVideo" controls playsinline preload="metadata" src="tutorial-ead.mp4"></video>
+    <ol class="mk-tutorial-steps">
+      <li>Ao abrir, entre primeiro com o login e a senha cadastrados pelo administrador. A sessão fica salva até tocar em Sair.</li>
+      <li>Depois de entrar, a tela fica limpa: só os títulos das aulas e o quadro do vídeo do seu projeto, com o progresso.</li>
+      <li>Assista às aulas em ordem — ao terminar uma, a próxima entra sozinha, inclusive no modo Datashow.</li>
+      <li>Na aba Avaliação, responda às perguntas do projeto e envie. O sistema mostra a nota e explica cada resposta.</li>
+      <li>Com 70% ou mais de aproveitamento, o certificado é liberado para baixar.</li>
+      <li>Na Configuração, o administrador cadastra pessoas com login e senha próprios, sem duplicar nome ou login.</li>
+      <li>O administrador cria projetos novos, escolhe os vídeos de cada projeto e adiciona vídeos ao servidor.</li>
+      <li>Envie o link da avaliação pelo WhatsApp; cada pessoa faz no próprio celular e a nota fica registrada, com planilha.</li>
+    </ol>
+  </div>
+</div>
+<script>
+(function(){
+  var btn=document.getElementById("mkTutorialBtn"),modal=document.getElementById("mkTutorialModal"),video=document.getElementById("mkTutorialVideo"),close=document.getElementById("mkTutorialClose");
+  if(!btn||!modal||!video||!close) return;
+  function abrir(){modal.classList.add("on");try{var p=video.play();if(p&&p.catch)p.catch(function(){});}catch(e){}}
+  function fechar(){modal.classList.remove("on");try{video.pause();}catch(e){}}
+  btn.addEventListener("click",abrir);close.addEventListener("click",fechar);
+  modal.addEventListener("click",function(e){if(e.target===modal)fechar();});
+  document.addEventListener("keydown",function(e){if(e.key==="Escape"&&modal.classList.contains("on"))fechar();});
 })();
 </script>
 </body>
