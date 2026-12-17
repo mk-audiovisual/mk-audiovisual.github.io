@@ -921,7 +921,7 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
           <span class="brand">MK <b>Audiovisual</b></span>
           <span class="badge warn" id="pendingBadge" hidden>Alterações aguardando compartilhamento</span>
           <span class="conn on" id="connBadge">● Online</span>
-          <span id="mkVersaoBadge">v18</span>
+          <span id="mkVersaoBadge">v19</span>
           <button id="mkTutorialBtn" type="button" aria-haspopup="dialog">▶ Aprenda comigo</button>
         </div>
         <nav class="tabs" role="tablist" aria-label="Seções do sistema">
@@ -4479,7 +4479,9 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
           '</title><style>body{font-family:Georgia,serif;background:#fff;color:#000;max-width:720px;margin:40px auto;padding:0 20px;line-height:1.7}pre{white-space:pre-wrap;font:inherit}img.sig{max-width:320px;border-bottom:1px solid #000}</style></head><body>' + headHtml + "<pre>" +
           esc(bodyTxt).replace(/Assinatura da CONTRATADA \(fixa\): _+/, "Assinatura da CONTRATADA (fixa):" + (MK_SIG.dataUrl ? '<br><img class="sig" alt="Assinatura da MK Audiovisual — Mikael Lucas Soares da Silva" src="' + MK_SIG.dataUrl + '">' : " ___________________________________")) + "</pre>" +
           (sig ? '<p>Assinatura do cliente:<br><img class="sig" alt="Assinatura do cliente" src="' + sig.sig + '"></p>' : "<p>Assinatura do cliente: __________________________</p>") +
-          "</body></html>";
+          "<script>window.MK_FACE_AUTH={system:"mk-contratos",systemName:"MK Contratos",alwaysShow:false}</script>
+<script src="mk-face-auth.js" defer></script>
+</body></html>";
         download("contrato-" + ev.client.replace(/[^\w]+/g, "-").toLowerCase() + ".html", html, "text/html;charset=utf-8");
         toast("Arquivo do contrato baixado.");
       });
