@@ -269,7 +269,7 @@ try{obs=new MutationObserver(function(){tentar()});
 @keyframes mkspin{to{transform:rotate(360deg)}}
 </style>
 <div id="mk-gate" role="dialog" aria-label="Acesso restrito">
-  <div title="Versão do sistema" style="position:fixed;top:12px;right:12px;z-index:1;padding:3px 10px;border-radius:9999px;background:#fbbf24;color:#0f172a;border:1px solid #fde68a;font-size:12px;font-weight:900;letter-spacing:.02em">v15</div>
+  <div title="Versão do sistema" style="position:fixed;top:12px;right:12px;z-index:1;padding:3px 10px;border-radius:9999px;background:#fbbf24;color:#0f172a;border:1px solid #fde68a;font-size:12px;font-weight:900;letter-spacing:.02em">v16</div>
   <div class="mk-box" id="mk-gate-check">
     <div class="mk-logo">🔒</div>
     <h1>Verificando acesso...</h1>
@@ -512,7 +512,7 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
                 <div>
                     <h1 class="text-lg sm:text-xl font-extrabold tracking-tight leading-tight flex items-center gap-2">
                         <span>Controle de Refeições</span>
-                        <span id="seloVersaoTopo" title="Versão do sistema" class="shrink-0 px-2 py-0.5 rounded-full bg-amber-400 text-slate-900 border border-amber-200 text-[11px] sm:text-xs font-black tracking-wide shadow-sm">v15</span>
+                        <span id="seloVersaoTopo" title="Versão do sistema" class="shrink-0 px-2 py-0.5 rounded-full bg-amber-400 text-slate-900 border border-amber-200 text-[11px] sm:text-xs font-black tracking-wide shadow-sm">v16</span>
                         <button type="button" id="v4SyncBadge" title="Atualizar agora" onclick="if(window.__refSbCycle)window.__refSbCycle()" class="shrink-0 px-2 py-0.5 rounded-full bg-slate-700 text-slate-100 border border-slate-500 text-[11px] sm:text-xs font-bold tracking-wide shadow-sm cursor-pointer">🔄 Atualizando…</button>
                     </h1>
                     <p class="text-xs text-slate-300">
@@ -981,7 +981,7 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
         <div class="lg:col-span-5 space-y-6">
 
             <!-- Card 3: Resumo Quantitativo -->
-            <section id="summaryCard" data-collapse="resumo" data-collapse-default="open" class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-4 sm:p-5">
+            <section id="summaryCard" data-collapse="resumo" data-collapse-default="closed" class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-4 sm:p-5">
                 <div class="flex items-center justify-between mb-3">
                     <h2 class="text-base font-extrabold text-slate-800 flex items-center gap-2">
                         <span>📊</span>
@@ -998,7 +998,7 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
             </section>
 
             <!-- Card 4: Relatório Pronto para WhatsApp -->
-            <section id="whatsappCard" data-collapse="relatorio-whatsapp" data-collapse-default="open" class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-4 sm:p-5">
+            <section id="whatsappCard" data-collapse="relatorio-whatsapp" data-collapse-default="closed" class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-4 sm:p-5">
                 <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
                     <h2 class="text-base font-extrabold text-slate-800 flex items-center gap-2">
                         <span>💬</span>
@@ -1050,7 +1050,7 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
             </section>
 
             <!-- Card 5: Lista Detalhada de Pedidos Lançados -->
-            <section id="ordersCard" data-collapse="pedidos-lancados" data-collapse-default="open" class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-4 sm:p-5">
+            <section id="ordersCard" data-collapse="pedidos-lancados" data-collapse-default="closed" class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-4 sm:p-5">
                 <div class="flex items-center justify-between gap-2 mb-3">
                     <h2 class="text-base font-extrabold text-slate-800 flex items-center gap-2">
                         <span>🧾</span>
@@ -1160,7 +1160,7 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
     <!-- Sincronização com o banco de dados (Supabase): roda em paralelo
          com o Google Drive, que continua como reserva até testar. -->
     <div id="refSbBar" class="max-w-7xl mx-auto px-4 pb-4 text-center">
-      <span id="refSbStatus" class="text-[11px] text-slate-500"></span> <span class="text-[11px] font-bold text-slate-500">v15</span>
+      <span id="refSbStatus" class="text-[11px] text-slate-500"></span> <span class="text-[11px] font-bold text-slate-500">v16</span>
       <span class="inline-flex gap-3 ml-1">
         <button id="btnRefSbSyncNow" type="button" class="text-[11px] font-bold text-slate-500 hover:text-slate-600 underline cursor-pointer">Sincronizar agora</button>
       </span>
@@ -5500,7 +5500,7 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
     function setStatus(){
       var s=el("refSbStatus");
       var pend=loadOutbox().length;
-      if(running){ if(s)s.textContent="Sincronizando com o banco de dados…"; setBadge("🔄 Atualizando…",""); return; }
+      if(running){ var _m0=loadMeta(); if(_m0.lastOk&&!pend){ setBadge("✅ Sincronizado","v4-ok"); return; } if(s)s.textContent="Sincronizando com o banco de dados…"; setBadge("🔄 Atualizando…",""); return; }
       if(typeof navigator!=="undefined"&&navigator.onLine===false){
         if(s)s.textContent="Sem internet — salvo neste aparelho"+(pend?" ("+pend+" aguardando subir)":"")+". Sobe sozinho quando a conexão voltar.";
         setBadge(pend?"⚠️ Sem internet ("+pend+" aguardando)":"⚠️ Sem internet","v4-err"); return;
@@ -5516,7 +5516,7 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
       if(m.lastOk){ var d=new Date(m.lastOk);
         var hh=("0"+d.getHours()).slice(-2)+":"+("0"+d.getMinutes()).slice(-2)+":"+("0"+d.getSeconds()).slice(-2);
         if(s)s.textContent="Sincronizado com o banco de dados às "+hh.slice(0,5)+".";
-        setBadge("✅ Sincronizado "+hh,"v4-ok"); return; }
+        setBadge("✅ Sincronizado","v4-ok"); return; }
       if(s)s.textContent=lastError?"Não foi possível sincronizar agora — tentando de novo em breve.":"Ainda não sincronizado — salvo no aparelho.";
       setBadge(lastError?"⚠️ Tentando de novo…":"🔄 Atualizando…",lastError?"v4-err":"");
     }
@@ -6537,7 +6537,7 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
       <div class="max-w-lg mx-auto bg-white rounded-2xl shadow p-5 space-y-4">
         <div class="text-center">
           <div class="text-3xl">🍱</div>
-          <h1 class="text-lg font-extrabold text-slate-800">Faça seu pedido <span title="Versão do sistema" class="align-middle px-2 py-0.5 rounded-full bg-amber-400 text-slate-900 border border-amber-200 text-[11px] font-black">v15</span></h1>
+          <h1 class="text-lg font-extrabold text-slate-800">Faça seu pedido <span title="Versão do sistema" class="align-middle px-2 py-0.5 rounded-full bg-amber-400 text-slate-900 border border-amber-200 text-[11px] font-black">v16</span></h1>
           <p id="orderPageTitle" class="text-sm text-slate-500">Escolha seu nome e o que você quer comer.</p>
         </div>
         <img id="orderMenuPhoto" class="w-full rounded-xl hidden" alt="Cardápio do dia">
@@ -6952,6 +6952,190 @@ window.__v9Test = { data: window.V9_WHATSAPP_IMPORT, importHistory: window.v9Imp
   btn.addEventListener("click",abrir);close.addEventListener("click",fechar);
   modal.addEventListener("click",function(e){if(e.target===modal)fechar();});
   document.addEventListener("keydown",function(e){if(e.key==="Escape"&&modal.classList.contains("on"))fechar();});
+})();
+</script>
+
+<style id="v16-css">
+/* v16: sem tremedeira + secoes recolhiveis + tela mais ampla */
+#v4SyncBadge{width:168px;min-width:168px;max-width:168px;text-align:center;overflow:hidden;text-overflow:ellipsis}
+#simple29{max-width:56rem !important}
+.v16-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.v16-toggle{margin-left:auto;flex:0 0 auto;min-height:42px;padding:8px 14px;border-radius:9999px;border:2px solid #fed7aa;background:#fff7ed;color:#9a3412;font-weight:900;font-size:13px;cursor:pointer}
+.v16-toggle:active{transform:scale(.97)}
+.v16-body{overflow-anchor:none}
+body{overflow-anchor:none}
+@media (max-width:420px){#v4SyncBadge{width:148px;min-width:148px;max-width:148px}}
+</style>
+<script>
+/* v16 — atualizacao silenciosa e secoes recolhiveis.
+   - renderAll com assinatura: se nada relevante mudou, nao redesenha.
+   - listas (nomes/cardapio/pedidos de hoje) reconciliam no lugar:
+     linha igual e reaproveitada, so o que mudou e tocado.
+   - scroll e foco/cursor preservados quando redesenha.
+   - cardapio do topo e pedidos ja enviados comecam recolhidos;
+     tocar em Mostrar/Recolher; preferencia lembrada no aparelho. */
+(function(){
+  "use strict";
+  var PREF_KEY="refeicoes_v16_secoes";
+  function prefs(){ try{return JSON.parse(localStorage.getItem(PREF_KEY)||"{}")||{};}catch(e){return{};} }
+  function savePref(k,open){ var p=prefs(); p[k]=!!open; try{localStorage.setItem(PREF_KEY,JSON.stringify(p));}catch(e){} }
+
+  /* ---- reconciliacao de innerHTML (so muda o que mudou) ---- */
+  function syncAttrs(oldEl,newEl){
+    var i,a;
+    for(i=oldEl.attributes.length-1;i>=0;i--){ a=oldEl.attributes[i]; if(!newEl.hasAttribute(a.name)) oldEl.removeAttribute(a.name); }
+    for(i=0;i<newEl.attributes.length;i++){ a=newEl.attributes[i]; if(oldEl.getAttribute(a.name)!==a.value) oldEl.setAttribute(a.name,a.value); }
+  }
+  function keyOf(el){
+    return el.tagName+"|"+(el.getAttribute("data-v")||el.getAttribute("onclick")||"")+"|"+(el.textContent||"").trim().slice(0,80);
+  }
+  function morph(oldEl,newEl){
+    if(oldEl.outerHTML===newEl.outerHTML) return oldEl;
+    if(oldEl.tagName!==newEl.tagName){ oldEl.replaceWith(newEl); return newEl; }
+    syncAttrs(oldEl,newEl);
+    var oldKids=Array.prototype.slice.call(oldEl.children), newKids=Array.prototype.slice.call(newEl.children);
+    var oldText=Array.prototype.slice.call(oldEl.childNodes).some(function(n){return n.nodeType===3&&n.textContent.trim();});
+    var newText=Array.prototype.slice.call(newEl.childNodes).some(function(n){return n.nodeType===3&&n.textContent.trim();});
+    if(oldKids.length&&newKids.length&&!oldText&&!newText){ reconcile(oldEl,newEl); }
+    else if(oldEl.innerHTML!==newEl.innerHTML){ oldEl.innerHTML=newEl.innerHTML; }
+    return oldEl;
+  }
+  function reconcile(el,frag){
+    var hadChildren=frag.children.length;
+    var pool=Array.prototype.slice.call(el.children);
+    var used=[];
+    Array.prototype.slice.call(frag.children).forEach(function(newChild){
+      var match=null,i;
+      for(i=0;i<pool.length;i++){ if(used.indexOf(pool[i])<0&&pool[i].outerHTML===newChild.outerHTML){match=pool[i];break;} }
+      if(!match) for(i=0;i<pool.length;i++){ if(used.indexOf(pool[i])<0&&keyOf(pool[i])===keyOf(newChild)){match=pool[i];break;} }
+      if(!match) for(i=0;i<pool.length;i++){ if(used.indexOf(pool[i])<0&&pool[i].tagName===newChild.tagName){match=pool[i];break;} }
+      var node=match?morph(match,newChild):newChild;
+      used.push(node);
+      el.appendChild(node); /* move para a ordem certa sem recriar */
+    });
+    pool.forEach(function(old){ if(used.indexOf(old)<0&&old.parentNode===el) el.removeChild(old); });
+    /* texto solto (sem elementos) */
+    if(!hadChildren&&el.innerHTML!==frag.innerHTML) el.innerHTML=frag.innerHTML;
+  }
+  function patchInnerHTML(el){
+    if(!el||el.__v16Patched) return;
+    el.__v16Patched=true;
+    var desc=Object.getOwnPropertyDescriptor(Element.prototype,"innerHTML");
+    var current=el.innerHTML;
+    Object.defineProperty(el,"innerHTML",{
+      configurable:true,
+      get:function(){ return desc.get.call(el); },
+      set:function(html){
+        html=String(html==null?"":html);
+        if(html===current) return;
+        current=html;
+        var tpl=document.createElement("template"); tpl.innerHTML=html;
+        if(!tpl.content.children.length){ desc.set.call(el,html); return; }
+        reconcile(el,tpl.content);
+        current=desc.get.call(el);
+      }
+    });
+  }
+  ["s29Names","s29MenuBody","s30TodayList","s29Dishes","s29Sides"].forEach(function(id){ patchInnerHTML(document.getElementById(id)); });
+
+  /* ---- secoes recolhiveis da tela simples ---- */
+  function makeCollapsible(card,key,defaultOpen){
+    if(!card||card.__v16Collapsible) return;
+    card.__v16Collapsible=true;
+    var header=card.querySelector(":scope > .flex")||card.querySelector(":scope > h2");
+    var body=document.createElement("div"); body.className="v16-body";
+    var node;
+    if(header&&header.tagName==="H2"){
+      var head=document.createElement("div"); head.className="v16-head";
+      card.insertBefore(head,header); head.appendChild(header); header=head;
+    }
+    if(!header) return;
+    while((node=header.nextSibling)) body.appendChild(node);
+    card.appendChild(body);
+    var btn=document.createElement("button");
+    btn.type="button"; btn.className="v16-toggle";
+    header.appendChild(btn);
+    var p=prefs();
+    var open=Object.prototype.hasOwnProperty.call(p,key)?!!p[key]:!!defaultOpen;
+    function apply(){
+      body.classList.toggle("hidden",!open);
+      btn.textContent=open?"▾ Recolher":"▸ Mostrar";
+      btn.setAttribute("aria-expanded",open?"true":"false");
+      card.setAttribute("data-v16-open",open?"1":"0");
+    }
+    btn.addEventListener("click",function(){ open=!open; savePref(key,open); apply(); });
+    apply();
+    card.__v16SetOpen=function(v){ open=!!v; savePref(key,open); apply(); };
+  }
+  function setupSections(){
+    var simple=document.getElementById("simple29"); if(!simple) return;
+    makeCollapsible(simple.children[0],"cardapio-topo",false);       /* cardapio fixo: recolhido */
+    makeCollapsible(document.getElementById("s30CafeCard"),"cafe",true);
+    makeCollapsible(document.getElementById("s29NamesCard"),"nomes",true);
+    makeCollapsible(document.getElementById("s30TodayCard"),"pedidos-enviados",false); /* ja enviados: recolhidos */
+    var admin=simple.children[simple.children.length-1];
+    if(admin&&admin!==document.getElementById("s30TodayCard")) makeCollapsible(admin,"administrador",false);
+    /* secoes de baixo (motor/admin): pedidos/resumo/whatsapp recolhidos na estreia da v16 */
+    try{
+      if(!localStorage.getItem("refeicoes_v16_migrou")){
+        var states={}; try{states=JSON.parse(localStorage.getItem("refeicoes_secoes_abertas")||"{}")||{};}catch(e){}
+        ["pedidos-lancados","resumo","relatorio-whatsapp"].forEach(function(k){
+          states[k]=false;
+          var sec=document.querySelector('[data-collapse="'+k+'"]');
+          if(sec){ var b=sec.querySelector(":scope > .section-body"); if(b)b.classList.add("hidden");
+            var t=sec.querySelector(".section-toggle"); if(t){t.textContent="▸";t.setAttribute("aria-expanded","false");}
+            sec.setAttribute("data-open","0"); }
+        });
+        localStorage.setItem("refeicoes_secoes_abertas",JSON.stringify(states));
+        localStorage.setItem("refeicoes_v16_migrou","1");
+      }
+    }catch(e){}
+  }
+  setupSections();
+
+  /* ---- renderAll: so redesenha se algo relevante mudou ---- */
+  function signature(){
+    try{
+      var st=window.appState||{};
+      var photos={}; Object.keys(st.menuPhotos||{}).forEach(function(k){ var v=st.menuPhotos[k]||""; photos[k]=v.length+":"+v.slice(-32); });
+      var extra="";
+      try{ extra=[selectedDish||"",Array.from(selectedSides||[]).join(","),selectedTeam||"",selectedKind||""].join("|"); }catch(e){}
+      var search=document.getElementById("s29Search"), vr=document.getElementById("v8HideVr"), box=document.getElementById("s29OrderBox");
+      return JSON.stringify({d:st.date,m:st.activeMeal,o:st.orders,menus:st.menus,photos:photos,
+        teams:st.teams,pm:st.peopleMeta,houses:st.houses,prev:st.prevTotals,phone:st.restaurantPhone,
+        rm:st.reportMode,imp:st.whatsappImport&&st.whatsappImport.id,del:st.sbDeleted,
+        admin:document.body.classList.contains("admin29"),extra:extra,
+        search:search?search.value:"",vr:vr?vr.checked:false,box:box?box.classList.contains("hidden"):true});
+    }catch(e){ return String(Date.now()); }
+  }
+  var lastSig=null;
+  var origRenderAll=window.renderAll;
+  if(typeof origRenderAll==="function"){
+    window.renderAll=function(){
+      var sig=signature();
+      if(sig===lastSig) return; /* nada mudou: tela quieta, sem tremedeira */
+      var y=window.scrollY||window.pageYOffset||0;
+      var ae=document.activeElement, aeId=ae&&ae.id, aeVal=ae&&"value" in ae?ae.value:null;
+      var selStart=null,selEnd=null;
+      try{ if(ae&&typeof ae.selectionStart==="number"){selStart=ae.selectionStart;selEnd=ae.selectionEnd;} }catch(e){}
+      var r=origRenderAll.apply(this,arguments);
+      lastSig=signature();
+      setupSections();
+      /* devolve foco/cursor e posicao: atualizar nao rouba a tela */
+      try{
+        if(aeId&&document.activeElement!==ae){
+          var el2=document.getElementById(aeId);
+          if(el2){ if(aeVal!==null&&"value" in el2&&el2.value!==aeVal) el2.value=aeVal;
+            el2.focus({preventScroll:true});
+            if(selStart!==null&&el2.setSelectionRange) el2.setSelectionRange(selStart,selEnd); }
+        }
+      }catch(e){}
+      if(Math.abs((window.scrollY||0)-y)>1) window.scrollTo(0,y);
+      return r;
+    };
+  }
+  window.__v16Test={signature:signature,setupSections:setupSections,
+    resetSig:function(){lastSig=null;}};
 })();
 </script>
 <script>window.MK_FACE_AUTH={system:"refeicoes-novo",systemName:"Refeições Novo",alwaysShow:true}</script>
