@@ -1,8 +1,8 @@
-/* Treinamento EAD — MK Audiovisual — service worker treinamento-ead-v15
+/* Treinamento EAD — MK Audiovisual — service worker treinamento-ead-v16
    Tempo real: navegação rede-primeiro (versão nova entra sem limpar cache),
    Supabase NUNCA em cache (dado sempre fresco), estáticos stale-while-revalidate.
    Instalação tolera arquivo ausente no destino (tutorial/ícone preservado). */
-var CACHE = "treinamento-ead-v15";
+var CACHE = "treinamento-ead-v16";
 var FILES = [
     "./",
     "index.html",
