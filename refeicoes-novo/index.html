@@ -202,7 +202,7 @@ header{box-shadow:0 10px 30px rgba(15,23,42,.35) !important}
 @keyframes mkspin{to{transform:rotate(360deg)}}
 </style>
 <div id="mk-gate" role="dialog" aria-label="Acesso restrito">
-  <div title="Versão do sistema" style="position:fixed;top:12px;right:12px;z-index:1;padding:3px 10px;border-radius:9999px;background:#fbbf24;color:#0f172a;border:1px solid #fde68a;font-size:12px;font-weight:900;letter-spacing:.02em">v9</div>
+  <div title="Versão do sistema" style="position:fixed;top:12px;right:12px;z-index:1;padding:3px 10px;border-radius:9999px;background:#fbbf24;color:#0f172a;border:1px solid #fde68a;font-size:12px;font-weight:900;letter-spacing:.02em">v10</div>
   <div class="mk-box" id="mk-gate-check">
     <div class="mk-logo">🔒</div>
     <h1>Verificando acesso...</h1>
@@ -445,7 +445,7 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
                 <div>
                     <h1 class="text-lg sm:text-xl font-extrabold tracking-tight leading-tight flex items-center gap-2">
                         <span>Controle de Refeições</span>
-                        <span id="seloVersaoTopo" title="Versão do sistema" class="shrink-0 px-2 py-0.5 rounded-full bg-amber-400 text-slate-900 border border-amber-200 text-[11px] sm:text-xs font-black tracking-wide shadow-sm">v9</span>
+                        <span id="seloVersaoTopo" title="Versão do sistema" class="shrink-0 px-2 py-0.5 rounded-full bg-amber-400 text-slate-900 border border-amber-200 text-[11px] sm:text-xs font-black tracking-wide shadow-sm">v10</span>
                         <button type="button" id="v4SyncBadge" title="Atualizar agora" onclick="if(window.__refSbCycle)window.__refSbCycle()" class="shrink-0 px-2 py-0.5 rounded-full bg-slate-700 text-slate-100 border border-slate-500 text-[11px] sm:text-xs font-bold tracking-wide shadow-sm cursor-pointer">🔄 Atualizando…</button>
                     </h1>
                     <p class="text-xs text-slate-300">
@@ -461,6 +461,8 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
                         class="bg-transparent text-xs sm:text-sm font-bold text-amber-400 w-24 focus:outline-none text-center"
                         onchange="updateDateAndRender()">
                 </div>
+
+                <button type="button" id="mkTutorialBtn" aria-haspopup="dialog" title="Tutorial em vídeo" class="px-3 py-2 rounded-xl bg-amber-400/15 hover:bg-amber-400/25 border border-amber-400/70 text-xs font-extrabold text-amber-300 transition cursor-pointer">▶ Aprenda comigo</button>
 
                 <button type="button" onclick="openInstallModal()"
                     class="px-3 py-2 rounded-xl bg-slate-700 hover:bg-slate-600 text-xs font-semibold text-white transition flex items-center gap-1.5 cursor-pointer">
@@ -1091,7 +1093,7 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
     <!-- Sincronização com o banco de dados (Supabase): roda em paralelo
          com o Google Drive, que continua como reserva até testar. -->
     <div id="refSbBar" class="max-w-7xl mx-auto px-4 pb-4 text-center">
-      <span id="refSbStatus" class="text-[11px] text-slate-500"></span> <span class="text-[11px] font-bold text-slate-500">v9</span>
+      <span id="refSbStatus" class="text-[11px] text-slate-500"></span> <span class="text-[11px] font-bold text-slate-500">v10</span>
       <span class="inline-flex gap-3 ml-1">
         <button id="btnRefSbSyncNow" type="button" class="text-[11px] font-bold text-slate-500 hover:text-slate-600 underline cursor-pointer">Sincronizar agora</button>
       </span>
@@ -6444,7 +6446,7 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
       <div class="max-w-lg mx-auto bg-white rounded-2xl shadow p-5 space-y-4">
         <div class="text-center">
           <div class="text-3xl">🍱</div>
-          <h1 class="text-lg font-extrabold text-slate-800">Faça seu pedido <span title="Versão do sistema" class="align-middle px-2 py-0.5 rounded-full bg-amber-400 text-slate-900 border border-amber-200 text-[11px] font-black">v9</span></h1>
+          <h1 class="text-lg font-extrabold text-slate-800">Faça seu pedido <span title="Versão do sistema" class="align-middle px-2 py-0.5 rounded-full bg-amber-400 text-slate-900 border border-amber-200 text-[11px] font-black">v10</span></h1>
           <p id="orderPageTitle" class="text-sm text-slate-500">Escolha seu nome e o que você quer comer.</p>
         </div>
         <img id="orderMenuPhoto" class="w-full rounded-xl hidden" alt="Cardápio do dia">
@@ -6822,6 +6824,44 @@ window.v9ImportWhatsappHistory = function(){
   if(typeof showToast === 'function') showToast(ja ? 'Histórico já estava importado — nada duplicado.' : 'Histórico WhatsApp importado: 618 marmitas.', '✅');
 };
 window.__v9Test = { data: window.V9_WHATSAPP_IMPORT, importHistory: window.v9ImportWhatsappHistory };
+</script>
+
+<!-- Tutorial em vídeo v10: botão discreto no topo, narração formal -->
+<style>
+#mkTutorialModal{position:fixed;inset:0;z-index:2147483001;display:none;place-items:center;background:rgba(2,6,23,.88);padding:16px;backdrop-filter:blur(8px)}
+#mkTutorialModal.on{display:grid}
+.mk-tutorial-box{width:min(94vw,430px);max-height:94vh;overflow:auto;background:linear-gradient(180deg,#1e293b,#0f172a);border:1px solid rgba(245,158,11,.65);border-radius:22px;padding:16px;box-shadow:0 24px 70px rgba(0,0,0,.65);color:#f8fafc;font-family:Inter,system-ui,sans-serif}
+.mk-tutorial-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
+.mk-tutorial-head h2{font-size:18px;margin:0;color:#fbbf24}
+#mkTutorialClose{background:linear-gradient(135deg,#f59e0b,#fbbf24);color:#111827;border:none;border-radius:999px;padding:8px 14px;font-weight:900;cursor:pointer}
+#mkTutorialVideo{width:100%;aspect-ratio:9/16;max-height:68vh;background:#000;border-radius:16px;display:block}
+.mk-tutorial-steps{margin:12px 0 2px 20px;color:#e2e8f0;font-size:13px;line-height:1.55}
+.mk-tutorial-steps li{margin:4px 0}
+</style>
+<div id="mkTutorialModal" role="dialog" aria-modal="true" aria-labelledby="mkTutorialTitulo">
+  <div class="mk-tutorial-box">
+    <div class="mk-tutorial-head"><h2 id="mkTutorialTitulo">Aprenda comigo — Tutorial em vídeo</h2><button id="mkTutorialClose" type="button">Fechar</button></div>
+    <video id="mkTutorialVideo" controls playsinline preload="metadata" src="tutorial-refeicoes.mp4"></video>
+    <ol class="mk-tutorial-steps">
+      <li>Escolha Café da Manhã, Almoço ou Janta e confira a data.</li>
+      <li>Confira o cardápio de hoje.</li>
+      <li>Toque no seu nome em “Quem ainda não pediu”.</li>
+      <li>Escolha o prato e os acompanhamentos e toque em Enviar pedido.</li>
+      <li>No café, informe só a quantidade; na janta, escolha a casa de entrega.</li>
+      <li>Confira a lista de pedidos de hoje e o aviso de quem tem VR.</li>
+    </ol>
+  </div>
+</div>
+<script>
+(function(){
+  var btn=document.getElementById("mkTutorialBtn"),modal=document.getElementById("mkTutorialModal"),video=document.getElementById("mkTutorialVideo"),close=document.getElementById("mkTutorialClose");
+  if(!btn||!modal||!video||!close) return;
+  function abrir(){modal.classList.add("on");try{var p=video.play();if(p&&p.catch)p.catch(function(){});}catch(e){}}
+  function fechar(){modal.classList.remove("on");try{video.pause();}catch(e){}}
+  btn.addEventListener("click",abrir);close.addEventListener("click",fechar);
+  modal.addEventListener("click",function(e){if(e.target===modal)fechar();});
+  document.addEventListener("keydown",function(e){if(e.key==="Escape"&&modal.classList.contains("on"))fechar();});
+})();
 </script>
 </body>
 </html>
