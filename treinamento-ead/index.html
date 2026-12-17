@@ -75,6 +75,78 @@
 <link rel="apple-touch-icon" href="icon-180.png">
 </head>
 <body>
+<script>
+/* ===== Tempo real (polling 4s visível): indicador + proteção de edição =====
+   O indicador mostra sincronizado/pendente/offline sem bloquear a tela.
+   Render vindo de outro aparelho nunca apaga o que a pessoa está digitando:
+   se há campo em edição ou janela aberta, o render espera e aplica sozinho. */
+(function(){
+  var filaRender=[], timerRender=null;
+  window.__mkEditando=function(){
+    try{
+      var a=document.activeElement;
+      if(a&&(a.isContentEditable||a.tagName==="TEXTAREA"||a.tagName==="SELECT"))return true;
+      if(a&&a.tagName==="INPUT"&&!/^(checkbox|radio|button|submit|file|hidden|image)$/i.test(a.type||"text"))return true;
+      if(document.querySelector(".modal.on,dialog[open]"))return true;
+    }catch(e){}
+    return false;
+  };
+  window.__mkRenderLivre=function(fn){
+    if(typeof fn!=="function")return;
+    if(!window.__mkEditando()){try{fn()}catch(e){}return}
+    filaRender.push(fn);
+    if(timerRender)return;
+    timerRender=setInterval(function(){
+      if(window.__mkEditando())return;
+      clearInterval(timerRender);timerRender=null;
+      var fns=filaRender;filaRender=[];
+      fns.forEach(function(f){try{f()}catch(e){}});
+    },700);
+  };
+  function pill(){
+    var el=document.getElementById("mk-sync-pill");
+    if(!el){
+      el=document.createElement("div");el.id="mk-sync-pill";
+      el.setAttribute("aria-live","polite");
+      el.style.cssText="position:fixed;left:10px;bottom:10px;z-index:9990;pointer-events:none;"+
+        "background:rgba(10,15,30,.92);color:#e8ecf4;border:1px solid #475569;border-radius:999px;"+
+        "padding:6px 12px;font:700 12px system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif;"+
+        "box-shadow:0 4px 16px rgba(0,0,0,.35);max-width:86vw";
+      el.textContent="🟡 Sincronizando…";
+      (document.body||document.documentElement).appendChild(el);
+    }
+    return el;
+  }
+  function visivel(){
+    try{
+      if(document.body&&document.body.classList.contains("modo-datashow"))return false;
+      if(document.documentElement.classList.contains("ead-bloqueado"))return false;
+      var gates=["gate","mk-gate"];
+      for(var i=0;i<gates.length;i++){
+        var g=document.getElementById(gates[i]);
+        if(g&&g.style.display!=="none"&&getComputedStyle(g).display!=="none")return false;
+      }
+    }catch(e){}
+    return true;
+  }
+  window.__mkSyncPill=function(texto,estado){
+    try{
+      var el=pill();
+      el.textContent=texto;
+      el.style.borderColor=estado==="ok"?"#16a34a":(estado==="erro"?"#dc2626":"#d4af37");
+      el.style.color=estado==="ok"?"#bbf7d0":(estado==="erro"?"#fecaca":"#fde68a");
+      el.style.display=visivel()?"":"none";
+    }catch(e){}
+  };
+  window.__mkHoraSync=function(d){
+    d=d||new Date();
+    return d.toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit",second:"2-digit"});
+  };
+  window.addEventListener("offline",function(){window.__mkSyncPill("🔴 Sem internet — salvo neste aparelho","erro")});
+  window.addEventListener("online",function(){window.__mkSyncPill("🟡 Internet voltou — sincronizando…","pend")});
+  setInterval(function(){try{var el=document.getElementById("mk-sync-pill");if(el)el.style.display=visivel()?"":"none"}catch(e){}},1000);
+})();
+</script>
 <script>/* MK login-digitavel: abertura NUNCA espera a Central e NUNCA rouba foco.
  Sem setInterval: aplica uma vez, no DOMContentLoaded e por MutationObserver
  curto somente ate a tela assentar. So escreve style se mudar de verdade.
@@ -470,7 +542,7 @@ video{aspect-ratio:16/9}
 body.modo-datashow .topbar{display:none}
 
 </style>
-<header><h1>🎓 Treinamento EAD <span class="badge">v11</span></h1><p>Cursos em vídeo narrado, avaliação e certificado</p></header>
+<header><h1>🎓 Treinamento EAD <span class="badge">v12</span></h1><p>Cursos em vídeo narrado, avaliação e certificado</p></header>
 <div class="topbar">
 <span class="quem" id="quemLogado"></span>
 <nav class="abas">
@@ -631,6 +703,7 @@ try{estado=JSON.parse(localStorage.getItem(ESTADO_KEY)||JSON.stringify(estado))}
 function salvar(){try{localStorage.setItem(ESTADO_KEY,JSON.stringify(estado))}catch(e){}progresso()}
 window.__eadTotalAulas=(CURSO==="libero-seguranca-nts0392"?2:0);
 function progresso(){var total=window.__eadTotalAulas;if(total==null)total=2;var n=0;for(var k in estado.assistidas)if(estado.assistidas[k])n++;if(n>total)n=total;var p=total?Math.round(n/total*100):0;document.getElementById("prog").style.width=p+"%";document.getElementById("progTxt").textContent=n+" de "+total+" aulas assistidas ("+p+"%)"+(estado.aprovado?" · Avaliação aprovada com "+estado.acertos+"/"+(estado.total||20):"")}
+window.__eadHash=function(x){var s=JSON.stringify(x||[]),h=5381;for(var i=0;i<s.length;i++)h=((h<<5)+h+s.charCodeAt(i))|0;return (h>>>0).toString(36)+":"+s.length};
 window.__eadMarcar=marcar;window.__eadProgresso=progresso;
 function marcar(a){estado.assistidas[a]=true;salvar()}
 ["v1","v2"].forEach(function(id,i){document.getElementById(id).addEventListener("ended",function(){marcar(i?"aula2":"aula1")})});
@@ -663,13 +736,30 @@ function enviar(){
 function enviarServidor(rec){
  var fila=[];try{fila=JSON.parse(localStorage.getItem("ead-fila")||"[]")}catch(e){}
  fila.push(rec);try{localStorage.setItem("ead-fila",JSON.stringify(fila))}catch(e){}flushFila()}
+var flushRodando=false;
 function flushFila(){
+ if(flushRodando)return;
  var fila=[];try{fila=JSON.parse(localStorage.getItem("ead-fila")||"[]")}catch(e){}
  if(!fila.length||navigator.onLine===false)return;
+ flushRodando=true;
  var rec=fila[0];
+ function tirarDaFila(id){
+  var atual=[];try{atual=JSON.parse(localStorage.getItem("ead-fila")||"[]")}catch(e){}
+  atual=atual.filter(function(x){return x.id!==id});
+  try{localStorage.setItem("ead-fila",JSON.stringify(atual))}catch(e){}
+ }
+ function terminar(){flushRodando=false;flushFila()}
  fetch(SB_URL+"/rest/v1/ead_resultados",{method:"POST",headers:{apikey:SB_KEY,Authorization:"Bearer "+SB_KEY,"Content-Type":"application/json",Prefer:"resolution=ignore-duplicates,return=minimal"},body:JSON.stringify(rec)})
- .then(function(r){if(r.ok||r.status===409){fila.shift();localStorage.setItem("ead-fila",JSON.stringify(fila));flushFila()}
- else if(r.status===400&&(rec.login!==undefined||rec.nota!==undefined)){var c={};for(var k in rec){if(k!=="login"&&k!=="nota")c[k]=rec[k]}fila[0]=c;localStorage.setItem("ead-fila",JSON.stringify(fila));flushFila()}}).catch(function(){})}
+ .then(function(r){
+  if(r.ok||r.status===409){tirarDaFila(rec.id);terminar()}
+  else if(r.status===400&&(rec.login!==undefined||rec.nota!==undefined)){
+   var c={};for(var k in rec){if(k!=="login"&&k!=="nota")c[k]=rec[k]}
+   var atual=[];try{atual=JSON.parse(localStorage.getItem("ead-fila")||"[]")}catch(e){}
+   atual=atual.map(function(x){return x.id===rec.id?c:x});
+   try{localStorage.setItem("ead-fila",JSON.stringify(atual))}catch(e){}
+   terminar();
+  }else{flushRodando=false}
+ }).catch(function(){flushRodando=false})}
 window.addEventListener("online",flushFila);
 function refazer(){document.querySelectorAll("#quiz input").forEach(function(x){x.checked=false});document.querySelectorAll(".alt").forEach(function(x){x.classList.remove("certa","errada")});document.querySelectorAll(".exp").forEach(function(x){x.style.display="none"});var r=document.getElementById("resultado");r.className="";r.style.display="none";quiz.scrollIntoView({behavior:"smooth"})}
 /* Assinatura — caneta azul fininha padrão MK (#173a9e, 2.2px variando com a pressão) */
@@ -839,10 +929,12 @@ function admCarregarPessoas(){
  .then(function(r){if(r.ok)return r.json();
   return fetch(SB+"/rest/v1/ead_alunos?select=login,nome,funcao,empresa,senha_hash,ativo,criado_em&order=nome.asc",{headers:hdrs()})
   .then(function(r2){if(!r2.ok)throw new Error("http "+r2.status);return r2.json()})})
- .then(function(rows){pessoas=rows||[];lsSet("ead-alunos-cache",pessoas);admRenderPessoas()})
+ .then(function(rows){var novos=rows||[];var h=window.__eadHash(novos);pessoas=novos;lsSet("ead-alunos-cache",pessoas);if(h!==window.__eadHashPessoas){window.__eadHashPessoas=h;admRenderPessoas()}})
  .catch(function(){pessoas=lsGet("ead-alunos-cache",[]);
-  $("admPessoas").innerHTML='<p class="hint">⚠️ Não consegui ler do servidor (tabela nova ainda não criada ou sem internet). Rode o arquivo schema-ead-v4.sql 1 vez no Supabase. Mostrando o que está neste aparelho:</p>';
-  admRenderPessoas(true)})}
+  var h=window.__eadHash(pessoas);
+  if(h!==window.__eadHashPessoasErro){window.__eadHashPessoasErro=h;
+   $("admPessoas").innerHTML='<p class="hint">⚠️ Não consegui ler do servidor (tabela nova ainda não criada ou sem internet). Rode o arquivo schema-ead-v4.sql 1 vez no Supabase. Mostrando o que está neste aparelho:</p>';
+   admRenderPessoas(true)}})}
 function admRenderPessoas(manterAviso){
  var aviso=manterAviso?$("admPessoas").innerHTML:"";
  if(!pessoas.length){$("admPessoas").innerHTML=aviso+'<p class="hint">Nenhuma pessoa cadastrada ainda. Adicione acima: nome, login e senha de cada funcionário.</p>';return}
@@ -899,10 +991,29 @@ function carregarVideosServidor(){
  return Promise.all([todos,selecao])
  .then(function(res){
   var rows=res[0]||[],sel=res[1];
-  videosServidor=(sel===null)?rows.filter(function(v){return v.curso===proj})
+  var novosVideos=(sel===null)?rows.filter(function(v){return v.curso===proj})
    :rows.filter(function(v){return sel.indexOf(v.id)>=0||v.curso===proj&&sel.length===0&&proj==="libero-seguranca-nts0392"});
-  lsSet("ead-videos-cache-"+proj,videosServidor);renderAulasExtras();return videosServidor})
- .catch(function(){videosServidor=lsGet("ead-videos-cache-"+proj,[]);renderAulasExtras();return videosServidor})}
+  var hVideos=window.__eadHash(novosVideos);
+  var mudouVideos=hVideos!==window.__eadHashVideos;
+  videosServidor=novosVideos;window.__eadHashVideos=hVideos;
+  lsSet("ead-videos-cache-"+proj,videosServidor);
+  if(mudouVideos){
+   var tocando=false;
+   document.querySelectorAll("#aulasExtras video,#dsVideo").forEach(function(v){
+    if((!v.paused&&!v.ended)||(v.currentTime>1&&!v.ended))tocando=true});
+   if(tocando)window.__eadVideosRenderPendente=true;
+   else{window.__eadVideosRenderPendente=false;renderAulasExtras()}
+  }
+  if(window.__mkSyncPill){
+   var filaNotas=lsGet("ead-fila",[]).length;
+   window.__mkSyncPill(filaNotas?("🟡 Sincronizado "+window.__mkHoraSync()+" • "+filaNotas+" nota(s) na fila para enviar")
+    :("✓ Sincronizado "+window.__mkHoraSync()),filaNotas?"pend":"ok");
+  }
+  return videosServidor})
+ .catch(function(){
+  if(window.__mkSyncPill)window.__mkSyncPill(navigator.onLine===false?"🔴 Sem internet — progresso e notas guardados neste aparelho":"🔴 Não consegui sincronizar — tentando de novo sozinho","erro");
+  if(!videosServidor.length){videosServidor=lsGet("ead-videos-cache-"+proj,[]);renderAulasExtras()}
+  return videosServidor})}
 window.__eadRecarregarVideos=function(){return carregarVideosServidor().then(function(){admRenderVideos()})};
 function renderAulasExtras(){
  var ativos=videosServidor.filter(function(v){return v.ativo!==false});
@@ -924,6 +1035,9 @@ function admCarregarVideos(){
  carregarVideosServidor().then(function(){admRenderVideos()})}
 function admRenderVideos(){
  var box=$("admVideos");if(!box)return;
+ var hAdm=window.__eadHash(videosServidor);
+ if(hAdm===window.__eadHashAdmVideos)return;
+ window.__eadHashAdmVideos=hAdm;
  if(!videosServidor.length){box.innerHTML='<p class="hint">Nenhum vídeo selecionado para este projeto ainda. Adicione um vídeo acima ou selecione um já guardado no servidor, logo abaixo. (Se o envio falhar, rode o schema-ead-v4.sql 1 vez no Supabase.)</p>';return}
  var h='<table class="notas"><tr><th>Vídeo (no servidor)</th><th>Estado</th><th>Ações</th></tr>';
  videosServidor.forEach(function(v){
@@ -992,8 +1106,8 @@ window.admCarregarNotas=function(){
  .then(function(r){if(r.ok)return r.json();
   return fetch(SB+"/rest/v1/ead_resultados"+q+"&select=aluno,funcao,empresa,acertos,total,aprovado,criado_em",{headers:hdrs()})
    .then(function(r2){if(!r2.ok)throw new Error("http");return r2.json()})})
- .then(function(rows){notas=rows||[];admRenderNotas()})
- .catch(function(){$("admNotas").innerHTML='<p class="hint">⚠️ Não consegui ler as notas do servidor (sem internet ou tabela ainda não criada).</p>'})};
+ .then(function(rows){var novas=rows||[];var h=window.__eadHash(novas);notas=novas;if(h!==window.__eadHashNotas){window.__eadHashNotas=h;admRenderNotas()}})
+ .catch(function(){if(!notas.length)$("admNotas").innerHTML='<p class="hint">⚠️ Não consegui ler as notas do servidor (sem internet ou tabela ainda não criada).</p>'})};
 function notaDe(n){return (n.nota!=null?n.nota:Math.round(n.acertos/n.total*100)/10)}
 window.admRenderNotas=function(){
  var busca=($("admBuscaNota").value||"").trim().toLowerCase();
@@ -1010,6 +1124,28 @@ window.admBaixarNotas=function(){
  var csv="\ufeff"+linhas.map(function(l){return l.map(function(c){return '"'+String(c).replace(/"/g,'""')+'"'}).join(";")}).join("\r\n");
  var a=document.createElement("a");a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));
  a.download="notas-"+(window.__eadProjetoId||"treinamento")+".csv";a.click();setTimeout(function(){URL.revokeObjectURL(a.href)},2000)};
+/* Tempo real v12: poll 4s visível + focus/pageshow/visibility/online.
+   Admin: pessoas, notas e vídeos de outro aparelho aparecem sozinhos.
+   Aluno/Datashow: vídeos novos aparecem sem recarregar (sem resetar o
+   vídeo que está tocando). Fila de notas offline tenta subir a cada ciclo. */
+function eadPoll(){
+ if(document.hidden||navigator.onLine===false)return;
+ try{if(typeof flushFila==="function")flushFila()}catch(e){}
+ if(window.__eadVideosRenderPendente){
+  var tocando=false;
+  document.querySelectorAll("#aulasExtras video,#dsVideo").forEach(function(v){
+   if((!v.paused&&!v.ended)||(v.currentTime>1&&!v.ended))tocando=true});
+  if(!tocando){window.__eadVideosRenderPendente=false;renderAulasExtras()}
+ }
+ var ehAdmin=document.body.classList.contains("ead-admin");
+ if(ehAdmin){admCarregarPessoas();admCarregarNotas();window.__eadRecarregarVideos()}
+ else carregarVideosServidor();
+}
+setInterval(eadPoll,4000);
+window.addEventListener("focus",eadPoll);
+window.addEventListener("pageshow",eadPoll);
+window.addEventListener("online",eadPoll);
+document.addEventListener("visibilitychange",function(){if(!document.hidden)eadPoll()});
 if(modo==="admin"){if(adminOk())mostrarAdmin();else abrirConfig()}
 else if(adminOk()&&!window.__eadAluno&&modo!=="datashow"){
  document.body.classList.add("ead-admin");
@@ -1069,8 +1205,16 @@ function carregarProjetos(){
   if(rows&&rows.length){projetos=rows;
    if(!projetos.some(function(x){return x.id===LIBERO}))
     projetos.unshift({id:LIBERO,nome:"Líbero de Segurança — NTS 0392",descricao:"",ativo:true});}
-  aplicarProjeto();return projetos})
- .catch(function(){aplicarProjeto();return projetos})}
+  var h=window.__eadHash(projetos);
+  if(h!==window.__eadHashProjetos){
+   window.__eadHashProjetos=h;
+   var a=document.activeElement;
+   if(a&&a.id!=="projetoSel"&&a.id!=="admProjetoSel")aplicarProjeto();
+   else if(window.__mkRenderLivre)window.__mkRenderLivre(aplicarProjeto);
+   else aplicarProjeto();
+  }
+  return projetos})
+ .catch(function(){if(!window.__eadHashProjetos)aplicarProjeto();return projetos})}
 
 window.admCriarProjeto=function(){
  var nome=$("projNome").value.trim(),desc=$("projDesc").value.trim();
@@ -1097,17 +1241,40 @@ window.admProjetoAtivo=function(){
  .catch(function(){alert("Não consegui alterar no servidor. Rode o schema-ead-v4.sql e confira a internet.")})};
 
 /* ----- Perguntas da avaliação deste projeto ----- */
+var perguntasHash="",perguntasPendentes=null;
+function quizEmAndamento(){
+ return !!document.querySelector("#quiz input:checked")||
+  (document.getElementById("resultado")&&document.getElementById("resultado").textContent.trim()!=="");
+}
+function aplicarPerguntas(ativas){
+ if(ativas.length&&window.__eadSetPerguntas)
+  window.__eadSetPerguntas(ativas.map(function(q){return [q.pergunta,q.alternativas||[],q.correta,q.explicacao||""]}));
+ else if(PROJ!==LIBERO&&window.__eadSetPerguntas)window.__eadSetPerguntas([]);
+}
 function carregarPerguntas(){
  return fetch(SB+"/rest/v1/ead_perguntas?projeto=eq."+encodeURIComponent(PROJ)+"&select=id,pergunta,alternativas,correta,explicacao,ordem,ativo&order=ordem.asc,criado_em.asc",{headers:hdrs()})
  .then(function(r){if(!r.ok)throw new Error("http");return r.json()})
  .then(function(rows){
   perguntasProjeto=rows||[];
-  var ativas=perguntasProjeto.filter(function(q){return q.ativo!==false});
-  if(ativas.length&&window.__eadSetPerguntas)
-   window.__eadSetPerguntas(ativas.map(function(q){return [q.pergunta,q.alternativas||[],q.correta,q.explicacao||""]}));
-  else if(PROJ!==LIBERO&&window.__eadSetPerguntas)window.__eadSetPerguntas([]);
-  admRenderPerguntas();return perguntasProjeto})
- .catch(function(){perguntasProjeto=[];admRenderPerguntas(true);return perguntasProjeto})}
+  var h=window.__eadHash(perguntasProjeto);
+  if(h!==perguntasHash){
+   perguntasHash=h;
+   var ativas=perguntasProjeto.filter(function(q){return q.ativo!==false});
+   /* Pergunta nova/alterada de outro aparelho não apaga respostas já
+      marcadas: espera o aluno terminar/refazer e aplica sozinha. */
+   if(quizEmAndamento()&&document.body.className.indexOf("aba-config")===-1){
+    perguntasPendentes=ativas;
+    if(window.__mkSyncPill)window.__mkSyncPill("🟡 Avaliação atualizada — vale na próxima tentativa","pend");
+   }else{
+    perguntasPendentes=null;
+    aplicarPerguntas(ativas);
+   }
+   admRenderPerguntas();
+  }
+  return perguntasProjeto})
+ .catch(function(){
+  if(!perguntasProjeto.length)admRenderPerguntas(true);
+  return perguntasProjeto})}
 function admRenderPerguntas(semServidor){
  var box=$("admPerguntas");if(!box)return;
  if(semServidor){box.innerHTML='<p class="hint">⚠️ Perguntas próprias precisam do schema-ead-v4.sql rodado 1 vez no Supabase.'+(PROJ===LIBERO?" Enquanto isso vale a avaliação fixa de 20 perguntas do Líbero.":"")+"</p>";return}
@@ -1172,13 +1339,16 @@ function carregarSelecaoVideos(){
   var marcados=(sel===null||(sel.length===0&&PROJ===LIBERO))
    ?videos.filter(function(v){return v.curso===PROJ}).map(function(v){return v.id}):sel;
   window.__eadVideosMarcados=marcados;
+  var hSel=window.__eadHash([videos,marcados]);
+  if(hSel===window.__eadHashSelecao)return;
+  window.__eadHashSelecao=hSel;
   if(!videos.length){box.innerHTML='<p class="hint">Nenhum vídeo no servidor ainda. Adicione o primeiro na seção de vídeos acima — ele já entra neste projeto.</p>';return}
   box.innerHTML=videos.map(function(v){
    var on=marcados.indexOf(v.id)>=0;
    return '<label class="alt"><input type="checkbox" '+(on?"checked":"")+' onchange="admSelecionarVideo(\''+esc(v.id)+'\',this.checked)">'+
     esc(v.titulo)+(v.ativo===false?' <span class="pill no">escondido</span>':"")+
     (v.curso&&v.curso!==PROJ?' <span class="hint">(criado no projeto '+esc(v.curso)+')</span>':"")+"</label>"}).join("");
- }).catch(function(){box.innerHTML='<p class="hint">⚠️ Selecionar vídeos entre projetos precisa do schema-ead-v4.sql rodado 1 vez no Supabase.</p>'})}
+ }).catch(function(){if(!window.__eadHashSelecao)box.innerHTML='<p class="hint">⚠️ Selecionar vídeos entre projetos precisa do schema-ead-v4.sql rodado 1 vez no Supabase.</p>'})}
 window.admSelecionarVideo=function(id,marcar){
  var marcados=(window.__eadVideosMarcados||[]).slice();
  if(marcar&&marcados.indexOf(id)<0)marcados.push(id);
@@ -1198,6 +1368,22 @@ window.admSelecionarVideo=function(id,marcar){
 window.__eadAdmProjeto=function(){carregarProjetos();carregarPerguntas();carregarSelecaoVideos()};
 carregarProjetos();
 carregarPerguntas();
+/* Tempo real v12 (projetos/perguntas/seleção): poll 4s visível, deslocado
+   2s do poll de vídeos/notas para não juntar tudo no mesmo instante. */
+function eadPollProjeto(){
+ if(document.hidden||navigator.onLine===false)return;
+ if(perguntasPendentes&&!quizEmAndamento()){
+  var ativas=perguntasPendentes;perguntasPendentes=null;aplicarPerguntas(ativas);
+ }
+ carregarProjetos();
+ carregarPerguntas();
+ if(document.body.classList.contains("ead-admin"))carregarSelecaoVideos();
+}
+setTimeout(function(){setInterval(eadPollProjeto,4000)},2000);
+window.addEventListener("focus",eadPollProjeto);
+window.addEventListener("pageshow",eadPollProjeto);
+window.addEventListener("online",eadPollProjeto);
+document.addEventListener("visibilitychange",function(){if(!document.hidden)eadPollProjeto()});
 })();
 </script>
 
