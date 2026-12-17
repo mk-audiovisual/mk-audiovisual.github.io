@@ -184,10 +184,11 @@ header{box-shadow:0 10px 30px rgba(15,23,42,.35) !important}
 </style>
 </head>
 <body class="text-slate-800 antialiased pb-16">
-<script>/* MK abre-direto: abertura NUNCA espera a Central.
- Login/sistema aparece na hora; trava e conferida em segundo plano pelo
- codigo original e so bloqueia com travado=true positivo ou cache travado.
- Senha/facial/permissoes intactos. Cliente ?contrato= sem login. */
+<script>/* MK login-digitavel: abertura NUNCA espera a Central e NUNCA rouba foco.
+ Sem setInterval: aplica uma vez, no DOMContentLoaded e por MutationObserver
+ curto somente ate a tela assentar. So escreve style se mudar de verdade.
+ Trava real (cache/resposta travado=true), senha, facial e permissoes intactos.
+ Cliente ?contrato= sem login. */
 (function(){var CODIGOS=["refeicoes"];
 function ls(k){try{var v=localStorage.getItem(k);return v?JSON.parse(v):null}catch(e){return null}}
 function cacheTravado(){for(var i=0;i<CODIGOS.length;i++){var c=CODIGOS[i],t=ls("mk-trava-"+c);
@@ -196,24 +197,59 @@ function cacheTravado(){for(var i=0;i<CODIGOS.length;i++){var c=CODIGOS[i],t=ls(
 function sessaoOk(){for(var i=0;i<CODIGOS.length;i++){var s=ls("mk-sessao-"+CODIGOS[i]);
  if(s&&s.nome&&s.exp&&Date.now()<s.exp)return true}return false}
 function clienteContrato(){try{return new URLSearchParams(location.search).has("contrato")}catch(e){return /[?&]contrato=/.test(location.search)}}
+function setDisp(el,v){if(el&&el.style.display!==v)el.style.display=v}
 function vis(el){return !!el&&el.style.display!=="none"}
-function aplicar(){var gate=document.getElementById("mk-gate");if(!gate)return;
+function destravarCampos(){
+ var sel="#mk-gate input,#mk-gate button,input[type=password],input[autocomplete=username],input[autocomplete=current-password],input[id*=login i],input[id*=senha i],input[id*=user i],input[id*=pass i]";
+ try{Array.prototype.forEach.call(document.querySelectorAll(sel),function(el){
+  if(el.disabled)el.disabled=false;
+  if(el.readOnly)el.readOnly=false;
+  el.removeAttribute("disabled");el.removeAttribute("readonly");
+  if(el.style.pointerEvents!=="auto")el.style.pointerEvents="auto";
+  if(el.style.touchAction!=="manipulation")el.style.touchAction="manipulation";
+  el.style.position="relative";el.style.zIndex="3";
+ })}catch(e){}
+ /* Overlays invisiveis nunca interceptam o toque. */
+ ["mkFacePanel","mkFaceToast"].forEach(function(id){var el=document.getElementById(id);
+  if(el&&(el.style.display==="none"||!vis(el)))el.style.pointerEvents="none";});
+}
+function aplicar(){var gate=document.getElementById("mk-gate");
+ if(!gate){destravarCampos();return true}
  var check=document.getElementById("mk-gate-check"),locked=document.getElementById("mk-gate-locked"),
  login=document.getElementById("mk-gate-login"),forgot=document.getElementById("mk-gate-forgot");
- if(clienteContrato()){gate.style.display="none";return}
- if(cacheTravado()){if(check)check.style.display="none";if(login)login.style.display="none";
-  if(forgot)forgot.style.display="none";if(locked)locked.style.display="";gate.style.display="";return}
- if(sessaoOk()){gate.style.display="none";return}
- /* Nao espera Central: se ainda esta em "verificando", mostra login ja.
-    Se o codigo original depois disser travado=true, ele troca p/ travado;
-    se nao houver login ativo, ele libera o sistema. */
- if(vis(check)){check.style.display="none";
-  if(login){login.style.display="";gate.style.display=""}
-  else gate.style.display="none";}}
-aplicar();
-var n=0,t=setInterval(function(){aplicar();if(++n>600)clearInterval(t)},25);
-if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",aplicar);
-})();</script>
+ if(clienteContrato()){setDisp(gate,"none");return true}
+ if(cacheTravado()){setDisp(check,"none");setDisp(login,"none");setDisp(forgot,"none");
+  setDisp(locked,"");setDisp(gate,"");return true}
+ if(sessaoOk()){setDisp(gate,"none");return true}
+ if(vis(check)){setDisp(check,"none");
+  if(login){setDisp(login,"");setDisp(gate,"")}else setDisp(gate,"none");}
+ destravarCampos();
+ return !vis(check);
+}
+var pronto=false,obs=null;
+function tentar(){if(pronto)return;try{pronto=aplicar()}catch(e){pronto=false}
+ if(pronto&&obs){obs.disconnect();obs=null}}
+tentar();
+if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",tentar,{once:true});
+else setTimeout(tentar,0);
+/* Observa apenas mudancas estruturais/classe por ate 4s; sem style (evita
+ loop com o facial) e sem intervalo. Desliga assim que o login assenta. */
+try{obs=new MutationObserver(function(){tentar()});
+ obs.observe(document.documentElement,{childList:true,subtree:true,attributes:true,attributeFilter:["class"]});
+ setTimeout(function(){if(obs){obs.disconnect();obs=null}tentar()},4000);}catch(e){}
+/* Toque/clique no campo apenas garante destravado; nao chama focus()
+ programatico nem preventDefault, para o teclado abrir naturalmente. */
+["pointerdown","touchstart","click"].forEach(function(ev){
+ document.addEventListener(ev,function(e){var t=e.target;
+  if(t&&t.closest&&t.closest("#mk-gate,input[type=password],input[autocomplete=username]"))destravarCampos();
+ },{capture:true,passive:true});});
+})();
+</script>
+<style id="mk-login-digitavel-css">
+#mk-gate{pointer-events:auto!important}
+#mk-gate input,#mk-gate button,input[type=password],input[autocomplete="username"],input[autocomplete="current-password"]{pointer-events:auto!important;touch-action:manipulation!important;position:relative;z-index:3}
+#mkFacePanel[style*="display: none"],#mkFacePanel[style*="display:none"],#mkFaceToast[style*="display: none"],#mkFaceToast[style*="display:none"]{pointer-events:none!important}
+</style>
 
 <!-- TRAVA DE LOGIN — Central de Uso MK (Supabase) -->
 <style>
@@ -233,7 +269,7 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
 @keyframes mkspin{to{transform:rotate(360deg)}}
 </style>
 <div id="mk-gate" role="dialog" aria-label="Acesso restrito">
-  <div title="Versão do sistema" style="position:fixed;top:12px;right:12px;z-index:1;padding:3px 10px;border-radius:9999px;background:#fbbf24;color:#0f172a;border:1px solid #fde68a;font-size:12px;font-weight:900;letter-spacing:.02em">v13</div>
+  <div title="Versão do sistema" style="position:fixed;top:12px;right:12px;z-index:1;padding:3px 10px;border-radius:9999px;background:#fbbf24;color:#0f172a;border:1px solid #fde68a;font-size:12px;font-weight:900;letter-spacing:.02em">v14</div>
   <div class="mk-box" id="mk-gate-check">
     <div class="mk-logo">🔒</div>
     <h1>Verificando acesso...</h1>
@@ -476,7 +512,7 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
                 <div>
                     <h1 class="text-lg sm:text-xl font-extrabold tracking-tight leading-tight flex items-center gap-2">
                         <span>Controle de Refeições</span>
-                        <span id="seloVersaoTopo" title="Versão do sistema" class="shrink-0 px-2 py-0.5 rounded-full bg-amber-400 text-slate-900 border border-amber-200 text-[11px] sm:text-xs font-black tracking-wide shadow-sm">v13</span>
+                        <span id="seloVersaoTopo" title="Versão do sistema" class="shrink-0 px-2 py-0.5 rounded-full bg-amber-400 text-slate-900 border border-amber-200 text-[11px] sm:text-xs font-black tracking-wide shadow-sm">v14</span>
                         <button type="button" id="v4SyncBadge" title="Atualizar agora" onclick="if(window.__refSbCycle)window.__refSbCycle()" class="shrink-0 px-2 py-0.5 rounded-full bg-slate-700 text-slate-100 border border-slate-500 text-[11px] sm:text-xs font-bold tracking-wide shadow-sm cursor-pointer">🔄 Atualizando…</button>
                     </h1>
                     <p class="text-xs text-slate-300">
@@ -1124,7 +1160,7 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
     <!-- Sincronização com o banco de dados (Supabase): roda em paralelo
          com o Google Drive, que continua como reserva até testar. -->
     <div id="refSbBar" class="max-w-7xl mx-auto px-4 pb-4 text-center">
-      <span id="refSbStatus" class="text-[11px] text-slate-500"></span> <span class="text-[11px] font-bold text-slate-500">v13</span>
+      <span id="refSbStatus" class="text-[11px] text-slate-500"></span> <span class="text-[11px] font-bold text-slate-500">v14</span>
       <span class="inline-flex gap-3 ml-1">
         <button id="btnRefSbSyncNow" type="button" class="text-[11px] font-bold text-slate-500 hover:text-slate-600 underline cursor-pointer">Sincronizar agora</button>
       </span>
@@ -6477,7 +6513,7 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
       <div class="max-w-lg mx-auto bg-white rounded-2xl shadow p-5 space-y-4">
         <div class="text-center">
           <div class="text-3xl">🍱</div>
-          <h1 class="text-lg font-extrabold text-slate-800">Faça seu pedido <span title="Versão do sistema" class="align-middle px-2 py-0.5 rounded-full bg-amber-400 text-slate-900 border border-amber-200 text-[11px] font-black">v13</span></h1>
+          <h1 class="text-lg font-extrabold text-slate-800">Faça seu pedido <span title="Versão do sistema" class="align-middle px-2 py-0.5 rounded-full bg-amber-400 text-slate-900 border border-amber-200 text-[11px] font-black">v14</span></h1>
           <p id="orderPageTitle" class="text-sm text-slate-500">Escolha seu nome e o que você quer comer.</p>
         </div>
         <img id="orderMenuPhoto" class="w-full rounded-xl hidden" alt="Cardápio do dia">
