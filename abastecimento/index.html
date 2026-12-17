@@ -119,6 +119,8 @@ header { background: #0d8282; color: #fff; padding: 14px 16px; }
 header h1 { font-size: 20px; display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
 .version-badge { display:inline-block; background:#f59e0b; color:#111827; font-size:22px; line-height:1; font-weight:900; padding:7px 16px; border:3px solid #fff; border-radius:999px; letter-spacing:.5px; box-shadow:0 2px 8px rgba(0,0,0,.4); vertical-align:middle; }
 .header-top { display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; }
+.btn-tutorial { background:rgba(0,0,0,.28); color:#fbbf24; border:1px solid rgba(251,191,36,.8); border-radius:999px; padding:8px 13px; font-size:13px; font-weight:800; cursor:pointer; white-space:nowrap; }
+.btn-tutorial:active { transform:scale(.96); }
 .btn-sair { background:#fff; color:#0a6666; border:2px solid #fff; border-radius:999px; padding:10px 16px; font-size:15px; font-weight:900; cursor:pointer; box-shadow:0 2px 6px rgba(0,0,0,.25); }
 .btn-baixar-pdf { background:#f59e0b !important; color:#111827 !important; font-size:16px !important; padding:12px 16px !important; }
 .pdf-toast { position:fixed; left:12px; right:12px; bottom:12px; z-index:100000; background:#111827; color:#fff; border:2px solid #f59e0b; border-radius:14px; padding:14px; font-size:15px; line-height:1.5; box-shadow:0 8px 30px rgba(0,0,0,.45); }
@@ -215,21 +217,21 @@ td.num, th.num { text-align: right; }
 <div id="mk-gate" role="dialog" aria-label="Acesso restrito">
   <div class="mk-box" id="mk-gate-check">
     <div class="mk-logo">🔒</div>
-    <div><span class="mk-version" title="Versão do sistema">v16</span></div>
+    <div><span class="mk-version" title="Versão do sistema">v17</span></div>
     <h1>Verificando acesso...</h1>
     <div class="mk-spin"></div>
     <p>Um momento, conferindo com a Central.</p>
   </div>
   <div class="mk-box" id="mk-gate-locked" style="display:none">
     <div class="mk-logo">⛔</div>
-    <div><span class="mk-version" title="Versão do sistema">v16</span></div>
+    <div><span class="mk-version" title="Versão do sistema">v17</span></div>
     <h1>Sistema travado</h1>
     <p>Este sistema foi travado pelo administrador. Fale com o Claudinho para liberar o acesso.</p>
     <button class="mk-sair" type="button" onclick="sairEAtualizar()">🚪 Sair / atualizar</button>
   </div>
   <div class="mk-box" id="mk-gate-login" style="display:none">
     <div class="mk-logo">🔐</div>
-    <div><span class="mk-version" title="Versão do sistema">v16</span></div>
+    <div><span class="mk-version" title="Versão do sistema">v17</span></div>
     <h1>Entrar no sistema</h1>
     <p>Digite seu login e sua senha para continuar.</p>
     <input id="mk-gate-user" type="text" placeholder="Login" autocomplete="username" autocapitalize="off">
@@ -241,7 +243,7 @@ td.num, th.num { text-align: right; }
   </div>
   <div class="mk-box" id="mk-gate-forgot" style="display:none">
     <div class="mk-logo">🔑</div>
-    <div><span class="mk-version" title="Versão do sistema">v16</span></div>
+    <div><span class="mk-version" title="Versão do sistema">v17</span></div>
     <h1>Esqueci a senha</h1>
     <p>Digite seu login e uma nova senha. O administrador precisa aprovar na Central.</p>
     <input id="mk-gate-fuser" type="text" placeholder="Login" autocomplete="username" autocapitalize="off">
@@ -531,7 +533,8 @@ function sairEAtualizar(){
 </script>
 <header>
   <div class="header-top">
-    <h1>Abastecimento — REP <span class="version-badge" title="Versão do sistema">v16</span></h1>
+    <h1>Abastecimento — REP <span class="version-badge" title="Versão do sistema">v17</span></h1>
+    <button type="button" class="btn-tutorial" id="mkTutorialBtn" aria-haspopup="dialog" title="Tutorial em vídeo">▶ Aprenda comigo</button>
     <button type="button" class="btn-sair" onclick="sairEAtualizar()">🚪 Sair / atualizar</button>
   </div>
   <p>Foto do marcador, cálculo por máquina, relatório e pedido de diesel</p>
@@ -1242,7 +1245,7 @@ function buildPdfBytes(d, images){
   need(34); y -= 6; line(y); y -= 26;
   text(M, y, 16, true, "TOTAL: " + fmtL(d.total) + " litros", "0.05 0.51 0.51"); y -= 22;
   if(d.notaPhoto){ need(20); text(M, y, 11, false, "Foto da nota na última página."); y -= 18; }
-  text(M, 36, 9, false, "Abastecimento — REP v16 • Desenvolvido por Claudinho Maceió", "0.4 0.4 0.4");
+  text(M, 36, 9, false, "Abastecimento — REP v17 • Desenvolvido por Claudinho Maceió", "0.4 0.4 0.4");
   /* páginas de fotos: marcador(es) e, por último, a nota */
   images.forEach(function(im, idx){
     page = { content: [], imgs: [idx] }; pages.push(page);
@@ -1252,7 +1255,7 @@ function buildPdfBytes(d, images){
     var w = Math.round(im.width * scale), h = Math.round(im.height * scale);
     var x = Math.round((W - w) / 2), yy = H - 84 - h;
     page.content.push("q " + w + " 0 0 " + h + " " + x + " " + yy + " cm /Im" + idx + " Do Q");
-    text(M, 36, 9, false, "Abastecimento — REP v16 • Desenvolvido por Claudinho Maceió", "0.4 0.4 0.4");
+    text(M, 36, 9, false, "Abastecimento — REP v17 • Desenvolvido por Claudinho Maceió", "0.4 0.4 0.4");
   });
   /* montar objetos */
   var objects = []; /* {dict, stream(Uint8Array|null)} índice+1 = número */
@@ -2057,6 +2060,45 @@ if("serviceWorker" in navigator){
     onLocalChange(); /* primeira passada: enfileira o que já existe no aparelho (só se já tinha estado guardado) */
     setTimeout(function () { cycle(false); }, 2500);
   } catch (e) { /* a sincronização nunca pode quebrar o aplicativo */ }
+})();
+</script>
+
+<!-- Tutorial em vídeo v17: botão discreto no topo, narração formal -->
+<style>
+#mkTutorialModal{position:fixed;inset:0;z-index:99999;display:none;place-items:center;background:rgba(2,6,23,.88);padding:16px;backdrop-filter:blur(8px)}
+#mkTutorialModal.on{display:grid}
+.mk-tutorial-box{width:min(94vw,430px);max-height:94vh;overflow:auto;background:linear-gradient(180deg,#1e293b,#0f172a);border:1px solid rgba(245,158,11,.65);border-radius:22px;padding:16px;box-shadow:0 24px 70px rgba(0,0,0,.65);color:#f8fafc;font-family:Arial,Helvetica,sans-serif}
+.mk-tutorial-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
+.mk-tutorial-head h2{font-size:18px;margin:0;color:#fbbf24}
+#mkTutorialClose{background:linear-gradient(135deg,#f59e0b,#fbbf24);color:#111827;border:none;border-radius:999px;padding:8px 14px;font-weight:900;cursor:pointer}
+#mkTutorialVideo{width:100%;aspect-ratio:9/16;max-height:68vh;background:#000;border-radius:16px;display:block}
+.mk-tutorial-steps{margin:12px 0 2px 20px;color:#e2e8f0;font-size:13px;line-height:1.55}
+.mk-tutorial-steps li{margin:4px 0}
+</style>
+<div id="mkTutorialModal" role="dialog" aria-modal="true" aria-labelledby="mkTutorialTitulo">
+  <div class="mk-tutorial-box">
+    <div class="mk-tutorial-head"><h2 id="mkTutorialTitulo">Aprenda comigo — Tutorial em vídeo</h2><button id="mkTutorialClose" type="button">Fechar</button></div>
+    <video id="mkTutorialVideo" controls playsinline preload="metadata" src="tutorial-abastecimento.mp4"></video>
+    <ol class="mk-tutorial-steps">
+      <li>Na aba Abastecer, confira a data, o combustível e o local. A leitura inicial fica travada em zero.</li>
+      <li>Toque em Adicionar máquina, escolha a máquina e tire a foto do marcador; confira a leitura lida na foto.</li>
+      <li>As leituras são cumulativas: a primeira máquina conta a leitura inteira, as seguintes contam só a diferença, e o total do dia é a última leitura.</li>
+      <li>Tire a foto da nota, que vai no final do relatório e do PDF, e toque em Salvar abastecimento.</li>
+      <li>Envie o relatório no WhatsApp ou baixe e envie o PDF.</li>
+      <li>Na aba Pedido de diesel, informe os litros, a obra, o endereço e a entrega, monte o pedido e abra o grupo do combustível para colar e enviar.</li>
+      <li>No Histórico, sincronize, baixe o PDF de um dia salvo ou edite um abastecimento.</li>
+    </ol>
+  </div>
+</div>
+<script>
+(function(){
+  var btn=document.getElementById("mkTutorialBtn"),modal=document.getElementById("mkTutorialModal"),video=document.getElementById("mkTutorialVideo"),close=document.getElementById("mkTutorialClose");
+  if(!btn||!modal||!video||!close) return;
+  function abrir(){modal.classList.add("on");try{var p=video.play();if(p&&p.catch)p.catch(function(){});}catch(e){}}
+  function fechar(){modal.classList.remove("on");try{video.pause();}catch(e){}}
+  btn.addEventListener("click",abrir);close.addEventListener("click",fechar);
+  modal.addEventListener("click",function(e){if(e.target===modal)fechar();});
+  document.addEventListener("keydown",function(e){if(e.key==="Escape"&&modal.classList.contains("on"))fechar();});
 })();
 </script>
 <!-- Desenvolvido por Claudinho Maceió | Crédito do desenvolvedor registrado no código -->
