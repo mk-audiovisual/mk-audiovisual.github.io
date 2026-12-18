@@ -1,5 +1,5 @@
-/* Controle de Refeições (novo) — Service Worker v17 */
-var CACHE = "refeicoes-novo-v19";
+/* Controle de Refeições (novo) — Service Worker v20 */
+var CACHE = "refeicoes-novo-v20";
 var FILES = ["./", "index.html","mk-face-auth.js", "manifest.json", "icon-192.png", "icon-512.png", "icon-maskable-512.png", "icon-180.png", "tutorial-refeicoes.mp4"];
 self.addEventListener("install", function (e) {
   e.waitUntil(
@@ -22,6 +22,16 @@ self.addEventListener("activate", function (e) {
 });
 self.addEventListener("fetch", function (e) {
   if (e.request.method !== "GET") return;
+  /* v20 CAUSA RAIZ (19 pedidos num aparelho, 22 no outro, os dois
+     "Sincronizado"): este SW guardava em cache TODA resposta GET,
+     inclusive as do Supabase, e servia cache-first. O pull incremental
+     repete a mesma URL enquanto a marca nao avanca, entao recebia a
+     resposta velha para sempre e a contagem nunca igualava. Banco/API
+     e qualquer outra origem: direto da rede, nunca do cache. O cache
+     antigo (v19, envenenado) e apagado na ativacao. */
+  var _u;
+  try { _u = new URL(e.request.url); } catch (err) { return; }
+  if (_u.origin !== self.location.origin) return;
   /* Navegacao (pagina do sistema e pagina do link de pedido): rede
      primeiro, para nunca servir versao antiga guardada — foi assim que
      um pedido do link caiu so na reserva e nao chegou ao banco.
@@ -40,8 +50,10 @@ self.addEventListener("fetch", function (e) {
     caches.match(e.request).then(function (r) {
       if (r) return r;
       return fetch(e.request).then(function (res) {
-        var copy = res.clone();
-        caches.open(CACHE).then(function (c) { c.put(e.request, copy); });
+        if (res && res.ok) {
+          var copy = res.clone();
+          caches.open(CACHE).then(function (c) { c.put(e.request, copy); });
+        }
         return res;
       }).catch(function () {
         /* Só navegação cai para a página inicial; manifest/ícone que
