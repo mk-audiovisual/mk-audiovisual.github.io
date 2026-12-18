@@ -988,7 +988,7 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
           <span class="brand">MK <b>Audiovisual</b></span>
           <span class="badge warn" id="pendingBadge" hidden>Alterações aguardando compartilhamento</span>
           <span class="conn on" id="connBadge">● Online</span>
-          <span id="mkVersaoBadge">v28</span><span id="mkSyncStatusTop" title="Sincronização em tempo real com o banco de dados" style="font:700 11px system-ui,sans-serif;opacity:.85;margin-left:8px"></span>
+          <span id="mkVersaoBadge">v29</span><span id="mkSyncStatusTop" title="Sincronização em tempo real com o banco de dados" style="font:700 11px system-ui,sans-serif;opacity:.85;margin-left:8px"></span>
           <button id="mkTutorialBtn" type="button" aria-haspopup="dialog">▶ Aprenda comigo</button>
         </div>
         <nav class="tabs" role="tablist" aria-label="Seções do sistema">
@@ -1342,11 +1342,12 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
           </div>
           <div class="row">
             <div><label for="divCombustivel">Combustível (R$)</label><input id="divCombustivel" type="number" min="0" step="0.01" placeholder="0,00" /></div>
-            <div><label for="divCaixinha">Caixinha da MK (R$)</label><input id="divCaixinha" type="number" min="0" step="0.01" placeholder="0,00" /></div>
           </div>
+          <p class="meta" style="margin:0">Regra atual, depois do combustível: <strong>Mikaelly 12%</strong> · <strong>Mayara 12%</strong> · <strong>caixinha da MK 8%</strong> · o restante dividido por 2 entre <strong>Claudinho</strong> e <strong>Mikael Lucas</strong>. As porcentagens podem ser ajustadas nesta divisão.</p>
           <div class="row">
-            <div><label for="divPctMicaele">Porcentagem da Mikaelly (%)</label><input id="divPctMicaele" type="number" min="0" max="100" step="0.5" value="10" /></div>
-            <div><label for="divPctMayara">Porcentagem da Mayara (%)</label><input id="divPctMayara" type="number" min="0" max="100" step="0.5" value="10" /></div>
+            <div><label for="divPctMicaele">Porcentagem da Mikaelly (%)</label><input id="divPctMicaele" type="number" min="0" max="100" step="0.5" value="12" /></div>
+            <div><label for="divPctMayara">Porcentagem da Mayara (%)</label><input id="divPctMayara" type="number" min="0" max="100" step="0.5" value="12" /></div>
+            <div><label for="divPctCaixinha">Caixinha da MK (%)</label><input id="divPctCaixinha" type="number" min="0" max="100" step="0.5" value="8" /></div>
           </div>
           <div>
             <label>2. Resultado ao vivo — quanto fica para cada um</label>
@@ -1944,7 +1945,7 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
           </details>
           <details class="setup-box">
             <summary>Financeiro: divisão por evento (Mikaelly, Mayara e sócios)</summary>
-            <p style="margin:.6rem 0 0">Na aba Financeiro, a seção <strong>“Divisão por evento — separar o pagamento”</strong> é onde a Mikaelly separa o dinheiro: ela toca nos eventos/contratos que quer juntar (pode ser 1 ou vários de uma vez), informa o <strong>combustível</strong> e o <strong>caixinha da MK</strong>, e confere o resultado ao vivo. A conta é: total dos eventos escolhidos − combustível − caixinha = base; da base saem <strong>10% para a Mikaelly</strong> e <strong>10% para a Mayara</strong> (porcentagens editáveis no próprio formulário) e o que sobra é <strong>dividido por 2</strong> entre os sócios <strong>Claudinho</strong> e <strong>Mikael Lucas</strong>. Toque em <strong>“Salvar divisão”</strong> para guardar: a divisão fica na lista de divisões salvas, pode ser <strong>editada</strong> ou <strong>excluída</strong>, e entra no backup e no arquivo central da equipe.</p>
+            <p style="margin:.6rem 0 0">Na aba Financeiro, a seção <strong>“Divisão por evento — separar o pagamento”</strong> é onde a Mikaelly separa o dinheiro: ela toca nos eventos/contratos que quer juntar (pode ser 1 ou vários de uma vez), informa o <strong>combustível</strong> e confere o resultado ao vivo. A conta é: total dos eventos escolhidos − combustível = base; da base saem <strong>12% para a Mikaelly</strong>, <strong>12% para a Mayara</strong> e <strong>8% para a caixinha da MK</strong> (porcentagens editáveis no próprio formulário) e o que sobra é <strong>dividido por 2</strong> entre os sócios <strong>Claudinho</strong> e <strong>Mikael Lucas</strong>. Divisões salvas antes desta regra continuam mostrando os valores como foram salvas. Toque em <strong>“Salvar divisão”</strong> para guardar: a divisão fica na lista de divisões salvas, pode ser <strong>editada</strong> ou <strong>excluída</strong>, e entra no backup e no arquivo central da equipe.</p>
           </details>
           <details class="setup-box">
             <summary>Financeiro: relatórios em PDF</summary>
@@ -3385,33 +3386,73 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
 
       /* ================= Divisão por evento (Financeiro) =================
          A Mikaelly junta quantos eventos/contratos quiser numa divisão só.
-         Conta: total dos eventos − combustível − caixinha da MK = base;
-         da base, pctMicaele% para a Mikaelly e pctMayara% para a Mayara
-         (padrão 10% cada, editável); o restante é dividido por 2 entre os
+         Conta v29: total dos eventos − combustível = base; da base,
+         pctMicaele% para a Mikaelly, pctMayara% para a Mayara e
+         pctCaixinha% para a caixinha da MK (padrão 12%, 12% e 8%,
+         editáveis); o restante é dividido por 2 entre os
          sócios Claudinho e Mikael Lucas. A divisão salva guarda um retrato
          (cliente, data e valor) de cada evento escolhido, para continuar
          valendo mesmo se o evento for excluído depois. As divisões entram
          no backup e no JSON central como a coleção "divisions". */
       var divSelected = {};
       var divEditingId = null;
-      function calcDivision(total, combustivel, caixinha, pctMicaele, pctMayara) {
+      var DIV_PCT_PADRAO = { micaele: 12, mayara: 12, caixinha: 8 };
+      function divPct(v, padrao) {
+        if (v === "" || v == null) return padrao;
+        return Math.min(100, Math.max(0, Number(v) || 0));
+      }
+      /* Regra v29: total − combustível = base; da base saem Mikaelly,
+         Mayara e caixinha da MK em porcentagem; o restante é dividido
+         por 2 entre Claudinho e Mikael Lucas. */
+      function calcDivision(total, combustivel, pctCaixinha, pctMicaele, pctMayara) {
         total = Number(total) || 0;
-        combustivel = Number(combustivel) || 0;
-        caixinha = Number(caixinha) || 0;
-        pctMicaele = Math.min(100, Math.max(0, Number(pctMicaele) || 0));
-        pctMayara = Math.min(100, Math.max(0, Number(pctMayara) || 0));
+        combustivel = Math.max(0, Number(combustivel) || 0);
+        pctCaixinha = divPct(pctCaixinha, DIV_PCT_PADRAO.caixinha);
+        pctMicaele = divPct(pctMicaele, DIV_PCT_PADRAO.micaele);
+        pctMayara = divPct(pctMayara, DIV_PCT_PADRAO.mayara);
+        var base = total - combustivel;
+        var baseCalc = Math.max(0, base);
+        var caixinha = baseCalc * pctCaixinha / 100;
+        var micaele = baseCalc * pctMicaele / 100;
+        var mayara = baseCalc * pctMayara / 100;
+        var restante = baseCalc - caixinha - micaele - mayara;
+        var pctRestante = 100 - pctCaixinha - pctMicaele - pctMayara;
+        return {
+          total: total, combustivel: combustivel, caixinha: caixinha, base: base,
+          pctCaixinha: pctCaixinha, pctMicaele: pctMicaele, pctMayara: pctMayara,
+          pctRestante: pctRestante, pctSocio: pctRestante / 2,
+          micaele: micaele, mayara: mayara, restante: restante,
+          claudinho: restante / 2, mikael: restante / 2, regraNova: true
+        };
+      }
+      /* Divisão salva antes da v29: mantém a conta como foi salva
+         (caixinha em R$ antes das porcentagens das meninas). */
+      function calcDivisionLegada(d) {
+        var total = Number(d.total) || 0;
+        var combustivel = Number(d.combustivel) || 0;
+        var caixinha = Number(d.caixinha) || 0;
+        var pctMicaele = divPct(d.pctMicaele, 10);
+        var pctMayara = divPct(d.pctMayara, 10);
         var base = total - combustivel - caixinha;
         var baseCalc = Math.max(0, base);
         var micaele = baseCalc * pctMicaele / 100;
         var mayara = baseCalc * pctMayara / 100;
-        var restante = baseCalc - micaele - mayara;
-        if (restante < 0) restante = 0;
+        var restante = Math.max(0, baseCalc - micaele - mayara);
+        var baseAposCombustivel = total - combustivel;
         return {
           total: total, combustivel: combustivel, caixinha: caixinha, base: base,
+          baseAposCombustivel: baseAposCombustivel,
+          pctCaixinha: baseAposCombustivel > 0 ? caixinha / baseAposCombustivel * 100 : 0,
           pctMicaele: pctMicaele, pctMayara: pctMayara,
           micaele: micaele, mayara: mayara, restante: restante,
-          claudinho: restante / 2, mikael: restante / 2
+          claudinho: restante / 2, mikael: restante / 2, regraNova: false
         };
+      }
+      function calcDivisionSalva(d) {
+        if (d && (d.pctCaixinha != null || d.regraDivisao === "pct-apos-combustivel-v29")) {
+          return calcDivision(d.total, d.combustivel, d.pctCaixinha, d.pctMicaele, d.pctMayara);
+        }
+        return calcDivisionLegada(d || {});
       }
       function divSelectedEvents() {
         return allEventsWithArchived().filter(function (e) { return !!divSelected[String(e.id)]; })
@@ -3421,13 +3462,13 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
         var total = divSelectedEvents().reduce(function (s, e) { return s + (Number(e.value) || 0); }, 0);
         return calcDivision(total,
           $("divCombustivel") ? $("divCombustivel").value : 0,
-          $("divCaixinha") ? $("divCaixinha").value : 0,
-          $("divPctMicaele") ? $("divPctMicaele").value : 10,
-          $("divPctMayara") ? $("divPctMayara").value : 10);
+          $("divPctCaixinha") ? $("divPctCaixinha").value : DIV_PCT_PADRAO.caixinha,
+          $("divPctMicaele") ? $("divPctMicaele").value : DIV_PCT_PADRAO.micaele,
+          $("divPctMayara") ? $("divPctMayara").value : DIV_PCT_PADRAO.mayara);
       }
       function fmtPct(p) {
         var n = Number(p) || 0;
-        return (n % 1 === 0 ? String(n) : String(n).replace(".", ",")) + "%";
+        return (Math.round(n * 100) / 100).toFixed(2).replace(/\.?0+$/, "").replace(".", ",") + "%";
       }
       function renderDivResult() {
         var box = $("divResult");
@@ -3436,17 +3477,17 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
         var n = divSelectedEvents().length;
         box.innerHTML =
           '<div class="box"><div class="lbl">Total dos eventos (' + n + ' escolhido' + (n === 1 ? "" : "s") + ')</div><div class="num">' + money(c.total) + "</div></div>" +
-          '<div class="box"><div class="lbl">Base (total − combustível − caixinha)</div><div class="num">' + money(c.base) + "</div></div>" +
+          '<div class="box"><div class="lbl">Base depois do combustível</div><div class="num">' + money(c.base) + "</div></div>" +
           '<div class="box gold"><div class="lbl">Mikaelly · ' + esc(fmtPct(c.pctMicaele)) + '</div><div class="num">' + money(c.micaele) + "</div></div>" +
           '<div class="box gold"><div class="lbl">Mayara · ' + esc(fmtPct(c.pctMayara)) + '</div><div class="num">' + money(c.mayara) + "</div></div>" +
-          '<div class="box green"><div class="lbl">Claudinho · metade do restante</div><div class="num">' + money(c.claudinho) + "</div></div>" +
-          '<div class="box green"><div class="lbl">Mikael Lucas · metade do restante</div><div class="num">' + money(c.mikael) + "</div></div>" +
-          '<div class="box"><div class="lbl">Caixinha da MK (fica guardado)</div><div class="num">' + money(c.caixinha) + "</div></div>";
+          '<div class="box green"><div class="lbl">Claudinho · ' + esc(fmtPct(c.pctSocio)) + ' (metade do restante)</div><div class="num">' + money(c.claudinho) + "</div></div>" +
+          '<div class="box green"><div class="lbl">Mikael Lucas · ' + esc(fmtPct(c.pctSocio)) + ' (metade do restante)</div><div class="num">' + money(c.mikael) + "</div></div>" +
+          '<div class="box"><div class="lbl">Caixinha da MK · ' + esc(fmtPct(c.pctCaixinha)) + ' (fica guardado)</div><div class="num">' + money(c.caixinha) + "</div></div>";
         var info = $("divPickInfo");
         if (info) {
           info.innerHTML = n
             ? n + (n === 1 ? " evento escolhido" : " eventos escolhidos") + " · total de <strong>" + money(c.total) + "</strong>" +
-              (c.base < 0 ? ' · <span class="badge bad">Atenção: combustível + caixinha passam do total — a base ficou negativa e ninguém recebe até corrigir os valores.</span>' : "")
+              (c.base < 0 ? ' · <span class="badge bad">Atenção: combustível passa do total — a base ficou negativa e ninguém recebe até corrigir os valores.</span>' : "")
             : "Nenhum evento escolhido ainda — toque nos eventos acima para juntar nesta divisão.";
         }
       }
@@ -3487,19 +3528,19 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
         });
       }
       function divisionBreakdownHtml(d) {
-        var c = calcDivision(d.total, d.combustivel, d.caixinha, d.pctMicaele, d.pctMayara);
+        var c = calcDivisionSalva(d);
         var evLines = (d.eventos || []).map(function (s) {
           return "<li><span>" + esc(s.client) + " · " + fmtDate(s.date) + "</span><span>" + money(s.value) + "</span></li>";
         }).join("");
         return '<ul class="div-breakdown">' + evLines +
           '<li class="total"><span>Total dos eventos</span><span>' + money(c.total) + "</span></li>" +
           "<li><span>Combustível</span><span>− " + money(c.combustivel) + "</span></li>" +
-          "<li><span>Caixinha da MK</span><span>− " + money(c.caixinha) + "</span></li>" +
-          '<li class="total"><span>Base para dividir</span><span>' + money(c.base) + "</span></li>" +
+          '<li class="total"><span>Base depois do combustível</span><span>' + money(c.regraNova ? c.base : c.baseAposCombustivel) + "</span></li>" +
           "<li><span>Mikaelly (" + esc(fmtPct(c.pctMicaele)) + ")</span><span>" + money(c.micaele) + "</span></li>" +
           "<li><span>Mayara (" + esc(fmtPct(c.pctMayara)) + ")</span><span>" + money(c.mayara) + "</span></li>" +
-          "<li><span>Claudinho (metade do restante)</span><span>" + money(c.claudinho) + "</span></li>" +
-          "<li><span>Mikael Lucas (metade do restante)</span><span>" + money(c.mikael) + "</span></li></ul>";
+          "<li><span>Caixinha da MK (" + esc(fmtPct(c.pctCaixinha)) + ")</span><span>" + money(c.caixinha) + "</span></li>" +
+          "<li><span>Claudinho (" + (c.regraNova ? esc(fmtPct(c.pctSocio)) + " · " : "") + "metade do restante)</span><span>" + money(c.claudinho) + "</span></li>" +
+          "<li><span>Mikael Lucas (" + (c.regraNova ? esc(fmtPct(c.pctSocio)) + " · " : "") + "metade do restante)</span><span>" + money(c.mikael) + "</span></li></ul>";
       }
       function renderDivisions() {
         if (!$("divEventPick")) return;
@@ -3511,11 +3552,11 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
           return String(b.createdAt || "") < String(a.createdAt || "") ? -1 : 1;
         });
         list.innerHTML = divs.length ? divs.map(function (d) {
-          var c = calcDivision(d.total, d.combustivel, d.caixinha, d.pctMicaele, d.pctMayara);
+          var c = calcDivisionSalva(d);
           return '<div class="card event-item" style="box-shadow:none"><div class="top"><h3>' + esc(d.nome || "Divisão") + '</h3>' +
             '<span class="badge mut">' + (d.eventos ? d.eventos.length : 0) + ' evento(s) · ' + fmtDate(String(d.createdAt || "").slice(0, 10)) + "</span></div>" +
             divisionBreakdownHtml(d) +
-            '<p class="meta" style="margin:0">Mikaelly <strong>' + money(c.micaele) + "</strong> · Mayara <strong>" + money(c.mayara) + "</strong> · Claudinho <strong>" + money(c.claudinho) + "</strong> · Mikael Lucas <strong>" + money(c.mikael) + "</strong> · Caixinha MK <strong>" + money(c.caixinha) + "</strong></p>" +
+            '<p class="meta" style="margin:0">Mikaelly ' + esc(fmtPct(c.pctMicaele)) + ' <strong>' + money(c.micaele) + "</strong> · Mayara " + esc(fmtPct(c.pctMayara)) + " <strong>" + money(c.mayara) + "</strong> · Claudinho <strong>" + money(c.claudinho) + "</strong> · Mikael Lucas <strong>" + money(c.mikael) + "</strong> · Caixinha MK " + esc(fmtPct(c.pctCaixinha)) + " <strong>" + money(c.caixinha) + "</strong></p>" +
             '<div class="btnrow"><button class="btn small" type="button" data-div-edit="' + esc(d.syncId) + '">Editar</button>' +
             '<button class="btn small danger" type="button" data-div-del="' + esc(d.syncId) + '">Excluir</button></div></div>';
         }).join("") : '<div class="empty">Nenhuma divisão salva ainda. Escolha os eventos acima, confira o resultado ao vivo e toque em “Salvar divisão”.</div>';
@@ -3531,9 +3572,9 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
         divSelected = {};
         if ($("divNome")) $("divNome").value = "";
         if ($("divCombustivel")) $("divCombustivel").value = "";
-        if ($("divCaixinha")) $("divCaixinha").value = "";
-        if ($("divPctMicaele")) $("divPctMicaele").value = 10;
-        if ($("divPctMayara")) $("divPctMayara").value = 10;
+        if ($("divPctCaixinha")) $("divPctCaixinha").value = DIV_PCT_PADRAO.caixinha;
+        if ($("divPctMicaele")) $("divPctMicaele").value = DIV_PCT_PADRAO.micaele;
+        if ($("divPctMayara")) $("divPctMayara").value = DIV_PCT_PADRAO.mayara;
         if ($("btnSaveDivision")) $("btnSaveDivision").textContent = "Salvar divisão";
         if ($("btnCancelDivision")) $("btnCancelDivision").hidden = true;
         renderDivisions();
@@ -3546,9 +3587,21 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
         (d.eventIds || []).forEach(function (id) { divSelected[String(id)] = true; });
         if ($("divNome")) $("divNome").value = d.nome || "";
         if ($("divCombustivel")) $("divCombustivel").value = d.combustivel ? String(d.combustivel) : "";
-        if ($("divCaixinha")) $("divCaixinha").value = d.caixinha ? String(d.caixinha) : "";
-        if ($("divPctMicaele")) $("divPctMicaele").value = d.pctMicaele != null ? d.pctMicaele : 10;
-        if ($("divPctMayara")) $("divPctMayara").value = d.pctMayara != null ? d.pctMayara : 10;
+        var cSalva = calcDivisionSalva(d);
+        if (cSalva.regraNova) {
+          if ($("divPctCaixinha")) $("divPctCaixinha").value = cSalva.pctCaixinha;
+          if ($("divPctMicaele")) $("divPctMicaele").value = cSalva.pctMicaele;
+          if ($("divPctMayara")) $("divPctMayara").value = cSalva.pctMayara;
+        } else {
+          /* Divisão antiga: porcentagens equivalentes sobre a base depois
+             do combustível, para editar sem mudar os valores salvos.
+             Para aplicar a regra atual, ajuste para 12%, 12% e 8%. */
+          var baseAntiga = Math.max(0, cSalva.baseAposCombustivel);
+          var pctEquiv = function (valor) { return baseAntiga > 0 ? Math.round(valor / baseAntiga * 10000) / 100 : 0; };
+          if ($("divPctCaixinha")) $("divPctCaixinha").value = pctEquiv(cSalva.caixinha);
+          if ($("divPctMicaele")) $("divPctMicaele").value = pctEquiv(cSalva.micaele);
+          if ($("divPctMayara")) $("divPctMayara").value = pctEquiv(cSalva.mayara);
+        }
         if ($("btnSaveDivision")) $("btnSaveDivision").textContent = "Salvar alterações da divisão";
         if ($("btnCancelDivision")) $("btnCancelDivision").hidden = false;
         if ($("divMsg")) $("divMsg").innerHTML = '<span class="badge warn">Editando divisão</span> Ajuste os eventos e os valores e toque em “Salvar alterações da divisão”. Eventos que já saíram do cadastro não voltam à seleção — o total salvo usa os valores guardados na divisão.';
@@ -3568,7 +3621,7 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
         markDirty(); renderAll();
         toast("Divisão excluída.");
       }
-      ["divCombustivel", "divCaixinha", "divPctMicaele", "divPctMayara", "divNome"].forEach(function (id) {
+      ["divCombustivel", "divPctCaixinha", "divPctMicaele", "divPctMayara", "divNome"].forEach(function (id) {
         if ($(id)) $(id).addEventListener("input", function () { if (id !== "divNome") renderDivResult(); });
       });
       if ($("btnNewDivision")) $("btnNewDivision").addEventListener("click", function () {
@@ -3591,14 +3644,18 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
         if (editing && !evs.length) {
           /* Editando sem nenhum evento ainda cadastrado selecionado: mantém
              os eventos e o total guardados na divisão, só mudam os valores. */
-          c = calcDivision(editing.total, $("divCombustivel").value, $("divCaixinha").value, $("divPctMicaele").value, $("divPctMayara").value);
+          c = calcDivision(editing.total, $("divCombustivel").value, $("divPctCaixinha").value, $("divPctMicaele").value, $("divPctMayara").value);
         }
         if (!(c.total > 0)) {
           $("divMsg").innerHTML = '<span class="badge bad">Total zerado</span> Os eventos escolhidos precisam ter valor maior que zero para dividir.';
           return;
         }
         if (c.base < 0) {
-          $("divMsg").innerHTML = '<span class="badge bad">Combustível + caixinha passam do total</span> Diminua o combustível ou o caixinha para a conta fechar.';
+          $("divMsg").innerHTML = '<span class="badge bad">Combustível passa do total</span> Diminua o combustível para a conta fechar.';
+          return;
+        }
+        if (c.pctRestante < 0) {
+          $("divMsg").innerHTML = '<span class="badge bad">Porcentagens passam de 100%</span> Mikaelly + Mayara + caixinha da MK precisam somar no máximo 100% da base depois do combustível.';
           return;
         }
         var nome = ($("divNome").value || "").trim() || ("Divisão — " + evs.map(function (e) { return e.client; }).join(", "));
@@ -3609,6 +3666,7 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
           eventos: evs.length ? evs.map(function (e) { return { id: e.id, client: e.client, date: e.date, value: Number(e.value) || 0 }; }) : (editing.eventos || []),
           total: c.total,
           combustivel: c.combustivel, caixinha: c.caixinha,
+          pctCaixinha: c.pctCaixinha, regraDivisao: "pct-apos-combustivel-v29",
           pctMicaele: c.pctMicaele, pctMayara: c.pctMayara,
           micaele: c.micaele, mayara: c.mayara,
           claudinho: c.claudinho, mikael: c.mikael,
@@ -7484,7 +7542,8 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
         sync_id: d.syncId || d.id || "",
         id: d.id || "",
         nome: d.nome || "",
-        event_ids: Array.isArray(d.eventIds) ? d.eventIds : [],
+        event_ids: (Array.isArray(d.eventIds) ? d.eventIds.filter(function (id) { return String(id).indexOf("__mk_regra_v29__") !== 0; }) : [])
+          .concat(d.pctCaixinha != null ? ["__mk_regra_v29__" + d.pctCaixinha] : []),
         eventos: Array.isArray(d.eventos) ? d.eventos : [],
         total: numVal(d.total), combustivel: numVal(d.combustivel), caixinha: numVal(d.caixinha),
         pct_micaele: numVal(d.pctMicaele), pct_mayara: numVal(d.pctMayara),
@@ -7496,10 +7555,14 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
       };
     }
     function divisionFromRow(r) {
+      var marcadorRegra = (Array.isArray(r.event_ids) ? r.event_ids : []).filter(function (id) { return String(id).indexOf("__mk_regra_v29__") === 0; })[0];
+      var pctCaixinhaSync = marcadorRegra ? Number(String(marcadorRegra).replace("__mk_regra_v29__", "")) : null;
       return {
         syncId: r.sync_id || "", id: r.id || "",
         nome: r.nome || "",
-        eventIds: Array.isArray(r.event_ids) ? r.event_ids : [],
+        eventIds: Array.isArray(r.event_ids) ? r.event_ids.filter(function (id) { return String(id).indexOf("__mk_regra_v29__") !== 0; }) : [],
+        pctCaixinha: pctCaixinhaSync,
+        regraDivisao: pctCaixinhaSync != null ? "pct-apos-combustivel-v29" : "",
         eventos: Array.isArray(r.eventos) ? r.eventos : [],
         total: numVal(r.total), combustivel: numVal(r.combustivel), caixinha: numVal(r.caixinha),
         pctMicaele: numVal(r.pct_micaele), pctMayara: numVal(r.pct_mayara),
