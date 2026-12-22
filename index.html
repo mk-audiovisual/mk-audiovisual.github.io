@@ -988,7 +988,7 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
           <span class="brand">MK <b>Audiovisual</b></span>
           <span class="badge warn" id="pendingBadge" hidden>Alterações aguardando compartilhamento</span>
           <span class="conn on" id="connBadge">● Online</span>
-          <span id="mkVersaoBadge">v29</span><span id="mkSyncStatusTop" title="Sincronização em tempo real com o banco de dados" style="font:700 11px system-ui,sans-serif;opacity:.85;margin-left:8px"></span>
+          <span id="mkVersaoBadge">v30</span><span id="mkSyncStatusTop" title="Sincronização em tempo real com o banco de dados" style="font:700 11px system-ui,sans-serif;opacity:.85;margin-left:8px"></span>
           <button id="mkTutorialBtn" type="button" aria-haspopup="dialog">▶ Aprenda comigo</button>
         </div>
         <nav class="tabs" role="tablist" aria-label="Seções do sistema">
@@ -1261,10 +1261,12 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
                   </div>
         <div class="card stack">
           <h3>Emitir novo recibo</h3>
-          <div><label for="recContrato">Contrato (preenche o recibo com os dados do contrato)</label><select id="recContrato"></select></div>
+          <p class="meta" style="margin:0"><strong>Recibo avulso:</strong> não precisa de contrato nem de evento. Deixe os dois campos abaixo em “preencher manualmente”, digite quem pagou, o valor e o “Referente a”, e emita. Se tiver contrato ou evento (inclusive evento passado/arquivado), escolha para preencher sozinho.</p>
+          <div class="btnrow"><button class="btn small" type="button" id="recBtnAvulso">🧾 Recibo avulso — sem contrato e sem evento</button></div>
+          <div><label for="recContrato">Contrato (opcional — preenche o recibo com os dados do contrato)</label><select id="recContrato"></select></div>
           <p class="meta" style="margin:.4rem 0 0" id="recContratoInfo"></p>
           <div class="row">
-            <div><label for="recEvento">Evento</label><select id="recEvento"></select></div>
+            <div><label for="recEvento">Evento (opcional — inclui eventos passados/arquivados)</label><select id="recEvento"></select></div>
             <div><label for="recNumero">Número do recibo</label><input id="recNumero" value="REC-001" /></div>
           </div>
           <div class="row">
@@ -3996,7 +3998,7 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
       function receiptEvent() {
         if (!$("recEvento")) return null;
         var id = $("recEvento").value;
-        return state.events.filter(function (e) { return String(e.id) === String(id); })[0] || null;
+        return allEventsWithArchived().filter(function (e) { return String(e.id) === String(id); })[0] || null;
       }
       function receiptContract() {
         if (!$("recContrato")) return null;
@@ -4005,7 +4007,7 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
       }
       function receiptContractEvent(c) {
         if (!c) return null;
-        return state.events.filter(function (e) { return String(e.id) === String(c.eventId); })[0] || null;
+        return allEventsWithArchived().filter(function (e) { return String(e.id) === String(c.eventId); })[0] || null;
       }
       function updateReceiptContractInfo(ev) {
         if (!$("recContratoInfo")) return;
@@ -4062,12 +4064,14 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
         if (!$("receiptPaper")) return;
         if ($("recContrato")) {
           var prevC = $("recContrato").value;
-          $("recContrato").innerHTML = '<option value="">Sem contrato — preencher manualmente</option>' + (state.contracts || []).map(function (c) { return '<option value="' + c.id + '">' + esc(fmtDate(c.date) + " — " + c.client + " · " + money(c.value)) + "</option>"; }).join("");
+          $("recContrato").innerHTML = '<option value="">Sem contrato — recibo avulso, preencher manualmente</option>' + (state.contracts || []).map(function (c) { return '<option value="' + c.id + '">' + esc(fmtDate(c.date) + " — " + c.client + " · " + money(c.value)) + "</option>"; }).join("");
           if (prevC) $("recContrato").value = prevC;
         }
         if ($("recEvento")) {
           var prevEv = $("recEvento").value;
-          $("recEvento").innerHTML = '<option value="">Sem evento — preencher manualmente</option>' + sortedEvents().map(function (e) { return '<option value="' + e.id + '">' + esc(fmtDate(e.date) + " — " + e.client) + "</option>"; }).join("");
+          var _archIds = {}; (state.archivedEvents || []).forEach(function (e) { _archIds[String(e.id)] = true; });
+          var _seenEv = {}; var _allEv = allEventsWithArchived().filter(function (e) { if (_seenEv[String(e.id)]) return false; _seenEv[String(e.id)] = true; return true; }).sort(function (a, b) { return a.date < b.date ? 1 : -1; });
+          $("recEvento").innerHTML = '<option value="">Sem evento — recibo avulso, preencher manualmente</option>' + _allEv.map(function (e) { return '<option value="' + e.id + '">' + esc(fmtDate(e.date) + " — " + e.client + (_archIds[String(e.id)] ? " (arquivado)" : "")) + "</option>"; }).join("");
           if (prevEv) $("recEvento").value = prevEv;
         }
         updateReceiptShortcuts();
@@ -4087,6 +4091,15 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
       }
       ["recPagador", "recValor", "recData", "recForma", "recReferente", "recTel"].forEach(function (id) {
         if ($(id)) $(id).addEventListener("input", renderReceiptPreview);
+      });
+      if ($("recBtnAvulso")) $("recBtnAvulso").addEventListener("click", function () {
+        if ($("recContrato")) $("recContrato").value = "";
+        if ($("recEvento")) $("recEvento").value = "";
+        updateReceiptContractInfo(null);
+        if ($("recData") && !$("recData").value) $("recData").value = todayISO();
+        updateReceiptShortcuts(); renderReceiptPreview();
+        toast("Recibo avulso: preencha quem pagou, o valor e o Referente a.");
+        if ($("recPagador")) $("recPagador").focus();
       });
       if ($("recEvento")) $("recEvento").addEventListener("change", function () {
         var ev = receiptEvent();
@@ -4117,7 +4130,7 @@ try { main(); } catch(e){ try { liberar(); } catch(e2){} }
         var next = state.receipts.length + 1;
         $("recNumero").value = "REC-" + String(next).padStart(3, "0");
         $("recPagador").value = ""; $("recTel").value = ""; $("recValor").value = ""; $("recReferente").value = "";
-        if ($("recContrato")) $("recContrato").value = ""; updateReceiptContractInfo(null);
+        if ($("recContrato")) $("recContrato").value = ""; if ($("recEvento")) $("recEvento").value = ""; updateReceiptContractInfo(null);
         markDirty(); renderReceipts();
         $("receiptMsg").innerHTML = '<span class="badge ok">Recibo emitido e salvo</span> O formulário ficou limpo para o próximo recibo.';
         toast("Recibo emitido.");

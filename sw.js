@@ -1,5 +1,5 @@
-/* MK Audiovisual — Service Worker v29: cache do sistema para abrir offline */
-var CACHE = "mk-audiovisual-v29";
+/* MK Audiovisual — Service Worker v30: cache do sistema para abrir offline */
+var CACHE = "mk-audiovisual-v30";
 var FILES = ["./", "index.html","mk-face-auth.js", "manifest.json", "icon-192.png", "icon-512.png", "icon-maskable-512.png", "icon-180.png",
   "audio/chuva-montagem.mp3", "audio/sem-chuva.mp3", "audio/evento-hoje.mp3",
   "audio/evento-amanha.mp3", "audio/contrato-assinado.mp3", "audio/saldo-receber.mp3", "tutorial-mk-contratos.mp4"];
