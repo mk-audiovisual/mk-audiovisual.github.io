@@ -12,7 +12,11 @@ jobs:
         run: |
           set -e
           sha256sum -c SHA256SUMS.txt
-          python3 aplicar.py index.html
+          mkdir -p /tmp/pacote /tmp/alvo
+          cp aplicar.py head-links.html intro-mk-snippet.html apple-touch-icon.png favicon-32.png icon-192.png icon-512.png maskable-512.png /tmp/pacote/
+          cp index.html /tmp/alvo/index.html
+          python3 /tmp/pacote/aplicar.py /tmp/alvo/index.html
+          cp /tmp/alvo/index.html index.html
           python3 - <<'PY'
           import json, re
           man = json.load(open('manifest.json', encoding='utf-8'))
