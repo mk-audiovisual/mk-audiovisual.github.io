@@ -1,20 +1,20 @@
 {
   "name": "MK Contratos",
-  "short_name": "MK Contratos",
+  "short_name": "Contratos",
   "description": "MK Contratos: agenda, contratos, recibos, financeiro e moldura 360 da MK Audiovisual.",
   "lang": "pt-BR",
   "id": "mk-contratos",
   "start_url": "/",
   "scope": "/",
-  "display": "fullscreen",
+  "display": "standalone",
   "display_override": [
     "fullscreen",
     "standalone",
     "minimal-ui"
   ],
   "orientation": "portrait",
-  "background_color": "#101116",
-  "theme_color": "#101116",
+  "background_color": "#000000",
+  "theme_color": "#000000",
   "icons": [
     {
       "src": "icon-192.png",
@@ -33,12 +33,7 @@
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"
-    },
-    {
-      "src": "icon-180.png",
-      "sizes": "180x180",
-      "type": "image/png",
-      "purpose": "any"
     }
-  ]
+  ],
+  "_nota": "Trecho para fundir no manifest.json existente. NAO trocar start_url/scope/id existentes sem conferir a rota atual."
 }
