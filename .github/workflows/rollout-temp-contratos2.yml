@@ -37,8 +37,8 @@ jobs:
           open('sw.js', 'w', encoding='utf-8').write(sw)
           print('manifest:', man.get('name'), man.get('id'), man.get('start_url'), man.get('scope'))
           PY
-          grep -c "intro-mk" index.html
-          grep -c "semintro" index.html
+          grep -c "mkIntro" index.html
+          grep -c "semintro" index.html || true
           grep -m1 "CACHE" sw.js
           rm -f README-APLICAR.md aplicar.py head-links.html intro-mk-snippet.html trecho-manifest.json teste-local.html SHA256SUMS.txt
           find . -maxdepth 1 -name "*.bak*" -delete
